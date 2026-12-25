@@ -6,7 +6,7 @@ Hackmera extends the Kodak Charmera’s factory menus and photo processing. Conn
 
 **New v008 defaults.** Detail 960 is on for Normal and film simulations. RAW saving is off. To opt into DNG files, turn on **RAW + JPG**. The two settings are independent. Existing saved choices take priority.
 
-**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, switching simulations, five RAW + JPEG pairs and three JPEG-only captures. Both 800 × 600 and 960 × 720 development produced 1440 × 1080 JPEGs with the same framing. Two consecutive 800 JPEG-only shots on 0.2.1 retained their capture records immediately after reconnecting over USB. The previous missing record also appeared. High-detail JPEG-only capture in 0.2.2 has passed simulator tests. The later camera family still needs hardware testing.
+**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, switching simulations, five RAW + JPEG pairs and five JPEG-only captures. On 0.2.2, two consecutive high-detail shots used a 960 × 720 source, saved 1440 × 1080 JPEGs with their simulation records and left the RAW folder unchanged. The card capacity matched the host’s measurement. The later camera family still needs hardware testing.
 
 ## Compatibility
 
@@ -71,7 +71,18 @@ A Hackmera DNG can carry its development width, simulation name and all 56 adjus
 
 The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. With a RAW open, use the size selector beneath the preview to compare both sizes on that single exposure. “As shot” marks the recorded setting. Changing the preview leaves the camera preference alone.
 
-**Timing.** In one v008 test with the same simulation, RAW development took 1.07 s at 800 and 0.48 s at 960. Elapsed time from shutter through DNG save was 2.97 s and 3.84 s respectively. These are individual shots. They do not establish an average or isolate the cost of the card. The 960 route skips a resizing step during development and processes 44% more pixels when applying a simulation.
+### Measured capture times
+
+Two JPEG-only shots per setting on one v008 camera with After Dark and automatic flash. The times end at JPEG completion, before writing the separate settings record and flushing the card.
+
+| Module | JPEG source | First shot | Second shot |
+| --- | --- | --- | --- |
+| 0.2.1 | 800 × 600 | 0.98 s | 1.00 s |
+| 0.2.2 | 960 × 720 | 1.80 s | 1.79 s |
+
+High detail added about 0.81 s on average in this small test. Lighting, subject, card speed and software version can affect timing. Choose 800 with RAW off when quick successive shots matter more.
+
+In a separate RAW + JPEG test with the same simulation, RAW development took 1.07 s at 800 and 0.48 s at 960. Elapsed time from shutter through DNG save was 2.97 s and 3.84 s respectively. These are individual shots. The 960 route skips a resizing step during development and processes 44% more pixels when applying a simulation.
 
 From 0.2.1, RAWPAIR.TXT separates preparation, development, simulation, JPEG plus capture record, and DNG verification and save. Its total excludes writing the log and the final storage flush. JPEG-only shots leave this log and existing DNGs untouched. The JPEG viewer’s **Shutter to JPEG** measures through the camera’s JPEG completion callback, before the separate settings record and DNG write. Older records omit this time.
 
