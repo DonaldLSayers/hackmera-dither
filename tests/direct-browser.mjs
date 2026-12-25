@@ -42,8 +42,17 @@ try{
   assert.equal(await page.locator('#stock input:checked').count(),12)
   await click('#stock label:nth-child(2) input')
   await click('#advanced')
-  for(const [width,height] of [[1366,768],[1152,648],[1024,600],[900,650],[768,980]]){
+  for(const [width,height] of [[1366,768],[1152,648],[1024,600],[900,650],[768,980],[390,715],[320,550]]){
    await page.setViewportSize({width,height})
+   if(width<=760){
+    // Both scrolling sections must leave the controls reachable under their headers.
+    await click('#stock label:last-child input')
+    await click('#stock label:last-child input')
+    await click('#basic')
+    await page.locator('.sizes button:last-child').click({trial:true})
+    await click('#advanced')
+    await page.locator('#s-tint').click({trial:true})
+   }
    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Overflow at '+width)
    for(const selector of ['#export','#sync']){
     const box=await page.locator(selector).boundingBox()

@@ -147,9 +147,14 @@ try{
    await p.waitForSelector('#page-'+tab+':visible')
    await fits()
    if(tab==='films'){
-    const box=await p.locator('#export').boundingBox()
-    assert.ok(box.y>=0&&box.y+box.height<=height,'Export is offscreen at '+width)
-    if(width>760)assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Film simulations overflows at '+width)
+    if(width<=760)await p.locator('.film-workspace').evaluate(node=>node.scrollTop=node.scrollHeight)
+    for(const id of ['#export','#sync']){
+     assert.ok(await p.locator(id).evaluate(node=>{
+      const b=node.getBoundingClientRect()
+      return b.top>=0&&b.bottom<=innerHeight+1&&node.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))
+     }),id+' is offscreen at '+width)
+    }
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Film simulations overflows at '+width)
    }
    if(process.env.SCREENSHOTS&&[390,1440].includes(width))await p.screenshot({path:'build/'+tab+width+'.png',fullPage:true})
   }
