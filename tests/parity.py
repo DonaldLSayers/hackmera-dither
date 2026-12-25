@@ -54,8 +54,12 @@ def run(work):
     c.run('capture',gp,800,600,budget=500000000)
     assert c.word('developed')==1
     assert bytes(m.mem_read(gp,720000))==(work/'film800').read_bytes()
-    c.run('raw_probe_finish',0,budget=300000000)
-    dng=c.card['RAW\\PICT0091.DNG']
+    c.card['DCIM\\PICT0091.jpg']=bytes(160001)
+    c.run('finish',0,0,budget=300000000)
+    assert c.events[-1]==('CARD_SYNC',2,1)
+    assert len(c.saved['HMETA\\PICT0091.HMR'])==100
+    assert b'verify+dng' in c.saved['RAWPAIR.TXT']
+    dng=c.saved['RAW\\PICT0091.DNG']
     header=struct.unpack_from('<H',dng,8)[0]
     tags={struct.unpack_from('<H',dng,10+i*12)[0]:struct.unpack_from('<I',dng,18+i*12)[0] for i in range(header)}
     desc=dng[tags[270]:tags[270]+150].decode('ascii')

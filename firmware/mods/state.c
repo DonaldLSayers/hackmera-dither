@@ -42,6 +42,14 @@ int hm_config(void) {
     return 1;
 }
 static const char paths[2][16]={"C:\\HMST0.DAT","C:\\HMST1.DAT"};
+/* The stock photo task flushes drive C before our files exist. A close can
+   leave the directory entry in the FAT cache. Repeat the verified drive
+   operation once after the last close, before allowing a USB handoff. */
+void hm_commit(void){
+    if(!CARD_OUT && RAM32(0x1d2d4)==0xe3a00002 &&
+       RAM32(0x1d2d8)==branch(0x1d2d8,FW_CARD_SYNC) && RAM32(FW_CARD_SYNC)==0xe92d4010)
+        ((void(*)(int))FW_CARD_SYNC)(2);
+}
 void hm_store(void) {
     if(CARD_OUT)return;
     ++state.seq;
@@ -51,6 +59,7 @@ void hm_store(void) {
     int ok=fw_write(fd,&state,sizeof(state))==sizeof(state);
     fw_delay(3);
     if(fw_close(fd)||!ok)notice=90;
+    hm_commit();
 }
 void hm_sound(void) {
     for(int i=0;i<5;i++){

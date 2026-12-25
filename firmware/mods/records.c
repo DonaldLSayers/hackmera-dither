@@ -7,11 +7,25 @@ typedef struct {
     char name[20];
     Look look;
     Extra extra;
-    u8 bars,target,reserved[2];
+    u8 bars,target;
+    u16 jpeg_ticks; /* shutter to stock JPEG completion. 10 ms units, 0 unknown */
 } Record;
 _Static_assert(sizeof(Record)==100,"record format");
 static Record shot;
 static int ready;
+static u32 began;
+static int timed;
+void record_start(u32 ticks){began=ticks;timed=1;}
+/* Keep the first failure visible even if it is the last photo before USB.
+   The existing boot report stays intact. No additional write on success. */
+static void record_error(const char *step){
+    static int reported;
+    notice=90;
+    if(reported || CARD_OUT)return;
+    reported=1;
+    log_printf("Capture record failed at %s.\r\n",(u32)step);
+    log_flush();
+}
 
 void record_select(int n,int width){
     ready=0;
@@ -28,7 +42,9 @@ void record_select(int n,int width){
     ready=1;
 }
 void record_finish(u32 status){
-    if(!ready)return;
+    u32 ticks=timed?NOW()-began:0;
+    timed=0;
+    if(!ready){if(!status)record_error("selection");return;}
     ready=0;
     if(status || CARD_OUT)return;
     const char *path=(const char *)FW_PHOTO_PATH;
@@ -36,18 +52,19 @@ void record_finish(u32 status){
     char out[]="C:\\HMETA\\PICT0000.HMR";
     for(int i=0;i<20;i++){
         if(i>=12 && i<16){
-            if(path[i]<'0' || path[i]>'9')return;
+            if(path[i]<'0' || path[i]>'9'){record_error("number");return;}
             out[i+1]=path[i];
-        }else if(path[i]!=pattern[i] && !(i>=17 && path[i]==pattern[i]+32))return;
+        }else if(path[i]!=pattern[i] && !(i>=17 && path[i]==pattern[i]+32)){record_error("path");return;}
     }
-    if(path[20])return;
+    if(path[20]){record_error("suffix");return;}
     u32 st[16]={0};
     int fd=fw_open(path,O_RDONLY);
-    if(fd<0)return;
+    if(fd<0){record_error("JPEG open");return;}
     int bad=((int(*)(int,void*))FW_FSTAT)(fd,st);
     fw_close(fd);
-    if(bad || !st[1])return;
+    if(bad || !st[1]){record_error("JPEG size");return;}
     shot.bytes=st[1];
+    if(ticks<=65535)shot.jpeg_ticks=ticks;
     if(NOW()>500 && RAM32(0x7344)==(shot.target==8?0xffa10:0xffa38)){
         u8 bars=*(volatile u8 *)(RAM32(0x7344)+5);
         if(bars<4)shot.bars=bars;
@@ -55,8 +72,8 @@ void record_finish(u32 status){
     shot.hash=hash32(&shot.bytes,sizeof(shot)-8);
     fd=fw_open(out,O_CREATE_TRUNC_RW);
     if(fd<0 && ((int(*)(const char *))FW_MKDIR)("C:\\HMETA")>=0)fd=fw_open(out,O_CREATE_TRUNC_RW);
-    if(fd<0){notice=90;return;}
+    if(fd<0){record_error("create");return;}
     int ok=fw_write(fd,&shot,sizeof(shot))==sizeof(shot);
     fw_delay(2);
-    if(fw_close(fd)||!ok)notice=90;
+    if(fw_close(fd)||!ok)record_error("write");
 }

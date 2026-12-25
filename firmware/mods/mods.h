@@ -11,6 +11,7 @@ static inline int row_id(int at){return at<2?at:at==2?9:at-1;}
 extern State state;
 extern Config config;
 extern Extra grades[16];
+void record_start(u32 ticks);
 void record_select(int n,int width);
 void record_finish(u32 status);
 void date_settings(u16 *f,int row);
@@ -21,6 +22,7 @@ void raw_probe_apply(void);
 void raw_probe_set(int);
 int raw_probe_hooked(void);
 void raw_probe_finish(u32 status);
+void raw_graded(void);
 void detail_install(void);
 u8 *detail_buffer(u8 *native);
 void detail_release(u32 status);
@@ -34,6 +36,7 @@ int hm_flash(const volatile u8 *);
 void hm_hud(u16 *);
 void hm_screen(u16*,u32,u32,u32,u32);
 void hm_store(void);
+void hm_commit(void);
 void hm_sound(void);
 void hm_boot(void);
 #define MODE (*(volatile u8 *)FW_MODE_BYTE)

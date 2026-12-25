@@ -4,6 +4,8 @@ import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,canvas,dra
 
 export function viewer(current,importFilm,useRecipe,latestRaw){
  const output=$('output'),ctx=output.getContext('2d')
+ const detail=$('raw-detail')
+ let source=null
  const sample=canvas(800,600),video=el('video',{muted:true,playsInline:true})
  let engine,loaded=false,compare=false,hold=false,frame=0,lastStats=-1000,playID=0,stamp=0
  const swatches=Array.from({length:6},()=>{
@@ -63,12 +65,29 @@ export function viewer(current,importFilm,useRecipe,latestRaw){
  function dimensions(width,shot){
   if(output.width!==width){output.width=width;output.height=width*3/4}
   output.style.setProperty('--native-width',width+'px')
+  detail.hidden=!source
+  if(source){
+   detail.value=String(width)
+   for(const option of detail.options){
+    const n=Number(option.value)
+    option.textContent=n+' × '+n*3/4+(n===shot?.width?' · as shot':'')
+   }
+  }
   $('as-shot').hidden=!shot?.look
   if(shot?.look){
    $('as-name').textContent='Captured with '+shot.name
    action('use-shot',()=>useRecipe(shot))
   }
  }
+ detail.onchange=safe(()=>{
+  if(!source)return
+  const width=Number(detail.value),p=$('photo')
+  const x=(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=(p.scrollTop+p.clientHeight/2)/p.scrollHeight
+  engine.raw(source.data,width)
+  dimensions(width,source.shot)
+  if(p.classList.contains('zoom'))p.scrollTo(x*p.scrollWidth-p.clientWidth/2,y*p.scrollHeight-p.clientHeight/2)
+  render()
+ })
  async function loadPhoto(f){
   const id=++stamp
   if(f?.size>30000000)throw Error('Choose a photo under 30 MB.')
@@ -79,10 +98,11 @@ export function viewer(current,importFilm,useRecipe,latestRaw){
   if(stamp!==id)return
   stop()
   hold=compare=false
+  source=raw?{data,shot}:null
   dimensions(width,shot)
   if(raw)engine.raw(data,width)
   else engine.rgba(data.getContext('2d').getImageData(0,0,800,600).data)
-  label(f?.name||'Sunset.jpg',raw?'RAW · '+width+' × '+width*3/4:f?'Reference · 4:3':'Sample · 4:3',!f)
+  label(f?.name||'Sunset.jpg',raw?'RAW preview':f?'Reference · 4:3':'Sample · 4:3',!f)
  }
  const open=()=>pick('.dng,.r10,.rf16,.bin,.jpg,.jpeg,.png,.webp',loadPhoto)
  async function live(){
@@ -105,7 +125,7 @@ export function viewer(current,importFilm,useRecipe,latestRaw){
    close();$('stream-tools').hidden=false
    const t=stream.getVideoTracks()[0]
    t.onended=()=>{if(id===playID)stop()}
-   stamp++;dimensions(800)
+   stamp++;source=null;dimensions(800)
    label(t.label,'Video · approximate')
    function tick(){
     if(playID!==id)return

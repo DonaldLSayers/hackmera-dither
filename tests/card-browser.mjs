@@ -23,6 +23,7 @@ try{
   const state=Buffer.alloc(28);state.write('HMS1');state.set(config.slice(4,8),8)
   state.writeUInt32LE(3,12);state.set([0,0,1,1,31,0],20)
   const record=Buffer.alloc(100);record.write('HMR1');record.writeUInt32LE(jpg.length,8);record[16]=3;record[96]=2;record[97]=8
+  record.writeUInt16LE(129,98)
   const files={'HACKLOG.TXT':'Hackmera 0.2.0-dev v008 at 00120000\r\nReady. Films 4. RAW support 1. Startup 0.',
    'HACK.BIN':Buffer.alloc(65536),'HACKMERA.DAT':config,'HMST1.DAT':checked(state),'HMETA/PICT0001.HMR':checked(record),
    'DCIM/PICT0001.JPG':jpg,'DCIM/PICT0002.JPG':jpg,'RAW/PICT0002.DNG':raw,'HMVOL.TXT':'{"capacity":32000000000,"cluster":32768}'}
@@ -60,6 +61,14 @@ try{
    await p.keyboard.press('ArrowRight')
    await p.waitForSelector('#lightbox .frame canvas')
    assert.equal(await text('.metadata h2'),process.env.CARD?'AFTER DARK':'Monochrome')
+   if(!process.env.CARD)assert.match(await text('.metadata'),/Shutter to JPEG\s*1\.29 s/)
+   const second=await text('.photo-bar strong')
+   await p.keyboard.press('ArrowLeft')
+   await p.waitForSelector('#lightbox .frame canvas')
+   assert.notEqual(await text('.photo-bar strong'),second)
+   await p.keyboard.press('ArrowRight')
+   await p.waitForSelector('#lightbox .frame canvas')
+   assert.equal(await text('.photo-bar strong'),second)
    await p.keyboard.press('Escape')
    await click('#raw-tab')
    await p.waitForSelector('#grid .tile:first-child canvas')

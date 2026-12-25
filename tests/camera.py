@@ -23,6 +23,7 @@ class Camera:
         m.mem_map(0,0x800000)
         m.mem_write(0,stock[512:0x120000])
         self.card=card
+        self.saved=card.copy()
         self.open={}
         self.events=[]
         self.io={}
@@ -30,7 +31,7 @@ class Camera:
         self.get=lambda a,n=4:int.from_bytes(m.mem_read(a,n),'little')
         self.put=lambda a,k:m.mem_write(a,u32(k))
         self.word=lambda name:self.get(self.symbols[name])
-        for k in ('OPEN','READ','WRITE','CLOSE','MALLOC','FREE','SPRINTF','DELAY','TICKS','FINDFIRST','FSTAT','LED','PREVIEW_DRAW','SETTER','STOCK_OVERLAY','PHOTO_FINISH','PHOTO_SHUTTER','MKDIR'):
+        for k in ('OPEN','READ','WRITE','CLOSE','MALLOC','FREE','SPRINTF','DELAY','TICKS','FINDFIRST','FSTAT','LED','PREVIEW_DRAW','SETTER','STOCK_OVERLAY','PHOTO_FINISH','PHOTO_SHUTTER','MKDIR','CARD_SYNC'):
             self.stub(f[k],k)
         for a,k in [(0x25990,'SEND'),(0x60690 if target=='v008' else 0x60a10,'BLOCKED'),(0x1e850,'AUDIO'),(0x8f308 if target=='v008' else 0x8f730,'POST')]:
             self.stub(a,k)
@@ -54,6 +55,10 @@ class Camera:
             found=[p for p in self.card if p.startswith('JH_5408202505201029')]
             if found:m.mem_write(b+18,found[0].encode()+b'\0');value=81
             else:value=-1
+        elif kind=='CARD_SYNC':
+            assert a==2 and not self.open
+            self.saved=self.card.copy()
+            self.events.append((kind,a,self.word('busy')))
         elif kind=='FSTAT':
             self.put(b+4,len(self.card[self.open[a][0]]))
         elif kind=='NEW':
@@ -83,6 +88,7 @@ class Camera:
         elif kind=='SPRINTF':
             fmt=string(b)
             if 'RAW+JPEG' in fmt:text='Raw log'
+            elif fmt.startswith('Volume '):text=fmt%(c,d)
             elif 'DNG' in fmt:text=fmt%c
             elif '%s' in fmt and 'Hackmera' in fmt:text=fmt%(string(c),string(d),BASE)
             elif '%s' in fmt:text=fmt.replace('%s',string(c),1)
@@ -119,8 +125,14 @@ def exercise(target,reference,work,exercise):
     stock=file.read_bytes()
     card={f.name:f.read_bytes() for f in (output/'files').iterdir()}
     cam=Camera(target,stock,dict(card)); m=cam.mu
+    # Run the native drive geometry routine on a mounted FAT32 volume.
+    drive=0x270000
+    cam.put(cam.get(cam.fw['CARD_GEOMETRY']+0x6c)+2*0x110+0x108,drive)
+    m.mem_write(drive+2,struct.pack('<HH',512,63))
+    cam.put(drive+0x34,900000)
     check(cam.run(0x21624)==0,'loader')
     check(b'Ready' in cam.card['HACKLOG.TXT'],cam.card['HACKLOG.TXT'])
+    assert b'Volume 900000 clusters of 32768 bytes.' in cam.saved['HACKLOG.TXT']
     check(cam.run(0x21624)==0 and cam.alloc==BASE+65536,'once')
     assert cam.get(0x6514)==(0x102 if exercise else 0x10d)
     if exercise:
@@ -243,11 +255,35 @@ def exercise(target,reference,work,exercise):
     cam.card['DCIM\\PICT0072.jpg']=bytes(19234)
     cam.ticks=1200
     m.mem_write(cam.get(0x7344)+5,b'\x02')
-    cam.run('record_finish',0)
-    rec=cam.card['HMETA\\PICT0072.HMR']
+    if target=='v008':cam.run('record_start',1077)
+    cam.run('finish',0,0)
+    assert cam.events[-1]==('CARD_SYNC',2,1) and cam.word('busy')==0
+    rec=cam.saved['HMETA\\PICT0072.HMR']
     assert len(rec)==100 and rec[:4]==b'HMR1' and rec[16]==15
     assert rec[20:30]==b'AFTER DARK' and rec[96]==2 and rec[97]==int(target[1:])
     assert int.from_bytes(rec[8:12],'little')==19234
+    assert int.from_bytes(rec[98:100],'little')==(123 if target=='v008' else 0)
+    # A missing card or unexpected native call site must disable the flush.
+    before=len(cam.events)
+    m.mem_write(cam.fw['CARD_STATE']+4,b'\xff')
+    cam.run('hm_commit')
+    m.mem_write(cam.fw['CARD_STATE']+4,b'\0')
+    instruction=cam.get(0x1d2d8)
+    cam.put(0x1d2d8,0)
+    cam.run('hm_commit')
+    cam.put(0x1d2d8,instruction)
+    assert len(cam.events)==before
+    cam.run('record_select',0,800)
+    m.mem_write(cam.fw['PHOTO_PATH'],b'C:\\DCIM\\PICT0073.jpg\0')
+    cam.run('finish',0,0)
+    assert 'HMETA\\PICT0073.HMR' not in cam.saved
+    assert b'Ready.' in cam.saved['HACKLOG.TXT'] and b'failed at JPEG open' in cam.saved['HACKLOG.TXT']
+    # The warning covers the middle of the viewfinder for 90 display frames.
+    # It expires on draws, independently of the clock-based selector label.
+    assert cam.word('notice')==90
+    cam.put(cam.symbols['menu'],0xffffffff)
+    for _ in range(90):cam.run('hm_hud',0x300000)
+    assert cam.word('notice')==0
     for k in range(-1,10):
         cam.put(cam.symbols['menu'],k&0xffffffff)
         m.mem_write(0x300000-4,b'HEAD'+bytes(25600)+b'TAIL')

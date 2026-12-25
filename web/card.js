@@ -39,6 +39,7 @@ export function decodeConfig(b,states=[]){
 export function decodeRecord(b,size){
  if(!checked(b,'HMR1',100)||view(b).getUint32(8,true)!==size||b[16]>27||b[17]>2||b[18]>1||b[19]>1||!build(b[97]))return null
  const meta={mode:b[16],flash:b[17],raw:!!b[18],width:b[19]?960:800,bars:b[96]<=3?b[96]:null,target:build(b[97])}
+ meta.jpegMs=view(b).getUint16(98,true)*10||null
  if(meta.mode>=12){
   try{meta.look=lookAt(b,40,56)}catch{return null}
   meta.name=text(b.slice(20,39))
@@ -99,8 +100,13 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   const {shot}=await metadata(f)
   if(shot?.bars!=null){battery={bars:shot.bars,file:f.name};break}
  }
- let volume=null
- try{
+ // Prefer the geometry of the card actually mounted at boot over an old
+ // capacity estimate that may have travelled with a backup.
+ const disk=ready&&/^Volume ([1-9]\d{0,8}) clusters of ([1-9]\d{2,4}) bytes\.$/m.exec(report)
+ const clusters=disk?Number(disk[1]):0,unit=disk?Number(disk[2]):0
+ let volume=clusters>0&&clusters<=0x0ffffff5&&unit>=512&&unit<=65536&&!(unit&(unit-1))?
+  {capacity:clusters*unit,cluster:unit}:null
+ if(!volume)try{
   const {capacity,cluster}=JSON.parse(text(await read('HMVOL.TXT',200)))
   if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
  }catch{}

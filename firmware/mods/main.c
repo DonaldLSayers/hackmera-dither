@@ -37,11 +37,14 @@ int hm_flash(const volatile u8 *dark) {
 }
 static int decide(const volatile u8 *dark) {return busy?0:hm_flash(dark);}
 static void finish(u32 status,u32 file){
+    busy=1;
     ((void(*)(u32,u32))FW_PHOTO_FINISH)(status,file);
     record_finish(status);
     detail_release(status);
     raw_probe_finish(status);
+    hm_commit();
     usb_saved();
+    busy=0;
 }
 static int capture(u8 *buf,int w,int h){
     int n=active;
@@ -67,6 +70,7 @@ static int capture(u8 *buf,int w,int h){
                 }
             }
         }
+        raw_graded();
     }
     return ((int(*)(u8*,int,int))FW_STOCK_OVERLAY)(buf,w,h);
 }
@@ -203,6 +207,20 @@ static int install(int apply){
     return 1;
 #undef CALL
 }
+/* Read just the mounted drive geometry. The adjacent free-space routine can
+   walk the whole FAT when the cache is cold, which would delay startup. */
+static void log_volume(void){
+    u32 fn=FW_CARD_GEOMETRY,table=RAM32(fn+0x6c);
+    if(CARD_OUT || RAM32(fn)!=0xe083c203 || RAM32(fn+0x68)!=0xe8bd8010 ||
+       table!=(FW_ID_WORD==0xda8e5?0x1a8bdc:0x1a88dc))return;
+    u32 drive=RAM32(table+2*0x110+0x108);
+    if(drive<0x100000 || drive>0x800000-0x80 || (drive&3))return;
+    u32 count=0,sectors=0,bytes=0;
+    ((void(*)(u32*,u32*,u32*,int))fn)(&count,&sectors,&bytes,2);
+    if(bytes!=512 || !count || count>0x0ffffff5 || !sectors ||
+       sectors>128 || (sectors&(sectors-1)))return;
+    log_printf("Volume %d clusters of %d bytes.\r\n",count,sectors*bytes);
+}
 int main(u32 base){
     if(!FW_IS_TARGET())return 0;
     if(restore_apply())return 0;
@@ -215,9 +233,11 @@ int main(u32 base){
         raw_probe_apply();
         detail_install();
         hm_boot();
+        log_volume();
         log_printf("Sensor family %s. Deferred power sound %d.\r\n",(u32)(FW_ID_WORD==0xda8e5?"SP140A":"OV9732"),RAM32(0x61bc)==0xe3a00001);
         log_printf("Ready. Films %d. RAW support %d. Startup %d.\r\n",config.count,raw_probe_hooked(),state.start);
     }
     log_flush();
+    hm_commit();
     return 0;
 }

@@ -46,8 +46,22 @@ test('Unpaired JPEG records keep the historical recipe and reject stale sizes an
  const result=decodeRecord(stamp(b),130123)
  assert.equal(result.name,'SUNSET 200');assert.equal(result.width,960)
  assert.deepEqual(result.look,f.look);assert.equal(result.bars,3)
+ assert.equal(result.jpegMs,null)
+ b.writeUInt16LE(137,98)
+ assert.equal(decodeRecord(stamp(b),130123).jpegMs,1370)
  assert.equal(decodeRecord(b,130124),null)
  b[45]^=1;assert.equal(decodeRecord(b,130123),null)
+})
+test('Capacity comes from the mounted card geometry and malformed values use the old estimate',async()=>{
+ const entries=[['HMVOL.TXT',new File(['{"capacity":4000000000,"cluster":16384}'],'HMVOL.TXT')]]
+ async function read(count,size){
+  const log='Hackmera 0.2.1-dev v008 at 00120000\r\nVolume '+count+' clusters of '+size+' bytes.\r\nReady. Films 1.\r\n'
+  return (await inspectCard([...entries,['HACKLOG.TXT',new File([log],'HACKLOG.TXT')]])).volume
+ }
+ assert.deepEqual(await read(900000,32768),{capacity:29491200000,cluster:32768})
+ for(const [count,size] of [[0,512],[999999999,65536],[90000,3333],[1000,256]]){
+  assert.deepEqual(await read(count,size),{capacity:4000000000,cluster:16384})
+ }
 })
 test('An old DNG still describes its original grain algorithm',()=>{
  const b=syntheticDNG(),at=b.indexOf('Hackmera2/'),end=b.readUInt16LE(8)

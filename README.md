@@ -4,7 +4,7 @@
 
 Hackmera extends the Kodak Charmera’s factory menus and photo processing. Connect a camera or choose **Skip for now** to edit film simulations locally. The app reads files in your browser. Photos and firmware stay on your computer.
 
-**Experimental hardware support.** On an early camera, USB-C installation of the v008 loader, switching simulations and three RAW + JPEG pairs have been verified. This includes Normal and two After Dark captures. The 0.2 extended menus, extra-detail option, capture records and new grain process have software tests. Real camera performance and the other hardware family still need validation.
+**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, switching simulations, five RAW + JPEG pairs and a JPEG-only capture. Both 800 × 600 and 960 × 720 development produced 1440 × 1080 JPEGs with the same framing. A JPEG-only shot lost its separate settings record. The 0.2.1 card module repeats the camera’s storage flush after the last file closes. The fix has passed simulated tests. The later camera family still needs hardware testing.
 
 ## Compatibility
 
@@ -38,7 +38,7 @@ Starting without the card skips the extension. The small loader stays in interna
 
 **Gallery** has JPEG and RAW tabs. Navigate with the arrows, zoom, drag, switch between paired files, download an original or open it in the editor. Matching DNG metadata can identify older images. New captures can also store a small record under HMETA for JPEG-only shooting. The app checks its checksum and JPEG length. A filename alone cannot identify a filter. Some EXIF values come from the factory encoder and can be placeholders. The camera clock can reset.
 
-**Camera** loads preferences from the newest intact HMST0.DAT or HMST1.DAT that matches HACKMERA.DAT. A changed configuration carries forward the selected simulation and starts a new preference history. The app marks pending changes until a write or a fresh card read. It does not poll USB continuously. The battery indicator, when present, is a capture-time sample. Capacity can be entered through **Card**. Free space and remaining shots are estimates based on visible files, recent JPEG sizes, allocation units and RAW settings.
+**Camera** loads preferences from the newest intact HMST0.DAT or HMST1.DAT that matches HACKMERA.DAT. A changed configuration carries forward the selected simulation and starts a new preference history. The app marks pending changes until a write or a fresh card read. It does not poll USB continuously. The battery indicator, when present, is a capture-time sample. The card module reports capacity from the mounted card at startup when available. Otherwise, enter capacity through **Card**. Free space and remaining shots are estimates based on visible files, recent JPEG sizes, allocation units and RAW settings.
 
 ## Film simulations
 
@@ -56,7 +56,11 @@ The v008 module captures a packed 10-bit sensor frame, keeps the full 1280 × 72
 
 A Hackmera DNG can carry its development width, simulation name and all 56 adjustments in the TIFF ImageDescription field. Choose **Use recipe** to recover the settings even when a simulation was later changed or deleted. The gallery retains the original grain process for earlier 16-control DNGs. Importing those settings into the editor uses the new grain process. Names on the camera are abbreviated. Export a PNG to retain the full name and icon.
 
-The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The original modes use stock processing when RAW is off. Some native effects are approximated when RAW is on. On v008, **Detail 960** opts into experimental 960 × 720 development for Normal and custom simulations with RAW on. It needs an additional contiguous buffer and falls back to 800 × 600 when memory is tight. The public editor keeps camera capture at 800 × 600 by default.
+The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The original modes use stock processing when RAW is off. Some native effects are approximated when RAW is on. On v008, **Detail 960** opts into experimental 960 × 720 development for Normal and custom simulations with RAW on. It needs an additional contiguous buffer and falls back to 800 × 600 when memory is tight. The default is 800 × 600. With a RAW open, use the size selector beneath the preview to compare both sizes on that single exposure. “As shot” marks the recorded setting. Changing the preview leaves the camera preference alone.
+
+**Timing.** In one v008 test with the same simulation, RAW development took 1.07 s at 800 and 0.48 s at 960. Elapsed time from shutter through DNG save was 2.97 s and 3.84 s respectively. These are individual shots. They do not establish an average or isolate the cost of the card. The 960 route skips a resizing step during development and processes 44% more pixels when applying a simulation.
+
+In 0.2.1, RAWPAIR.TXT separates preparation, development, simulation, JPEG plus capture record, and DNG verification and save. Its total excludes writing the log and the final storage flush. The JPEG viewer’s **Shutter to JPEG** measures through the camera’s JPEG completion callback, before the separate settings record and DNG write. Older records omit this time.
 
 ## Development
 
@@ -83,6 +87,7 @@ Optional instruction-level tests require Python Unicorn 2.1.4 and local checkout
 
 ```sh
 npm run firmware
+python3 tests/card_flush.py
 python3 tests/camera.py --flash-model
 python3 tests/parity.py
 python3 tests/detail.py

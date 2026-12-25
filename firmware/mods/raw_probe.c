@@ -36,7 +36,7 @@ enum { STALE_TICKS = 1500, LOG_LINES = 12, LINE = 112, SAMPLE_STRIDE = 1024 };
 static Shot shot;
 static void *raw_alloc;
 static volatile B *raw_block;
-static U raw_sample, t_press, t_raw, t_jpeg;
+static U raw_sample, t_press, t_jpeg, t_developed, t_graded;
 static int pending, quarantined, developed;
 static int exposure_mode, exposure_width;
 static U shots, pairs, skips;
@@ -176,7 +176,6 @@ static int take_raw(void)
     shot.state = ARMED;
 
     U result = fast_once();
-    t_raw = fw_ticks();
     if (result == 0) {
         pending = 1;
         if (!clear_record()) {
@@ -197,24 +196,25 @@ static int take_raw(void)
     int route = normal_route() && photo_quiet();
     note("shot %d: RAW failed (code %d), JPEG %s\r\n", shots, result,
          (U)(route ? "taken" : "skipped, power off"), 0);
-    write_log();
     return route;
 }
 
 
 static int pair_shutter(void)
 {
+    if (pending || (raw_on && quarantined) || busy) {notice=90; return -1;}
+    t_press=fw_ticks();
+    record_start(t_press);
     if (!raw_on) return fw_shutter();
-    if (pending || quarantined || busy) {notice=90; return -1;}
     shots++;
     busy=1; developed=0;
-    t_press=fw_ticks(); t_jpeg=0;
+    t_jpeg=t_developed=t_graded=t_press;
     if(shots<=2) state_log("before");
     int lamp=hm_flash((const volatile u8 *)RAM32(0x1e184));
     if(lamp) LIGHT(1,2);
     int ok=take_raw();
     if(lamp) LIGHT(0,2);
-    if(!ok || !pending) {busy=0; notice=90; write_log(); return -1;}
+    if(!ok || !pending) {notice=90; write_log(); hm_commit(); busy=0; return -1;}
     int r=fw_shutter();
     if(r<0) {release();busy=0;notice=90;}
     return r;
@@ -318,19 +318,25 @@ int raw_develop(u8 *buf,int w,int h) {
     exposure_mode=active;exposure_width=w;
     developed=hm_raw((const u8*)raw_block+GUARD,buf,w,s);
     fw_free(s);
-    note("shot %d: width %d develop %dms ok %d\r\n",shots,w,(fw_ticks()-t_jpeg)*10,developed);
+    t_developed=fw_ticks();
+    note("shot %d: width %d develop %dms ok %d\r\n",shots,w,(t_developed-t_jpeg)*10,developed);
     return developed;
 }
+void raw_graded(void){if(pending)t_graded=fw_ticks();}
 void raw_probe_finish(u32 status) {
     if(!pending)return;
+    U t_record=fw_ticks();
     int n=photo_number();
     U bad=verify();
     if(bad && bad!=13)quarantined=1;
     int ok=!bad && n>=0 && developed && save_raw(n);
     if(!ok || status)notice=90;
     else pairs++;
-    note("PICT%04d: dng %d jpg %d total %dms\r\n",n,ok,!status,(fw_ticks()-t_press)*10);
-    release();busy=0;
+    U t_saved=fw_ticks();
+    if(developed)note("prepare %dms grade %dms jpeg+record %dms verify+dng %dms\r\n",
+        (t_jpeg-t_press)*10,(t_graded-t_developed)*10,(t_record-t_graded)*10,(t_saved-t_record)*10);
+    note("PICT%04d: dng %d jpg %d total %dms\r\n",n,ok,!status,(t_saved-t_press)*10);
+    release();
     write_log();
 }
 #ifdef HM_DIRECT_BENCH
@@ -347,6 +353,7 @@ void raw_probe_apply(void) {
 }
 #else
 int raw_develop(u8 *buf,int w,int h){(void)buf;(void)w;(void)h;return 0;}
+void raw_graded(void){}
 void raw_probe_finish(u32 status){(void)status;}
 void raw_probe_apply(void){}
 #endif

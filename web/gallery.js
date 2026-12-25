@@ -141,9 +141,16 @@ export function gallery(openInEditor,connect){
   const downloadFile=button('Download original',()=>download(f,f.name),'Download')
   const tools=el('div',{className:'photo-buttons'},downloadFile)
   const expanded=el('div',{id:'expanded'},title,el('div',{className:'photo-body'},frame,info))
+  const focused=document.activeElement?.getAttribute('aria-label')
   if(document.fullscreenElement?.id==='expanded')document.fullscreenElement.replaceChildren(...expanded.childNodes)
   else box.replaceChildren(expanded)
   if(!box.open)box.showModal()
+  else{
+   // Replacing a focused toolbar button otherwise sends the next key to body.
+   const same=[previous,next,minus,zoom,plus,full,exit].find(b=>!b.disabled&&!b.hidden&&b.ariaLabel===focused)
+   title.tabIndex=-1
+   ;(same||title).focus({preventScroll:true})
+  }
   let scale=0,img,drag
   function setScale(n){
    if(!img)return
@@ -188,6 +195,7 @@ export function gallery(openInEditor,connect){
    info.append(table({File:format(f.size),Dimensions:raw?'1280 × 720':img.width+' × '+img.height,
     ...(raw?{Preview:img.width+' × '+img.height}:{}),...tags,
     'JPEG source':shot?.width?shot.width+' × '+shot.width*3/4:null,'Recipe source':meta.source||null,'Flash mode':['Auto','On','Off'][shot?.flash],
+    'Shutter to JPEG':shot?.jpegMs?(shot.jpegMs/1000).toFixed(2)+' s':null,
     'Sensor family':sensor(shot?.target),'Battery':shot?.bars!=null?shot.bars+' / 3 bars':null,
     Paired:meta.paired?.name}))
    if(raw)info.append(el('p',{},shot?.look?'Developed with the recorded simulation.':'Neutral 4:3 development. The JPEG shows any original filter or frame.'))
