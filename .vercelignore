@@ -1,0 +1,12 @@
+.research
+*.bin
+*.BIN
+evidence
+tools
+experiments
+node_modules
+dist
+build
+hw
+LAB.md
+FEASIBILITY.md

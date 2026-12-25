@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Films · Hackmera</title>
+<meta name="theme-color" content="#f5f4ee">
+<link rel="icon" href="/mark.svg" type="image/svg+xml">
+</head>
+<body>
+<header>
+ <a class="brand" href="#films"><img src="/mark.svg" alt="" width="34" height="27">Hackmera</a>
+ <nav aria-label="Workspace"><a href="#films">Films</a><a href="#camera">Camera</a><a href="#install">Install</a></nav>
+ <div class="toplinks"><a href="https://github.com/ctrlaltjakub/hackmera" aria-label="GitHub" title="Source on GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.32.7-4.02-1.42-4.02-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.08-.75.09-.73.09-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.82 2.8 1.3 3.48.99.11-.78.42-1.3.76-1.6-2.65-.3-5.45-1.34-5.45-5.96 0-1.33.46-2.41 1.23-3.26-.12-.31-.53-1.53.12-3.2 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.22 3.3-1.22.65 1.66.24 2.88.12 3.19.76.85 1.23 1.93 1.23 3.26 0 4.63-2.8 5.65-5.47 5.95.43.38.81 1.11.81 2.24v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg></a>
+ <a href="https://ko-fi.com/G2G4104TZU" title="Ko-fi" aria-label="Support on Ko-fi" target="_blank" rel="noopener"><i data-i="Heart"></i><span>Ko-fi</span></a></div>
+</header>
+<main>
+<section id="page-films" aria-label="Film editor">
+ <aside class="library">
+  <div class="row heading"><h2>My films</h2><button class="icon" id="import" title="Import film" aria-label="Import film"><i data-i="Upload"></i></button></div>
+  <div id="library"></div>
+  <button class="new" id="add"><i data-i="Plus"></i>New film</button>
+  <details id="builtins"><summary><span>Original filters</span><small id="stock-count"></small><i data-i="ChevronDown"></i></summary><div id="stock"></div></details>
+  <div class="libfoot"><span class="sub" id="film-count"></span><button class="secondary full" id="sync"><i data-i="FolderSync"></i>Sync to card</button></div>
+ </aside>
+ <section class="viewer">
+  <div class="row toolbar">
+   <button id="open" class="secondary"><i data-i="ImagePlus"></i>Open photo</button>
+   <button id="source" class="secondary"><i data-i="Camera"></i>Camera<i data-i="ChevronDown"></i></button>
+   <span class="spacer"></span>
+   <button class="icon" id="before" aria-label="Show original" title="Compare with original (hold Space)" aria-pressed="false"><i data-i="SquareSplitHorizontal"></i></button>
+   <button class="icon" id="zoom" aria-label="Zoom to 100%" title="Zoom to 100%"><i data-i="ZoomIn"></i></button>
+   <button class="icon" id="save-photo" aria-label="Save preview" title="Save preview as JPEG"><i data-i="Download"></i></button>
+  </div>
+  <div id="photo"><canvas id="output" width="800" height="600" aria-label="Film preview"></canvas><span id="original" hidden>Original</span><div id="drop" hidden>Drop photo or film</div></div>
+  <div class="row caption"><span id="photo-name"></span><span id="photo-type"></span></div>
+  <div class="row under" id="stream-tools" hidden><button class="secondary" id="freeze">Freeze frame</button><button class="muted" id="stop">Stop camera</button></div>
+  <div class="row under"><canvas width="376" height="100" id="hist" aria-label="Brightness histogram"></canvas><div class="swatches" id="colours" aria-label="Sampled colours"></div></div>
+  <a id="credit" href="https://unsplash.com/photos/orange-vintage-car-parked-under-palm-trees-DBBNCKcfwsw" target="_blank" rel="noopener">Photo by Adrian Kusznirewicz on Unsplash</a>
+ </section>
+ <aside class="editor">
+  <div class="row edithead"><button id="icon-edit" aria-label="Edit film icon" title="Edit film icon"><canvas width="16" height="16" id="activeicon"></canvas></button><button id="rename" title="Edit film name"><b id="name"></b><i data-i="Pencil"></i></button><span class="spacer"></span><button id="more" class="icon" aria-label="Film actions" title="Film actions"><i data-i="Ellipsis"></i></button></div>
+  <div class="row edittools"><div class="switcher" role="group" aria-label="Adjustments"><button id="basic" aria-pressed="true">Basic</button><button id="advanced" aria-pressed="false">Advanced</button></div>
+   <span class="spacer"></span><button class="icon" id="undo" aria-label="Undo" title="Undo"><i data-i="Undo2"></i></button><button class="icon" id="redo" aria-label="Redo" title="Redo"><i data-i="Redo2"></i></button><button class="icon" id="reset" title="Reset adjustments" aria-label="Reset adjustments"><i data-i="RotateCcw"></i></button>
+  </div>
+  <div id="adjust"></div>
+  <button class="primary full" id="export"><i data-i="Download"></i>Export film<span class="filetype">PNG</span></button>
+ </aside>
+</section>
+<section id="page-camera" class="page" hidden>
+ <div class="pagehead"><h1>Camera settings</h1><button class="primary" id="send"><i data-i="FolderSync"></i>Sync to card</button></div>
+ <div class="cols"><div>
+  <h2>Controls</h2>
+  <label>Start in<select id="start"><option>Menu</option><option>Photo</option><option>Video</option></select></label>
+  <label>Photo flash<select id="flash"><option>Auto</option><option>On</option><option>Off</option></select></label>
+  <label>Remember last film<input type="checkbox" class="toggle" id="remember"></label>
+  <label>RAW + JPEG<input type="checkbox" class="toggle" id="raw"></label>
+  <p>Experimental on v008. Saves a full DNG with a 4:3 crop and a JPEG developed from the same frame. Check for both files before turning the camera off.</p>
+  <div class="guide"><h3>On the camera</h3>
+   <p>Hold Play at the main menu or hold Up in Photo to open settings. Play steps through the rows. Use the arrows to change a value and the shutter to save.</p>
+   <p>For one tethered shot on v008, set RAW + JPG to USB, save and connect the cable. Shoot within 90 seconds. After saving, the camera offers the card to the computer. Choose Camera → Latest RAW in Films. This experimental mode returns to ON.</p>
+   <p>Hold Play in Photo to cycle flash modes. Short Play still opens the gallery. Video lighting is disabled pending a sustained lamp test.</p></div>
+ </div><div>
+  <h2>Sounds</h2><div id="sounds"></div>
+  <label>Play startup sound after card loads<input type="checkbox" id="defer" class="toggle"></label>
+  <p>Enable this during installation for a switchable power-on sound. It then requires the card. Replacement sounds play in place of the originals.</p>
+  <h2>Startup screen</h2><div class="row"><div id="logo-view">Original</div><div class="stack"><button id="logo" class="secondary">Choose picture</button><button id="remove-logo" class="muted" hidden>Reset picture</button></div></div>
+  <p>160 × 80. The camera may also show this image at shutdown.</p>
+  <div class="row"><button class="secondary" id="animation">Choose animation frames</button><button id="clear-animation" hidden>Clear</button></div>
+  <p id="frame-info">Select 2–8 pictures. They play in file name order after the first image, at 8 frames per second.</p>
+  <div class="guide"><p>Pictures and replacement audio need a fresh installation. These files stay in this tab until you close it. Film, animation and ordinary setting changes sync to the card.</p></div>
+ </div></div>
+</section>
+<section id="page-install" class="page" hidden>
+ <div class="pagehead"><h1>Install Hackmera</h1><span class="chip">Experimental</span></div>
+ <div class="cols">
+  <div>
+   <h2>1 &nbsp; Identify your camera</h2>
+   <p>Choose an unedited photo taken on factory firmware. Only its header is checked, here on your device.</p>
+   <div class="row actions"><button class="secondary" id="check-jpeg"><i data-i="FileImage"></i>Check photo</button><button class="secondary" id="choose-card"><i data-i="Usb"></i>Open card</button></div>
+   <output id="family">Camera not identified</output>
+   <h2>2 &nbsp; Check factory firmware</h2>
+   <p>Open your own firmware backup or the matching stock restore image. The file stays local. A file match confirms the file version only.</p>
+   <button class="secondary" id="base"><i data-i="FolderOpen"></i>Open firmware</button><output id="build-id">No file selected</output>
+   <p>Reviewed references on GitHub &nbsp; <a href="https://github.com/the-dumping-grounds/charmera-firmware-v008_test" target="_blank" rel="noopener">v008_test</a> · <a href="https://github.com/the-dumping-grounds/charmera-firmware-v012" target="_blank" rel="noopener">v012</a></p>
+  </div><div>
+   <h2>3 &nbsp; Prepare recovery first</h2>
+   <p>Back up your photos, including any stored internally. Charge the camera fully. A wrong build can freeze Photo and Video. Interrupted installation can leave the camera unable to start.</p>
+   <p>Installation and restore reset the camera’s settings and replace special-edition graphics. The recovery package restores your selected reference. Only a backup of your own chip preserves your exact original version.</p>
+   <label class="agree"><input id="confirm" type="checkbox">I verified the sensor and selected build, backed up my media and understand the risks.</label>
+   <button class="secondary full" id="recovery" disabled><i data-i="Download"></i>Download recovery</button>
+   <button class="primary full" id="package" disabled><i data-i="Download"></i>Download installation</button>
+   <button class="secondary full" id="stage" disabled hidden><i data-i="Usb"></i>Prepare connected card</button>
+   <output id="package-status" hidden></output>
+   <details><summary>Install from microSD<i data-i="ChevronDown"></i></summary>
+   <ol><li>Keep the recovery ZIP off the card. Extract the installation ZIP to your computer.</li><li>Use a FAT32 card with no other JH_ update. Copy the extracted files to its root. For USB-C use Prepare connected card instead of copying the ZIP. A reader also works. Verify the copy before startup.</li><li>Eject, disconnect and power on. Leave the camera alone until the update reaches 100%. Hold power to switch off, then restart.</li><li>Check HACKLOG.TXT for “Ready”. Remove the installation JH_ file from the card once finished. Keep HACK.BIN and HACKMERA.DAT.</li></ol></details>
+   <details><summary>Disable or restore<i data-i="ChevronDown"></i></summary><p>Starting without the card skips the optional module. To restore the original build, use a separate card with just the extracted recovery files, including HACK.BIN and exactly one JH_ file. Charge fully and follow the same power sequence. A camera that cannot boot may need hardware recovery.</p></details>
+  </div>
+ </div>
+</section>
+</main>
+<dialog id="modal"><div class="row"><h2 id="modal-title"></h2><button class="icon" id="dismiss" aria-label="Close dialog"><i data-i="X"></i></button></div><div id="dialog-content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>Enable JavaScript to edit films locally.</noscript>
+<script type="module" src="/app.js"></script>
+</body></html>

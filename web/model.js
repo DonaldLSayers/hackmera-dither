@@ -1,0 +1,138 @@
+import {strToU8, strFromU8} from 'fflate'
+export const controls = {
+ brightness:['Brightness',-64,64], contrast:['Contrast',-80,80],
+ shadows:['Shadows',-64,64], highlights:['Highlights',-64,64], fade:['Fade',0,76],
+ saturation:['Saturation',-100,100], warmth:['Warmth',-40,40], tint:['Tint',-40,40],
+ cool:['Cool shadows',-48,48], amber:['Warm highlights',-48,48],
+ grain:['Strength',0,48], size:['Size',1,4], vignette:['Vignette',0,90],
+ red:['Red',-40,40], green:['Green',-40,40], blue:['Blue',-40,40]
+}
+export const stock=['Normal','Warm','Cool','Monochrome','Film strip','Retro desktop','Stickers','1987','Pixel red','Pixel blue','Pixel yellow','Pixel grey']
+export const soundSlots=[
+ ['Power on',0x164600,6144,8000,8],['Power off',0x162400,8704,8000,8],['Shutter',0x15fc00,5632,11025,8],
+ ['Buttons',0x123200,2048,8000,8],['Beep',0x121e00,4096,11025,16]
+]
+export const defaultLook=()=>Object.fromEntries(Object.keys(controls).map(k=>[k,k==='size'?1:0]))
+export const defaultSettings=()=>({start:0,flash:0,remember:true,raw:false,sounds:Array(5).fill(true),stock:stock.map(()=>true)})
+export const palette=['#191d1b','#fff5dc','#ffbf26','#ef512c','#fa96ae','#697fc6','#80c89d','#18655b','#af7443','#808379']
+export function art(i=0){
+ const pixels=Array(256).fill(null)
+ const put=(x,y,n)=>pixels[16*y+x]=palette[n]
+ for(let y=0;y<16;y++)for(let x=0;x<16;x++){
+  if(i===0){ // a sun sinking behind the water
+   if((x-7.5)**2+(y-7.5)**2<32 && y<=9) put(x,y,y>=7?3:2)
+   if(y===10 || (y===12&&x>1&&x<14) || (y===14&&x>=5&&x<11))put(x,y,x>4&&x<11?3:7)
+  }else if(i===1){
+   if(y>=9-Math.round(Math.sin(x*.45)*2)) put(x,y,6)
+   if(y>=11-Math.round(Math.cos(x*.4)*2)) put(x,y,7)
+   if((x-11)**2+(y-4)**2<6) put(x,y,2)
+  }else if(i===2){
+   if((x-7.5)**2+(y-7.5)**2<47)put(x,y,(x+y)%2?0:9)
+   if(Math.abs(x-8)*Math.abs(y-6)<3 && Math.abs(x-8)+Math.abs(y-6)<6)put(x,y,1)
+  }else if(i===3){
+   if((x-6)**2+(y-7)**2<40&&(x-9)**2+(y-5)**2>=25)put(x,y,5)
+   if((Math.abs(x-12)+Math.abs(y-5)<2)||(x===13&&y===11))put(x,y,3)
+  }else if(x>=2&&x<=13&&y>=1&&y<=14){
+   put(x,y,y===1||y===14||x===2||x===13?0:2)
+   if(x>2&&x<13&&y>=6&&y<11)put(x,y,3)
+   if(x>3&&x<8&&y===3)put(x,y,1)
+  }
+ }
+ return pixels
+}
+export function film(name,i,params={},id=crypto.randomUUID()){
+ return {name,id,enabled:true,icon:art(i),look:{...defaultLook(),...params}}
+}
+export const starters=()=>[
+ film('Sunset 200',0,{warmth:7,contrast:15,fade:9,saturation:8,amber:9,grain:12,size:1},'sunset'),
+ film('Pine 400',1,{tint:-6,contrast:12,shadows:8,highlights:-15,cool:11,saturation:-14,grain:16,size:2},'pine'),
+ film('Silver 800',2,{contrast:30,fade:7,saturation:-100,grain:20,size:2,vignette:17},'silver'),
+ film('After Dark',3,{contrast:23,brightness:-9,tint:5,cool:27,amber:18,fade:4,grain:9,vignette:12},'night')
+]
+export const namesafe=(name)=>name.trim().replace(/[\x00-\x1f<>:"/\\|?*]+/g,'-').replace(/\.+$/g,'')||'Untitled'
+export function validate(f){
+ if(!f||typeof f.name!=='string'||!f.name.trim()||[...f.name].length>40||/[\x00-\x1f]/.test(f.name))throw Error('Use a name of 1–40 characters.')
+ if(!Array.isArray(f.icon)||f.icon.length!==256||!f.icon.every(p=>p===null||typeof p==='string'&&/^#[a-f0-9]{6}$/i.test(p)))throw Error('Invalid 16 × 16 icon.')
+ const look={}
+ for(const [k,[label,min,max]] of Object.entries(controls)){
+  const v=f.look?.[k]
+  if(!Number.isInteger(v)||v<min||v>max)throw Error('Invalid film setting for '+label+'.')
+  look[k]=v
+ }
+ return {id:typeof f.id==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(f.id)?f.id:crypto.randomUUID(),enabled:f.enabled!==false,name:f.name.trim(),icon:f.icon,look}
+}
+export const lookBytes=look=>Int8Array.from(Object.keys(controls),k=>look[k])
+export function checksum(bytes){
+ let h=2166136261
+ for(const x of bytes)h=Math.imul(h^x,16777619)>>>0
+ return h
+}
+export function rgb565(r,g,b){return (r>>3)<<11 | (g>>2)<<5 | b>>3}
+export function encodeConfig(films,settings){
+ const list=films.map(validate).filter(f=>f.enabled)
+ if(list.length>16)throw Error('Enable up to 16 custom films at a time.')
+ if(!Array.isArray(settings.stock)||settings.stock.length!==12||!settings.stock[0]||
+    settings.sounds?.length!==5||![0,1,2].includes(settings.start)||![0,1,2].includes(settings.flash))throw Error('Invalid camera settings.')
+ const data=new Uint8Array(32+16*552),d=new DataView(data.buffer)
+ data.set(strToU8('HMF1'))
+ const mask=flags=>flags.reduce((m,x,i)=>m|(x?1<<i:0),0)
+ data.set([list.length,settings.start,settings.flash,settings.remember?1:0,settings.raw?1:0,mask(settings.sounds)],8)
+ d.setUint16(14,mask(settings.stock),true); data[16]=settings.animation?1:0
+ list.forEach((f,i)=>{
+  const at=32+i*552
+  d.setUint32(at,checksum(strToU8(f.id))|0x80000000,true)
+  const label=f.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[łŁ]/g,'L').toUpperCase().replace(/[^A-Z0-9 .-]/g,'?')
+  data.set(strToU8(label.slice(0,19)),at+4)
+  data.set(lookBytes(f.look),at+24)
+  const icon=f.icon.some(Boolean)?f.icon:art(4)
+  icon.forEach((p,j)=>{
+   const n=p?parseInt(p.slice(1),16):0
+   d.setUint16(at+40+2*j,p?rgb565(n>>16,n>>8&255,n&255)||1:0,true)
+  })
+ })
+ d.setUint32(4,checksum(data.subarray(8)),true)
+ return data
+}
+const sig=Uint8Array.of(137,80,78,71,13,10,26,10)
+export function crc(bytes){
+ let c=-1
+ for(const b of bytes){
+  c^=b
+  for(let i=0;i<8;i++)c=c>>>1 ^ (c&1?0xedb88320:0)
+ }
+ return ~c>>>0
+}
+function chunks(png){
+ if(png.length>2e6||!sig.every((v,i)=>png[i]===v))throw Error('Choose a Hackmera film PNG.')
+ const view=new DataView(png.buffer,png.byteOffset,png.length),parts=[]
+ for(let i=8;i+12<=png.length;){
+  const n=view.getUint32(i)
+  if(i+12+n>png.length||parts.length>1024||view.getUint32(i+8+n)!==crc(png.subarray(i+4,i+8+n)))throw Error('The film PNG is damaged.')
+  const type=strFromU8(png.subarray(i+4,i+8))
+  parts.push({type,at:i,bytes:png.subarray(i+8,i+8+n)})
+  i+=n+12
+  if(type==='IEND'&&i===png.length)return parts
+ }
+ throw Error('Incomplete PNG.')
+}
+const marker='Hackmera\0\0\0\0\0'
+export function embed(png,film){
+ const pos=chunks(png).at(-1).at
+ const encoded=strToU8(marker+JSON.stringify({schema:1,film:validate(film)}))
+ const out=new Uint8Array(png.length+12+encoded.length),v=new DataView(out.buffer)
+ out.set(png.subarray(0,pos)); v.setUint32(pos,encoded.length)
+ out.set(strToU8('iTXt'),pos+4);out.set(encoded,pos+8)
+ v.setUint32(pos+8+encoded.length,crc(out.subarray(pos+4,pos+8+encoded.length)))
+ out.set(png.subarray(pos),pos+12+encoded.length)
+ return out
+}
+export function extract(png){
+ const items=chunks(png).filter(x=>x.type==='iTXt'&&x.bytes.length<16384&&strFromU8(x.bytes.subarray(0,marker.length))===marker)
+ if(items.length!==1)throw Error('No unique recipe found. Choose the original exported PNG, or the JSON backup.')
+ return parseRecipe(strFromU8(items[0].bytes.subarray(marker.length)))
+}
+export function parseRecipe(text){
+ const v=JSON.parse(text)
+ if(v.schema!==1)throw Error('Unsupported film format.')
+ return validate(v.film)
+}

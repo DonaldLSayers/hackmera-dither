@@ -1,0 +1,32 @@
+# The local lab holds third-party repositories, proprietary firmware and build tools.
+.research/
+__pycache__/
+*.bin
+*.BIN
+*.dng
+*.DNG
+node_modules/
+dist/
+.vercel/
+.env*
+build/
+*.elf
+*.map
+*.dat
+*.DAT
+*.R10
+*.raw
+*.rf16
+*.zip
+*.log
+*.tmp
+.playwright/
+# Local-only inspection artifacts
+evidence/device.md
+evidence/card.json
+# Private bench notes and local equipment records
+FEASIBILITY.md
+LAB.md
+evidence/
+experiments/
+hw/
