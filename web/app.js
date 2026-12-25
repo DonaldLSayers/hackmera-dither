@@ -347,7 +347,7 @@ function headerRefresh(){
   stats.push('≈ '+(capacity.free/1e9).toFixed(1)+' GB free')
   if(capacity.shots!=null)stats.push('≈ '+capacity.shots.toLocaleString()+' shots by space')
  }
- if(c.battery)stats.push('Last shot · '+c.battery.bars+'/3 bars')
+ if(c.battery)stats.push(c.battery.bars+'/3 bars at '+c.battery.file.replace(/\.jpe?g$/i,''))
  stats.push(c.dir?'Card access':'Read only')
  $('card-strip').replaceChildren(...stats.map(item=>el('span',{},item)))
 }

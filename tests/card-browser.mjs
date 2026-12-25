@@ -50,7 +50,8 @@ try{
    assert.match(await text('#card-strip'),/SP140A · v008/)
    assert.equal(await p.locator('.card-look').count(),4)
    assert.ok(await p.isChecked('#raw'))
-   if(!process.env.CARD)assert.match(await text('#card-strip'),/2\/3 bars/)
+   // The newest JPEG has no battery record. Identify the older reading.
+   if(!process.env.CARD)assert.match(await text('#card-strip'),/2\/3 bars at PICT0001/)
    await click('#grid .tile:first-child')
    await p.waitForSelector('#lightbox .frame canvas')
    const label=process.env.CARD?'AFTER DARK':'PINE 400'
