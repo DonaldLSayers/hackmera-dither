@@ -38,6 +38,7 @@ int hm_flash(const volatile u8 *dark) {
 static int decide(const volatile u8 *dark) {return busy?0:hm_flash(dark);}
 static void finish(u32 status,u32 file){
     ((void(*)(u32,u32))FW_PHOTO_FINISH)(status,file);
+    record_finish(status);
     detail_release(status);
     raw_probe_finish(status);
     usb_saved();
@@ -49,7 +50,8 @@ static int capture(u8 *buf,int w,int h){
         int from_raw=larger!=0;
         if(larger){buf=larger;w=960;h=720;}
         else from_raw=raw_develop(buf,w,h);
-        if(n>=12 && n<12+config.count) hm_apply(buf,w,h,&config.list[n-12].look);
+        record_select(n,w);
+        if(n>=12 && n<12+config.count) hm_grade(buf,w,h,&config.list[n-12].look,&grades[n-12]);
         else if(from_raw){
             if(n>=1&&n<=3){
                 static const Look base[3]={{.warmth=16,.size=1},{.warmth=-16,.size=1},{.saturation=-100,.size=1}};
@@ -87,20 +89,22 @@ static int held_up(void){
     return blocked;
 }
 
-static void change(int d){
-    if(menu==0)state.start=(state.start+d+3)%3;
-    if(menu==1 && raw_probe_hooked()){
-        int mode=((usb_waiting()?2:state.raw)+d+3)%3;
+static void change_row(int at,int d,int direct){
+    int row=row_id(at);
+    if(row==9 && raw_probe_hooked())state.detail=!state.detail;
+    if(row==0)state.start=(state.start+d+3)%3;
+    if(row==1 && raw_probe_hooked()){
+        int mode=direct?!state.raw:((usb_waiting()?2:state.raw)+d+3)%3;
         state.raw=mode!=0;
         raw_probe_set(state.raw);
         usb_arm(mode==2);
     }
-    if(menu==2)state.flash=(state.flash+d+3)%3;
-    if(menu==3)state.remember=!state.remember;
-    if(menu>=4 && menu<=8 && (menu!=4 || RAM32(0x61bc)==0xe3a00001)){
-        state.sounds^=1u<<(menu-4);hm_sound();
+    if(row==2)state.flash=(state.flash+d+3)%3;
+    if(row==3)state.remember=!state.remember;
+    if(row>=4 && row<=8 && (row!=4 || RAM32(0x61bc)==0xe3a00001)){
+        state.sounds^=1u<<(row-4);hm_sound();
     }
-    dirty=1;
+    if(direct)hm_store();else dirty=1;
 }
 static void close_menu(void){menu=-1;if(dirty){hm_store();dirty=0;}}
 int handle(u32 *msg,int screen){
@@ -128,8 +132,8 @@ int handle(u32 *msg,int screen){
         return 1;
     }
     if(menu<0)return 0;
-    if(k==0x7003 || k==0x7002){change(k==0x7003?1:-1);return 1;}
-    if(k==0x7061){menu=(menu+1)%9;return 1;}
+    if(k==0x7003 || k==0x7002){change_row(menu,k==0x7003?1:-1,0);return 1;}
+    if(k==0x7061){menu=(menu+1)%10;return 1;}
     if(k==0x7001){close_menu();return 1;}
     if(k==0x7063 || k==0x7006 || k==0x5014)close_menu();
     return 0;
@@ -141,9 +145,46 @@ static int receive(void *q,u32 *msg,void *data,int size){
     }
 }
 
+/* The stock Date & Time renderer is hard-coded for six clock rows and
+   one Format page. Keep those draw paths exactly seven items long. Only
+   expand the range used by the stock cursor after drawing the current page. */
+static const u8 items[18]={0x90,0x91,0x8d,0x8e,0x8f,0x92,
+    0xe0,0xe1,0xe2,0xe3,0xe4,0xe5,0xe6,0xe7,0xe8,0xe9,0x38,0};
+static void date_page(u32 screen,u16 *label,u8 *cursor){
+    volatile u8 *count=(volatile u8 *)(RAM32(0x16ff0)+1);
+    u32 ui=RAM32(0x16ff4);
+    u32 *buf=(u32*)RAM32(ui+0x18);
+    u8 at=*cursor;
+    if(at>=17){*cursor=0;at=0;}
+    *count=7;
+    if(at>=6 && at<16){
+        date_settings((u16*)(buf[0]+buf[1]),at-6);
+    }else{
+        u8 format=6;
+        ((void(*)(u32,u16*,u8*))0x17404)(screen,label,at==16?&format:cursor);
+    }
+    *count=17;
+}
+static u32 date_ok(u16 *item,u32 phase,u32 arg,u32 extra){
+    int id=item[7];
+    if(id>=0xe0 && id<=0xe9 && phase==1){
+        change_row(id-0xe0,1,1);
+        return 0xff;
+    }
+    return ((u32(*)(u16*,u32,u32,u32))0x19270)(item,phase,arg,extra);
+}
 static int install(int apply){
     /* All-or-nothing validation before any stock code is changed. */
 #define CALL(a,w,target) do {if(RAM32(a)!=(u32)(w))return 0;if(apply)RAM32(a)=branch(a,(u32)target);}while(0)
+    u32 original=FW_ID_WORD==0xda8e5?0xffcba:0xffce2;
+    if(RAM32(0x1a56c)!=original || RAM32(0x178b0)!=original ||
+       RAM32(0x16ff0)!=(FW_ID_WORD==0xda8e5?0x110244:0x10ff44) ||
+       RAM32(0x16ff4)!=RAM32(0x16ff0)-32)return 0;
+    for(int i=0;i<7;i++)if(*(volatile u8*)(original+i)!=items[i==6?16:i])return 0;
+    CALL(0x17a50,0xebfffe6b,date_page);
+    CALL(0x1a028,0xebfff4f5,date_page);
+    CALL(0x1a2f8,0xebfffbdc,date_ok);
+    if(apply)RAM32(0x1a56c)=(u32)items;
     CALL(FW_PHOTO_FILM_ENTRY_CALL,FW_WORD_PHOTO_FILM_ENTRY_CALL,enter);
     CALL(FW_FILM_DOWN_CALL,FW_WORD_FILM_DOWN_CALL,down);
     CALL(FW_FILM_UP_CALL,FW_WORD_FILM_UP_CALL,up);
@@ -174,6 +215,7 @@ int main(u32 base){
         raw_probe_apply();
         detail_install();
         hm_boot();
+        log_printf("Sensor family %s. Deferred power sound %d.\r\n",(u32)(FW_ID_WORD==0xda8e5?"SP140A":"OV9732"),RAM32(0x61bc)==0xe3a00001);
         log_printf("Ready. Films %d. RAW support %d. Startup %d.\r\n",config.count,raw_probe_hooked(),state.start);
     }
     log_flush();

@@ -1,7 +1,8 @@
+import {starters} from './fixtures.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync as read} from 'node:fs'
-import {defaultLook,defaultSettings,starters,encodeConfig,art,validate,checksum,embed,extract,lookBytes,controls} from '../web/model.js'
+import {defaultLook,defaultSettings,encodeConfig,art,validate,checksum,embed,extract,lookBytes,controls} from '../web/model.js'
 import {pack,classify,identifyJPEG,makeWav,writeCard,latest} from '../web/kit.js'
 import {decodeRaw,makeEngine} from '../web/engine.js'
 

@@ -69,12 +69,12 @@ def run(work):
             c.run(0x6df60,ctx-4)
             assert calls==[0x6c204] and c.get(0x149368,1)==8
             calls.clear();c.put(0x149368,0);c.put(c.symbols['pending'],1)
-            c.run(0x6df60,ctx-4,budget=350000000)
+            c.run(0x6df60,ctx-4,budget=500000000)
             assert calls==[0x6e0a0,0x6beec] and c.get(0x149368,2)==0,calls
             print('PASS native request for JPEG only, zero second sensor requests for a valid RAW')
         else:
             assert c.get(0x6df60)==0xeafe8218
-            c.run(0x6e0a0,0,budget=350000000)
+            c.run(0x6e0a0,0,budget=500000000)
         width=960 if enough else 800
         frame=c.get(mmio+0x48)
         assert (frame!=gp)==enough

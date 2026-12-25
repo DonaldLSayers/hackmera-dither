@@ -14,25 +14,27 @@ static void text(u16 *f,int x,int y,const char *s,u16 c){
         x+=6;
     }
 }
-static const char labels[][12]={"START IN","RAW + JPG","FLASH","REMEMBER","POWER ON","POWER OFF","SHUTTER","BUTTONS","BEEP"};
+static const char labels[][12]={"START IN","RAW + JPG","FLASH","REMEMBER","POWER ON","POWER OFF","SHUTTER","BUTTONS","BEEP","DETAIL"};
 static const char flashes[][5]={"AUTO","ON","OFF"};
 static const char starts[][6]={"MENU","PHOTO","VIDEO"};
-static void settings(u16 *f,int row){
-    int first=row/3*3;
+static void settings(u16 *f,int row,int date){
+    int first=row<4?0:row<7?4:7;
     fill(f,0,0,160,80,YELLOW);
     fill(f,0,0,160,15,0);
-    text(f,6,4,"SETTINGS",YELLOW);
+    text(f,6,4,date?"CAMERA":"SETTINGS",YELLOW);
     char pg[4]={'1'+first/3,'/','3',0}; text(f,136,4,pg,0xffff);
-    for(int i=first;i<first+3;i++){
-        int y=19+(i-first)*16;
+    for(int at=first;at<first+(first?3:4);at++){
+        int i=row_id(at);
+        int y=first?19+(at-first)*16:18+at*13;
         int on=i>=4?(state.sounds&(1<<(i-4))):i==3?state.remember:state.raw;
-        const char *v=i==0?starts[state.start]:i==2?flashes[state.flash]:
-            i==1&&!raw_probe_hooked()?"N/A":i==1&&usb_waiting()?"USB": i==4&&RAM32(0x61bc)!=0xe3a00001?"FIXED":on?"ON":"OFF";
-        if(i==row)fill(f,3,y-2,154,12,0xff42);
+        const char *v=i==9?(!raw_probe_hooked()?"N/A":state.detail?"960":"800"):i==0?starts[state.start]:i==2?flashes[state.flash]:
+            i==1&&!raw_probe_hooked()?"N/A":i==1&&!date&&usb_waiting()?"USB": i==4&&RAM32(0x61bc)!=0xe3a00001?"FIXED":on?"ON":"OFF";
+        if(at==row)fill(f,3,y-2,154,12,0xff42);
         text(f,8,y,labels[i],0);text(f,112,y,v,0);
     }
-    text(f,5,70,"PLAY NEXT  SHUTTER SAVE",0);
+    text(f,5,70,date?"UP/DN ROW   SHUTTER SET":"PLAY NEXT  SHUTTER SAVE",0);
 }
+void date_settings(u16 *f,int row){settings(f,row,1);}
 static int clip(int k,int n){return k>n?n:k<0?0:k;}
 static void preview(u16 *f,const Look *p){
     /* Fast approximation for the small LCD. JPEG and web use the full pipeline. */
@@ -61,6 +63,7 @@ void hm_screen(u16 *f,u32 a,u32 b,u32 c,u32 d){
 static int slot(u16 *f,int height,int prefer){
     int best=-1,best_dist=81,span=0;
     for(int y=0;y<80;y++){
+        if(active>=12&&y>=55&&y<=72){span=0;continue;}
         int free=1;
         for(int x=1;x<23;x++)if(f[y*160+x]){free=0;break;}
         span=free?span+1:0;
@@ -89,7 +92,7 @@ void hm_hud(u16 *f){
     ((void(*)(u16 *))0x14444)(f);
     if(SCREEN!=0x102){previous=-1;return;}
     int row=menu,n=active;
-    if(row>=0 && row<=8){settings(f,row);previous=-1;return;}
+    if(row>=0 && row<=9){settings(f,row,0);previous=-1;return;}
     u32 now=NOW();
     int custom=n>=12&&n<12+config.count;
     if(n!=previous){changed=now;previous=n;}
@@ -97,16 +100,20 @@ void hm_hud(u16 *f){
         flash_changed=previous_flash<0?now-150:now;
         previous_flash=state.flash;
     }
+    /* Both supported firmware tables use (0,56) for slots 0x60..0x6a.
+       Reserve the same 16x16 square before placing other indicators. */
+    if(custom){
+        Film *film=config.list+n-12;
+        for(int i=0;i<256;i++)f[(56+i/16)*160+(i&15)]=film->icon[i];
+    }
     int y=slot(f,11,15);
     if(y>=0)lamp(f,y);
     if(state.raw){
-        int pos=slot(f,7,53);
+        int pos=slot(f,7,43);
         if(pos>=0)text(f,3,pos,usb_waiting()?"USB":"RAW",0xffff);
     }
     if(custom){
         Film *film=config.list+n-12;
-        int pos=slot(f,16,31);
-        if(pos>=0)for(int i=0;i<256;i++)if(film->icon[i])f[(pos+i/16)*160+4+(i&15)]=film->icon[i];
         if(now-changed<160){
             int len=0;
             while(len<18 && film->name[len])len++;

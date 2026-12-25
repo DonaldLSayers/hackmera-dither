@@ -1,9 +1,8 @@
 import {defaultLook,namesafe} from './model.js'
 import {makeEngine,decodeRaw,shotInfo} from './engine.js'
-import {latest} from './kit.js'
-import {$,el,safe,action,button,dialog,close,pick,folder,download,blob,bytes,canvas,drawCover,picture,hex,icon,toast} from './ui.js'
+import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,canvas,drawCover,picture,hex,icon,toast} from './ui.js'
 
-export function viewer(current,importFilm,useRecipe){
+export function viewer(current,importFilm,useRecipe,latestRaw){
  const output=$('output'),ctx=output.getContext('2d')
  const sample=canvas(800,600),video=el('video',{muted:true,playsInline:true})
  let engine,loaded=false,compare=false,hold=false,frame=0,lastStats=-1000,playID=0,stamp=0
@@ -79,6 +78,7 @@ export function viewer(current,importFilm,useRecipe){
   const data=raw?decodeRaw(packed):await picture(f||await (await fetch('/sunset.jpg')).blob(),800,600)
   if(stamp!==id)return
   stop()
+  hold=compare=false
   dimensions(width,shot)
   if(raw)engine.raw(data,width)
   else engine.rgba(data.getContext('2d').getImageData(0,0,800,600).data)
@@ -124,7 +124,9 @@ export function viewer(current,importFilm,useRecipe){
  }
  action('open',open)
  action('source',()=>dialog('Preview source',
-  button('Latest RAW from card',async()=>{const f=await latest(await folder(),true);await loadPhoto(f);close()},'Usb'),
+  button('Latest RAW from card',async()=>{const f=await latestRaw();await loadPhoto(f);close()},'Usb'),
+  button('Choose one RAW file',()=>pick('.dng,.r10,.rf16,.raw,.bin',async f=>{await loadPhoto(f);close()}),'FileImage'),
+  el('p',{},'Read-only folders are snapshots. Use Card → Reconnect card after taking more photos.'),
   el('p',{},'On v008, set RAW + JPG to USB before connecting. Plug in, press the shutter within 90 seconds and wait for the disk to appear. Choose its top folder. For an older shot, use Open photo.'),
   button('Webcam preview',live,'Video'),button('Use sample photo',async()=>{await loadPhoto();close()},'Image')))
  action('stop',async()=>{stop();await loadPhoto()})
@@ -164,5 +166,5 @@ export function viewer(current,importFilm,useRecipe){
   }
  }))
  safe(()=>loadPhoto())()
- return {render,stop}
+ return {render,stop,loadPhoto}
 }

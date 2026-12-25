@@ -1,11 +1,18 @@
 import {strToU8, strFromU8} from 'fflate'
+export const colours=['red','orange','yellow','green','aqua','blue','purple','magenta']
 export const controls = {
  brightness:['Brightness',-64,64], contrast:['Contrast',-80,80],
  shadows:['Shadows',-64,64], highlights:['Highlights',-64,64], fade:['Fade',0,76],
  saturation:['Saturation',-100,100], warmth:['Warmth',-40,40], tint:['Tint',-40,40],
  cool:['Cool shadows',-48,48], amber:['Warm highlights',-48,48],
  grain:['Strength',0,48], size:['Size',1,4], vignette:['Vignette',0,90],
- red:['Red',-40,40], green:['Green',-40,40], blue:['Blue',-40,40]
+ red:['Red',-40,40], green:['Green',-40,40], blue:['Blue',-40,40],
+ exposure:['Exposure',-9,9],black:['Black point',-64,64],white:['White point',-64,64],
+ mid:['Midtones',-64,64],toe:['Shadow curve',-64,64],shoulder:['Highlight roll-off',-64,64],
+ vibrance:['Vibrance',-100,100],sharp:['Softness / sharpening',-48,64],clarity:['Clarity',-64,64],denoise:['Noise reduction',0,64],
+ shadowHue:['Shadow hue',0,23],shadowTone:['Shadow intensity',0,64],lightHue:['Highlight hue',0,23],
+ lightTone:['Highlight intensity',0,64],balance:['Balance',-100,100],texture:['Texture',-64,64],
+ ...Object.fromEntries(colours.flatMap(k=>[[k+'Hue',['Hue',-30,30]],[k+'Sat',['Saturation',-100,100]],[k+'Lum',['Luminance',-64,64]]]))
 }
 export const stock=['Normal','Warm','Cool','Monochrome','Film strip','Retro desktop','Stickers','1987','Pixel red','Pixel blue','Pixel yellow','Pixel grey']
 export const soundSlots=[
@@ -32,6 +39,11 @@ export function art(i=0){
   }else if(i===3){
    if((x-6)**2+(y-7)**2<40&&(x-9)**2+(y-5)**2>=25)put(x,y,5)
    if((Math.abs(x-12)+Math.abs(y-5)<2)||(x===13&&y===11))put(x,y,3)
+  }else if(i===5){
+   if(x>=2&&x<=13&&y>=2&&y<=14)put(x,y,x===2||x===13||y===2||y===14?1:0)
+   if(x>=5&&x<=10&&y===1)put(x,y,9)
+   if(x>=3&&x<=12&&(y===4||y===12))put(x,y,9)
+   if(y>=6&&y<=10&&(x===y-1||x===15-y))put(x,y,1)
   }else if(x>=2&&x<=13&&y>=1&&y<=14){
    put(x,y,y===1||y===14||x===2||x===13?0:2)
    if(x>2&&x<13&&y>=6&&y<11)put(x,y,3)
@@ -44,10 +56,7 @@ export function film(name,i,params={},id=crypto.randomUUID()){
  return {name,id,enabled:true,icon:art(i),look:{...defaultLook(),...params}}
 }
 export const starters=()=>[
- film('Sunset 200',0,{warmth:7,contrast:15,fade:9,saturation:8,amber:9,grain:12,size:1},'sunset'),
- film('Pine 400',1,{tint:-6,contrast:12,shadows:8,highlights:-15,cool:11,saturation:-14,grain:16,size:2},'pine'),
- film('Silver 800',2,{contrast:30,fade:7,saturation:-100,grain:20,size:2,vignette:17},'silver'),
- film('After Dark',3,{contrast:23,brightness:-9,tint:5,cool:27,amber:18,fade:4,grain:9,vignette:12},'night')
+ film('Try-X 400',5,{contrast:24,shadows:-6,highlights:-9,saturation:-100,grain:22,size:2,vignette:9,sharp:-12,denoise:21,toe:14,shoulder:22},'tryx400')
 ]
 export const namesafe=(name)=>name.trim().replace(/[\x00-\x1f<>:"/\\|?*]+/g,'-').replace(/\.+$/g,'')||'Untitled'
 export function validate(f){
@@ -55,13 +64,16 @@ export function validate(f){
  if(!Array.isArray(f.icon)||f.icon.length!==256||!f.icon.every(p=>p===null||typeof p==='string'&&/^#[a-f0-9]{6}$/i.test(p)))throw Error('Invalid 16 × 16 icon.')
  const look={}
  for(const [k,[label,min,max]] of Object.entries(controls)){
-  const v=f.look?.[k]
-  if(!Number.isInteger(v)||v<min||v>max)throw Error('Invalid film setting for '+label+'.')
+  const v=f.look?.[k]===undefined&&extra.includes(k)?0:f.look?.[k]
+  if(!Number.isInteger(v)||v<min||v>max)throw Error('Invalid simulation setting for '+label+'.')
   look[k]=v
  }
  return {id:typeof f.id==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(f.id)?f.id:crypto.randomUUID(),enabled:f.enabled!==false,name:f.name.trim(),icon:f.icon,look}
 }
-export const lookBytes=look=>Int8Array.from(Object.keys(controls),k=>look[k])
+const base=Object.keys(controls).slice(0,16),extra=Object.keys(controls).slice(16)
+export const lookBytes=look=>Int8Array.from(base,k=>look[k])
+export const extraBytes=look=>Int8Array.from(extra,k=>look[k])
+export const cardId=id=>/^card_[a-f0-9]{8}$/.test(id)?parseInt(id.slice(5),16):(checksum(strToU8(id))|0x80000000)>>>0
 export function checksum(bytes){
  let h=2166136261
  for(const x of bytes)h=Math.imul(h^x,16777619)>>>0
@@ -70,17 +82,25 @@ export function checksum(bytes){
 export function rgb565(r,g,b){return (r>>3)<<11 | (g>>2)<<5 | b>>3}
 export function encodeConfig(films,settings){
  const list=films.map(validate).filter(f=>f.enabled)
- if(list.length>16)throw Error('Enable up to 16 custom films at a time.')
+ if(list.length>16)throw Error('Enable up to 16 film simulations at a time.')
  if(!Array.isArray(settings.stock)||settings.stock.length!==12||!settings.stock[0]||
     settings.sounds?.length!==5||![0,1,2].includes(settings.start)||![0,1,2].includes(settings.flash))throw Error('Invalid camera settings.')
- const data=new Uint8Array(32+16*552),d=new DataView(data.buffer)
- data.set(strToU8('HMF1'))
+ const extended=list.some(f=>extraBytes(f.look).some(Boolean))
+ const data=new Uint8Array(8864+(extended?640:0)),d=new DataView(data.buffer)
+ data.set(strToU8(extended?'HMF2':'HMF1'))
+ data[19]=settings.target==='v008'?8:settings.target==='v012'?12:0
+ data[17]=settings.detail?1:0
+ data[20]=settings.defer?1:0
+ data[21]=settings.generation||0
+ d.setUint32(24,settings.active||0,true)
+ if(new Set(list.map(f=>cardId(f.id))).size!==list.length||list.some(f=>cardId(f.id)<0x80000000))throw Error('Duplicate or invalid simulation ID.')
  const mask=flags=>flags.reduce((m,x,i)=>m|(x?1<<i:0),0)
  data.set([list.length,settings.start,settings.flash,settings.remember?1:0,settings.raw?1:0,mask(settings.sounds)],8)
  d.setUint16(14,mask(settings.stock),true); data[16]=settings.animation?1:0
  list.forEach((f,i)=>{
   const at=32+i*552
-  d.setUint32(at,checksum(strToU8(f.id))|0x80000000,true)
+  d.setUint32(at,cardId(f.id),true)
+  if(extended)data.set(extraBytes(f.look),8864+i*40)
   const label=f.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[łŁ]/g,'L').toUpperCase().replace(/[^A-Z0-9 .-]/g,'?')
   data.set(strToU8(label.slice(0,19)),at+4)
   data.set(lookBytes(f.look),at+24)
@@ -103,11 +123,11 @@ export function crc(bytes){
  return ~c>>>0
 }
 function chunks(png){
- if(png.length>2e6||!sig.every((v,i)=>png[i]===v))throw Error('Choose a Hackmera film PNG.')
+ if(png.length>2e6||!sig.every((v,i)=>png[i]===v))throw Error('Choose a Hackmera simulation PNG.')
  const view=new DataView(png.buffer,png.byteOffset,png.length),parts=[]
  for(let i=8;i+12<=png.length;){
   const n=view.getUint32(i)
-  if(i+12+n>png.length||parts.length>1024||view.getUint32(i+8+n)!==crc(png.subarray(i+4,i+8+n)))throw Error('The film PNG is damaged.')
+  if(i+12+n>png.length||parts.length>1024||view.getUint32(i+8+n)!==crc(png.subarray(i+4,i+8+n)))throw Error('The simulation PNG is damaged.')
   const type=strFromU8(png.subarray(i+4,i+8))
   parts.push({type,at:i,bytes:png.subarray(i+8,i+8+n)})
   i+=n+12
@@ -133,6 +153,6 @@ export function extract(png){
 }
 export function parseRecipe(text){
  const v=JSON.parse(text)
- if(v.schema!==1)throw Error('Unsupported film format.')
+ if(v.schema!==1)throw Error('Unsupported simulation format.')
  return validate(v.film)
 }

@@ -272,8 +272,8 @@ static int save_raw(int number) {
         const Film *film=&config.list[exposure_mode-12];
         for(int i=0;i<19 && film->name[i];i++)label[17+i]=film->name[i];
         const char digits[]="0123456789abcdef";
-        for(int i=0;i<16;i++){
-            B n=((const B *)&film->look)[i];
+        for(int i=0;i<56;i++){
+            B n=i<16?((const B *)&film->look)[i]:((const B *)&grades[exposure_mode-12])[i-16];
             label[37+2*i]=digits[n>>4];label[38+2*i]=digits[n&15];
         }
     }

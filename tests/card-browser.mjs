@@ -1,0 +1,103 @@
+import {chromium,firefox} from 'playwright'
+import {preview} from 'vite'
+import {readFile,mkdir,mkdtemp,writeFile,rm} from 'node:fs/promises'
+import {resolve,join} from 'node:path'
+import {tmpdir} from 'node:os'
+import assert from 'node:assert/strict'
+import {unzipSync} from 'fflate'
+import {syntheticDNG} from './dng.mjs'
+import {starters} from './fixtures.mjs'
+import {defaultSettings,encodeConfig,checksum} from '../web/model.js'
+import {decodeConfig} from '../web/card.js'
+const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
+const base='http://127.0.0.1:'+service.httpServer.address().port
+const root=await mkdtemp(join(tmpdir(),'hackmera-synthetic-'))
+const card=process.env.CARD||root
+const raw=syntheticDNG()
+const checked=b=>{b.writeUInt32LE(checksum(b.subarray(8)),4);return b}
+try{
+ if(!process.env.CARD){
+  const jpg=await readFile('web/public/sunset.jpg')
+  const config=encodeConfig(starters(),{...defaultSettings(),target:'v008'})
+  for(const name of ['DCIM','RAW','HMETA'])await mkdir(join(root,name))
+  const state=Buffer.alloc(28);state.write('HMS1');state.set(config.slice(4,8),8)
+  state.writeUInt32LE(3,12);state.set([0,0,1,1,31,0],20)
+  const record=Buffer.alloc(100);record.write('HMR1');record.writeUInt32LE(jpg.length,8);record[16]=3;record[96]=2;record[97]=8
+  const files={'HACKLOG.TXT':'Hackmera 0.2.0-dev v008 at 00120000\r\nReady. Films 4. RAW support 1. Startup 0.',
+   'HACK.BIN':Buffer.alloc(65536),'HACKMERA.DAT':config,'HMST1.DAT':checked(state),'HMETA/PICT0001.HMR':checked(record),
+   'DCIM/PICT0001.JPG':jpg,'DCIM/PICT0002.JPG':jpg,'RAW/PICT0002.DNG':raw,'HMVOL.TXT':'{"capacity":32000000000,"cluster":32768}'}
+  for(const [name,data] of Object.entries(files))await writeFile(join(root,name),data)
+ }
+ for(const browserType of [chromium,firefox]){
+  const browser=await browserType.launch()
+  try{
+   const p=await browser.newPage({viewport:{width:1360,height:820}})
+   p.setDefaultTimeout(7500)
+   const errors=[]
+   p.on('pageerror',e=>errors.push(e.message))
+   p.on('request',req=>{if(!req.url().startsWith(base)&&!req.url().startsWith('blob:'))errors.push('non-local request')})
+   await p.addInitScript(()=>{delete window.showDirectoryPicker})
+   await p.goto(base+'/',{waitUntil:'networkidle'})
+   const click=s=>p.locator(s).click(),text=s=>p.locator(s).textContent()
+   async function connect(selector){
+    const [chooser]=await Promise.all([p.waitForEvent('filechooser'),click(selector)])
+    await chooser.setFiles(card)
+   }
+   await connect('#choose-card')
+   await p.waitForSelector('#page-gallery:visible')
+   await p.waitForSelector('#grid .tile:first-child canvas')
+   assert.match(await text('#card-strip'),/SP140A · v008/)
+   assert.equal(await p.locator('.card-look').count(),4)
+   assert.ok(await p.isChecked('#raw'))
+   if(!process.env.CARD)assert.match(await text('#card-strip'),/2\/3 bars/)
+   await click('#grid .tile:first-child')
+   await p.waitForSelector('#lightbox .frame canvas')
+   const label=process.env.CARD?'AFTER DARK':'PINE 400'
+   assert.equal(await text('.metadata h2'),label)
+   await click('#lightbox button:has-text("100%")')
+   await p.waitForSelector('.frame.magnified')
+   if(!process.env.CARD&&process.env.SCREENSHOTS)await p.screenshot({path:'build/viewer-'+browserType.name()+'.png'})
+   await p.keyboard.press('ArrowRight')
+   await p.waitForSelector('#lightbox .frame canvas')
+   assert.equal(await text('.metadata h2'),process.env.CARD?'AFTER DARK':'Monochrome')
+   await p.keyboard.press('Escape')
+   await click('#raw-tab')
+   await p.waitForSelector('#grid .tile:first-child canvas')
+   await click('#grid .tile:first-child')
+   await p.waitForSelector('.frame canvas')
+   assert.equal(await text('.metadata h2'),label)
+   await click('#lightbox button:has-text("Edit simulation")')
+   await p.waitForSelector('#page-films:visible')
+   assert.equal(await text('#name'),label)
+   await click('#source');await click('#modal button:has-text("Latest RAW")')
+   await p.waitForSelector('#modal',{state:'hidden'})
+   assert.match(await text('#photo-name'),/\.DNG$/i)
+   await click('nav a[href="#camera"]')
+   await click('#raw');assert.match(await text('#mirror-text'),/Unsynced/)
+   await click('#reset-camera');assert.ok(await p.isChecked('#raw'))
+   await click('#raw');await click('#send')
+   const [download]=await Promise.all([p.waitForEvent('download'),click('#modal button:has-text("Download card files")')])
+   const data=unzipSync(await readFile(await download.path()))
+   const result=decodeConfig(data['HACKMERA.DAT'])
+   assert.equal(result.settings.raw,false)
+   assert.equal(result.films[3].name,'AFTER DARK')
+   assert.equal(result.target,'v008')
+   await click('#modal button:has-text("Done")')
+   await click('#connect');await click('#modal button:has-text("Disconnect")')
+   await click('nav a[href="#films"]')
+   await click('#source');await connect('#modal button:has-text("Latest RAW")')
+   await p.waitForSelector('#modal',{state:'hidden'})
+   assert.match(await text('#photo-type'),/RAW/)
+   for(const width of [320,390,761,1024]){
+    await p.setViewportSize({width,height:790})
+    for(const tab of ['films','gallery','camera','install']){
+     await click('nav a[href="#'+tab+'"]')
+     await p.waitForSelector('#page-'+tab+':visible')
+     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),tab+' '+width)
+    }
+   }
+   assert.deepEqual(errors,[])
+   console.log('PASS',browserType.name(),process.env.CARD?'physical read-only card':'synthetic folder','connection, JPEG and RAW viewer, settings, sync ZIP, latest RAW, responsive navigation')
+  }finally{await browser.close()}
+ }
+}finally{await service.close();await rm(root,{recursive:true,force:true})}

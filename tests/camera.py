@@ -45,6 +45,7 @@ class Camera:
         a,b,c,d=[self.reg(i) for i in range(4)]
         value=0
         def string(addr):return bytes(m.mem_read(addr,100)).split(b'\0')[0].decode('ascii')
+        if kind=='NATIVE_OK':self.last_stock_id=self.get(a+14,2)
         if kind=='MALLOC':
             value=self.alloc
             self.alloc+=(a+31)&~31
@@ -99,7 +100,7 @@ class Camera:
         for i,k in enumerate(args):m.reg_write(UC_ARM_REG_R0+i,k)
         m.reg_write(UC_ARM_REG_SP,0x7d0000)
         m.reg_write(UC_ARM_REG_LR,STOP)
-        try:m.emu_start(p,end,count=budget,timeout=10000000)
+        try:m.emu_start(p,end,count=budget,timeout=45000000 if budget>=200000000 else 10000000)
         except Exception as e: print('PC',hex(m.reg_read(UC_ARM_REG_PC)),fn);raise
         check(m.reg_read(UC_ARM_REG_PC)==end,('timeout',fn,hex(m.reg_read(UC_ARM_REG_PC))))
         return self.reg(0)
@@ -119,13 +120,66 @@ def exercise(target,reference,work,exercise):
     card={f.name:f.read_bytes() for f in (output/'files').iterdir()}
     cam=Camera(target,stock,dict(card)); m=cam.mu
     check(cam.run(0x21624)==0,'loader')
-    check(b'Ready' in cam.card['HACKLOG.TXT'],cam.card)
+    check(b'Ready' in cam.card['HACKLOG.TXT'],cam.card['HACKLOG.TXT'])
     check(cam.run(0x21624)==0 and cam.alloc==BASE+65536,'once')
     assert cam.get(0x6514)==(0x102 if exercise else 0x10d)
     if exercise:
         cam.run(0x6378)
         assert ('AUDIO',2,cam.get(0x6514)) in cam.events or any(e[:2]==('AUDIO',2) for e in cam.events)
         assert cam.get(cam.fw['SOUND_TABLE']+14,2)==65535
+    # Page 1 and Format retain their native draw and OK handlers. All
+    # other rows can be changed without entering Photo or arming USB.
+    ui=cam.get(0x16ff4)
+    cam.put(ui+24,0x210000);cam.put(0x210000,0x300000)
+    cam.stub(0x17404,'NATIVE_DRAW');cam.stub(0x19270,'NATIVE_OK')
+    cam.put(cam.get(0x7be4),0x10d)
+    ids=m.mem_read(cam.get(0x1a56c),17)
+    assert ids[:6]==bytes.fromhex('90918d8e8f92') and ids[16]==0x38
+    for i,ident in enumerate(ids):
+        cam.events.clear()
+        cam.put(0x210080,i)
+        m.mem_write(0x300000-4,b'HEAD'+bytes(25600)+b'TAIL')
+        cam.run('date_page',0x10d,0x210100,0x210080)
+        assert cam.get(cam.get(0x16ff0)+1,1)==17
+        assert m.mem_read(0x300000-4,4)==b'HEAD' and m.mem_read(0x300000+25600,4)==b'TAIL'
+        custom=6<=i<16
+        assert any(m.mem_read(0x300000,25600))==custom
+        cam.put(0x210100+14,ident)
+        for _ in range(3 if i in (6,9) else 2 if custom else 1):
+            result=cam.run('date_ok',0x210100,1,0,0)
+            if custom:assert result==255
+        assert bool([e for e in cam.events if e[0]=='NATIVE_OK'])!=custom
+        assert bool([e for e in cam.events if e[0]=='NATIVE_DRAW'])!=custom
+    assert cam.get(cam.symbols['state']+23,1)==(exercise and target=='v008')
+    # Drive the reference firmware's actual cursor and OK dispatch. Stub
+    # only display calls and stop at the original date / format handlers.
+    for address in [0x17000,0x17070,0x1f60c,0x4ac,0xf0a24,0xf0a60]:
+        cam.stub(address,'DISPLAY')
+    cam.put(cam.get(0x1a574),0x10d)
+    row,option=0x218000,0x218020
+    cam.put(row,0);cam.put(option,255);cam.put(0x7d0000,0)
+    cam.run(0x17900,0x10d,0,row)
+    assert cam.get(cam.get(0x16ff0)+1,1)==17
+    for pos in range(1,18):
+        cam.run(0x1a03c,row,option,0x7002,0x10d)
+        assert cam.get(row,1)==pos%17,(pos,cam.get(row,1))
+        if pos in (5,6,7,8,9,10,11,12,13,14,15,16):
+            initial_bytes=m.mem_read(cam.symbols['state']+20,7)
+            for _ in range(3 if pos in (6,9) else 2 if pos not in (5,16) else 1):
+                cam.events.clear()
+                previous=cam.get(cam.symbols['state']+12)
+                cam.run(0x1a260,row,option,0x10d,0)
+                if pos in (5,16):
+                    assert cam.last_stock_id==(0x92 if pos==5 else 0x38)
+                    assert any(e[0]=='NATIVE_OK' for e in cam.events)
+                    cam.put(option,255)
+                else:
+                    assert cam.get(cam.symbols['state']+12)==previous+1
+                    assert cam.get(option,1)==255
+                    assert not any(e[0]=='NATIVE_OK' for e in cam.events)
+            assert m.mem_read(cam.symbols['state']+20,7)==initial_bytes
+    cam.run(0x1a03c,row,option,0x7003,0x10d)
+    assert cam.get(row,1)==16
     for s,k in [(0x102,0x70e1),(0x101,0x70e1),(0x10d,0x70e1),(0x104,0x7008)]:
         check(cam.key(s,48)==[k],(hex(s),cam.events))
     assert cam.key(0x102,4)==[0x7061]
@@ -184,7 +238,17 @@ def exercise(target,reference,work,exercise):
     m.mem_write(0x300000,b'\x80'*720000+b'END')
     cam.run('capture',0x300000,800,600,budget=200000000)
     assert m.mem_read(0x300000,4)!=b'\x80'*4 and m.mem_read(0x300000+720000,3)==b'END'
-    for k in range(-1,9):
+    # Sidecar metadata works independently of DNG capture.
+    m.mem_write(cam.fw['PHOTO_PATH'],b'C:\\DCIM\\PICT0072.jpg\0')
+    cam.card['DCIM\\PICT0072.jpg']=bytes(19234)
+    cam.ticks=1200
+    m.mem_write(cam.get(0x7344)+5,b'\x02')
+    cam.run('record_finish',0)
+    rec=cam.card['HMETA\\PICT0072.HMR']
+    assert len(rec)==100 and rec[:4]==b'HMR1' and rec[16]==15
+    assert rec[20:30]==b'AFTER DARK' and rec[96]==2 and rec[97]==int(target[1:])
+    assert int.from_bytes(rec[8:12],'little')==19234
+    for k in range(-1,10):
         cam.put(cam.symbols['menu'],k&0xffffffff)
         m.mem_write(0x300000-4,b'HEAD'+bytes(25600)+b'TAIL')
         cam.run('hm_screen',0x300000,1,2,3)
@@ -199,10 +263,12 @@ def exercise(target,reference,work,exercise):
         m.mem_write(cam.symbols['state']+21,bytes([flash]))
         cam.run('hm_hud',0x300000)
         cam.ticks+=300
-        gutter=b''.join((b'X'*48 if y<13 or y>=65 else bytes(48))+b'P'*224+b'R'*48 for y in range(80))
+        gutter=b''.join((bytes(32)+b'X'*16 if 56<=y<72 else b'X'*48 if y<13 or y>=65 else bytes(48))+b'P'*224+b'R'*48 for y in range(80))
         m.mem_write(0x300000,gutter);cam.run('hm_hud',0x300000)
         final=m.mem_read(0x300000,25600)
         assert all(final[i]==v for i,v in enumerate(gutter) if v)
+        icon=b''.join(final[y*320:y*320+32] for y in range(56,72))
+        assert icon==card['HACKMERA.DAT'][32+3*552+40:32+4*552]
         assert final!=gutter
     restore,=(output/'restore').glob('JH*')
     for test in ('missing','truncated','corrupt','bad-config','wrong-id','damaged-restore','wrong-restore','short-restore','restore'):

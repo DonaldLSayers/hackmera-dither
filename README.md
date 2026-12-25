@@ -1,10 +1,10 @@
 # Hackmera
 
-[Film editor and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
+[Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
 
-Hackmera extends the Kodak Charmera’s factory menus and photo pipeline. The editor runs locally in the browser. Try a film, edit an icon and export it as a PNG without touching a camera. Drop that PNG back into the editor to recover the recipe. A messaging app that re-encodes pictures may strip the recipe, so send it as a file.
+Hackmera extends the Kodak Charmera’s factory menus and photo processing. Connect a camera or choose **Skip for now** to edit film simulations locally. The app reads files in your browser. Photos and firmware stay on your computer.
 
-**Experimental hardware support.** The v008 loader, four-film configuration, film cycling and a JPEG capture have been exercised on an early camera over USB-C. The newer features below are still under test. v012 has only been simulated here. An interrupted or incorrect installation can leave a camera unable to start. Recovery may require opening it and programming the flash chip directly.
+**Experimental hardware support.** On an early camera, USB-C installation of the v008 loader, switching simulations and three RAW + JPEG pairs have been verified. This includes Normal and two After Dark captures. The 0.2 extended menus, extra-detail option, capture records and new grain process have software tests. Real camera performance and the other hardware family still need validation.
 
 ## Compatibility
 
@@ -20,28 +20,43 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 
 1. Back up all media, including internal photos. Fully charge the camera. A complete chip backup is the only way to preserve the **exact** original image. Stock files are not included here. Installing a standard build changes special-edition artwork and resets camera settings.
 2. In **Install**, identify the sensor, choose your own matching firmware and save the recovery ZIP off the card. The browser verifies the reference program by SHA-256 (a file fingerprint). It builds a separate installation package. **Never send a complete 2 MiB backup to the SD updater.** Each generated update must be exactly 1,478,656 bytes.
-3. For USB-C, use **Prepare connected card** with a clean FAT32 card in a compatible desktop browser. It writes the update under an inactive name. Eject, disconnect and reconnect. Verify every file, then rename HMXFER.DAT in your file manager using the exact filename shown. For a reader, extract the installation archive and verify the copies. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional.
+3. For USB-C, use **Prepare connected card** with a clean FAT32 card. A browser with direct write access can stage the files. In Zen and Firefox, download the **inactive ZIP**, extract it and copy its contents to the drive. The folder picker needs at least one original picture in DCIM to see that folder. Keep the tab open. Eject, disconnect and reconnect. Verify the files and only then rename HMXFER.DAT in your file manager using the exact filename shown. For a reader, extract the installation archive and verify the copies. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional.
 4. Eject and disconnect. Power on. Leave the camera undisturbed through 100%. Hold power for about two seconds to turn off and start it again. Look for “Ready” in HACKLOG.TXT. Remove the installation JH_ file after success. Keep the module and settings on the card.
-5. For subsequent films and preferences use **Sync to card**. The browser checks the installed build, refuses a pending update and reads the files back. Reconnect and verify before relying on USB writes. Replacing the configuration resets saved camera preferences. Back up your card first.
+5. For subsequent changes, back up your card and connect it before using **Sync to card**. Review the list of simulations. Unchecked simulations will be omitted. In browsers with direct access the app checks the boot log, refuses a pending update and reads the files back. In read-only browsers, extract the card ZIP and copy the files manually. After the next startup, reconnect to check the saved settings.
 
 Starting without the card skips the extension. The small loader stays in internal memory and replaces the normal update check. Use only a trusted card, since the loader executes HACK.BIN. To restore, use a separate card with just the matching recovery ZIP contents, including HACK.BIN and exactly one JH_ file. Repeat the charged installation sequence. The restore module accepts the specific original reference for its build. A restore ZIP does not rescue a camera that cannot reach the updater.
 
 ## Controls
 
-- **Hold Play on the main menu** or **hold Up in Photo** to open extra settings. Short Play advances. Arrows change a value. Shutter saves. Date and time remain in their original menu.
-- Choose Menu, Photo or Video at startup. Set sound switches, RAW and film memory. Power-on audio can be switched on the camera only if the installer deferred it until card loading. The startup image and replacement sounds require a new installation. A short animation can live on the card.
-- In Photo, cycle through the enabled original filters and up to 16 films with the arrows. Hold Play for Auto, On or Off flash. A lightning bolt with A means Auto, a plain bolt means On and a crossed bolt means Off. The extension searches for free rows after the camera draws its own icons. Short Play opens the gallery. The stock video mode is retained. Continuous video lighting is disabled pending thermal and power testing.
-- In Films, hold Space over the workspace or use Compare. The preview, histogram and colour samples update locally. A double-click resets a slider. Grain strength and grain size are independent. The button for each film with an eye controls inclusion on the card.
+- Open **Date & Time** and use the arrows to go past **Set Date**. Press the shutter to change and save each camera setting. Format remains last. The shortcut is **hold Up in Photo**. In the shortcut, tap Play for the next row, use the arrows to change values and press the shutter to save.
+- Choose Menu, Photo or Video at startup. Set sound switches, RAW, detail and filter memory. Power-on audio is switchable only if the installer deferred it until card loading. The startup picture and replacement sounds require a new installation. A short animation can live on the card.
+- In Photo, cycle through enabled original filters and up to 16 film simulations with the arrows. Their 16 × 16 icons share the factory filter position. Hold Play for Auto, On or Off flash. A lightning bolt with A means Auto, a plain bolt means On and a crossed bolt means Off. Short Play opens the gallery. The stock video mode is retained. Continuous video lighting is disabled pending thermal and power testing.
+
+## Gallery and settings
+
+**Connect** opens a folder picker. Choose the root of the card. The app checks the latest successful startup in HACKLOG.TXT, the card module and the checked configuration. The build label identifies the intended sensor family. A card moved to another camera can still contain the previous camera’s records. If there are no installation markers, the app checks the first 1,424 bytes of one JPEG and asks whether it was taken on factory firmware.
+
+**Gallery** has JPEG and RAW tabs. Navigate with the arrows, zoom, drag, switch between paired files, download an original or open it in the editor. Matching DNG metadata can identify older images. New captures can also store a small record under HMETA for JPEG-only shooting. The app checks its checksum and JPEG length. A filename alone cannot identify a filter. Some EXIF values come from the factory encoder and can be placeholders. The camera clock can reset.
+
+**Camera** loads preferences from the newest intact HMST0.DAT or HMST1.DAT that matches HACKMERA.DAT. A changed configuration carries forward the selected simulation and starts a new preference history. The app marks pending changes until a write or a fresh card read. It does not poll USB continuously. The battery indicator, when present, is a capture-time sample. Capacity can be entered through **Card**. Free space and remaining shots are estimates based on visible files, recent JPEG sizes, allocation units and RAW settings.
+
+## Film simulations
+
+Try-X 400 is the single example. Use the eye button for inclusion in sync, the pixel editor for artwork, and PNG export to share an icon and recipe in one file. Drop the PNG back into the editor to reload it. Hold Space to compare. Double-click a slider to reset it.
+
+Basic and Advanced offer 56 adjustments including tone curves, channel balance, split toning, colour mixing in eight ranges, texture, edge softness, sharpening and noise reduction. Exposure changes the development in thirds of a stop. A negative sharpening value softens edges. Noise reduction smooths fine texture and mild colour speckle before grain is added.
+
+The grain process uses a fine noise component and spatially correlated clusters with a stable pattern per source image. Coarseness changes how neighbouring samples relate. Intensity tapers near black and white. The filter keeps just one row of running values, or 1,920 bytes at the maximum development width. Normal uses no added grain.
 
 ## RAW and preview
 
 The v008 module captures a packed 10-bit sensor frame, keeps the full 1280 × 720 plane in a DNG with a 960 × 720 default centre crop, and develops that same frame into the 800 × 600 input used for the camera JPEG. The factory capture task still runs for filenames and gallery bookkeeping. Its later image is replaced before JPEG compression on a successful pair. Check for both files under DCIM and RAW. A failed operation may leave an incomplete pair.
 
-**USB** in the RAW + JPG row arms a single tethered exposure. Set it before connecting. Save, connect with the card inside and take a photo within 90 seconds. Hackmera delays the normal USB disk handoff until saving finishes. Choose **Films → Camera → Latest RAW from card**. This path is experimental and needs a real cable test. For a normal capture, choose ON and connect after saving. The cardless webcam is an approximate processed video preview. There is no continuous RAW stream.
+**USB** in the Photo shortcut’s RAW + JPG row arms a single tethered exposure. Set it before connecting. Save, connect with the card inside and take a photo within 90 seconds. Hackmera delays the normal USB disk handoff until saving finishes. Choose **Film simulations → Camera → Latest RAW from card**. This path is experimental and needs a real cable test. For a normal capture, choose ON and connect after saving. The cardless webcam is an approximate processed video preview. There is no continuous RAW stream.
 
-A Hackmera DNG can carry its development width, camera film name and all 16 adjustments in the TIFF ImageDescription field. Choose **Use recipe** to recover the settings even when a film was later changed or deleted. Names in the camera are abbreviated. Export a PNG to retain the full name and icon.
+A Hackmera DNG can carry its development width, simulation name and all 56 adjustments in the TIFF ImageDescription field. Choose **Use recipe** to recover the settings even when a simulation was later changed or deleted. The gallery retains the original grain process for earlier 16-control DNGs. Importing those settings into the editor uses the new grain process. Names on the camera are abbreviated. Export a PNG to retain the full name and icon.
 
-The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom films. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The original modes use stock processing when RAW is off. Some native effects are approximated when RAW is on. The 960 × 720 development path is opt-in for bench tests only. It needs an additional contiguous buffer and falls back to 800 × 600 when memory is tight. The public editor keeps camera capture at 800 × 600 by default.
+The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The original modes use stock processing when RAW is off. Some native effects are approximated when RAW is on. On v008, **Detail 960** opts into experimental 960 × 720 development for Normal and custom simulations with RAW on. It needs an additional contiguous buffer and falls back to 800 × 600 when memory is tight. The public editor keeps camera capture at 800 × 600 by default.
 
 ## Development
 
@@ -52,8 +67,9 @@ npm ci
 npm run dev
 npm test
 npm run build
-npx playwright install chromium
+npx playwright install chromium firefox
 npm run test:browser
+npm run test:card
 ```
 
 To rebuild the camera files, use Python 3 and the Arm GNU embedded toolchain (tested with GCC 12.2 and binutils 2.40). For the browser engine, use Zig with its C frontend or Clang with a wasm32 linker.
@@ -72,6 +88,7 @@ python3 tests/parity.py
 python3 tests/detail.py
 python3 tests/configuration.py
 node tests/pack-local.mjs
+node tests/staged-install.mjs
 python3 tests/detail.py --direct
 ```
 

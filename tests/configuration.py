@@ -39,11 +39,14 @@ def run(target,out):
             dst=0x500000+n*0x8000
             assert c.mu.mem_read(dst-4,25608)==b'HEAD'+(frames[n] if n<count else bytes(25600))+b'TAIL'
     assert c.handle(0x70e2)==1
-    for i in range(9):
+    for i in range(10):
         assert c.word('menu')==i
-        if i>=4:
+        if i==2:
             assert c.handle(0x7003)==1
-            off=[6,8,14,4,12][i-4]
+            assert c.get(c.symbols['state']+26,1)==(target=='v008')
+        if i>=5:
+            assert c.handle(0x7003)==1
+            off=[6,8,14,4,12][i-5]
             assert c.get(c.fw['SOUND_TABLE']+off,2)==off
         c.handle(0x7061)
     assert c.word('menu')==0
@@ -53,6 +56,7 @@ def run(target,out):
     # Keep one verified settings copy when the last write was interrupted.
     c.card['HMST0.DAT']=c.card['HMST0.DAT'][:-4]
     check=Camera(target,image,c.card);check.run(0x21624)
+    assert check.get(check.symbols['state']+26,1)==(target=='v008')
     assert check.word('active')==0
     assert check.get(check.symbols['state']+24,1)==31
     print('PASS',target,'video startup, 5 sound switches, animation bounds, interrupted settings write')

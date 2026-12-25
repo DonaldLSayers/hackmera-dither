@@ -15,6 +15,15 @@ typedef struct {
     u8 prev[2880];
     u8 lut[3][1024];
 } Scratch;
+typedef struct {
+    int8_t exposure,black,white,mid,toe,shoulder,vibrance,sharp,clarity,denoise;
+    int8_t shadow_hue,shadow_tone,light_hue,light_tone,balance,texture;
+    int8_t mix[8][3];
+} Extra;
+_Static_assert(sizeof(Extra)==40,"extended adjustments");
+u32 hm_seed(const u8*,int,int);
+int hm_seeded(u8*,int,int,const Look*,u32);
+int hm_grade(u8*,int,int,const Look*,const Extra*);
 int hm_apply(u8 *gp, int w, int h, const Look *look);
 int hm_raw(const u8 *raw, u8 *gp, int width, Scratch *scratch);
 int hm_scratch(void);

@@ -1,4 +1,4 @@
-import {checksum,lookBytes,defaultLook,controls} from './model.js'
+import {checksum,lookBytes,extraBytes,defaultLook,controls} from './model.js'
 
 const samples=1280*720
 export function decodeRaw(buf){
@@ -55,7 +55,7 @@ export function decodeRaw(buf){
 export async function makeEngine(binary){
  const {instance:{exports:e}}=await WebAssembly.instantiate(binary,{})
  const base=Number(e.__heap_base.value),raw=base,work=raw+1152000,gp=work+e.hm_scratch(),copy=gp+1036800,rgba=copy+1036800,settings=rgba+960*720*4
- const pages=Math.ceil((settings+16-e.memory.buffer.byteLength)/65536)
+ const pages=Math.ceil((settings+56-e.memory.buffer.byteLength)/65536)
  if(pages>0)e.memory.grow(pages)
  const mem=new Uint8Array(e.memory.buffer)
  let w=800,h=600
@@ -70,11 +70,12 @@ export async function makeEngine(binary){
    w=800;h=600
    mem.set(input,rgba);e.hm_from_rgba(rgba,gp,w,h)
   },
-  render(look=defaultLook(),packed=false){
+  render(look=defaultLook(),packed=false,legacy=false){
    const n=w*h*1.5
    mem.copyWithin(copy,gp,gp+n)
    mem.set(lookBytes(look),settings)
-   if(!e.hm_apply(copy,w,h,settings))throw Error('Invalid film instructions.')
+   mem.set(extraBytes(look),settings+16)
+   if(!(legacy?e.hm_legacy(copy,w,h,settings):e.hm_grade(copy,w,h,settings,settings+16)))throw Error('Invalid simulation settings.')
    if(packed)return mem.slice(copy,copy+n)
    e.hm_to_rgba(copy,rgba,w,h)
    return new Uint8ClampedArray(mem.buffer,rgba,4*w*h)
@@ -92,18 +93,18 @@ export function shotInfo(bytes){
   if(n>128)return null
   for(let i=0;i<n;i++){
    const k=p+2+12*i
-   if(v.getUint16(k,true)!==270||v.getUint16(k+2,true)!==2||v.getUint32(k+4,true)!==70)continue
+   if(v.getUint16(k,true)!==270||v.getUint16(k+2,true)!==2||![70,150].includes(v.getUint32(k+4,true)))continue
    const start=v.getUint32(k+8,true)
-   const desc=String.fromCharCode(...bytes.slice(start,start+70))
-   const m=/^Hackmera1\/(800|960)\/(\d\d)\/([ A-Z0-9.\-?]{19})\/([a-f0-9]{32})\0$/.exec(desc)
-   if(!m)return null
+   const desc=String.fromCharCode(...bytes.slice(start,start+v.getUint32(k+4,true)))
+   const m=/^Hackmera[12]\/(800|960)\/(\d\d)\/([ A-Z0-9.\-?]{19})\/([a-f0-9]{32}(?:[a-f0-9]{80})?)\0$/.exec(desc)
+   if(!m||desc.length!==(desc[8]==='1'?70:150))return null
    const width=+m[1],mode=+m[2],name=m[3].trim()
    if(mode<12)return {width,mode}
    if(mode>27||!name)return null
    const data=Int8Array.from(m[4].match(/../g),s=>parseInt(s,16))
-   const look=Object.fromEntries(Object.keys(defaultLook()).map((k,i)=>[k,data[i]]))
+   const look=Object.fromEntries(Object.keys(defaultLook()).map((k,i)=>[k,data[i]??0]))
    if(!Object.entries(look).every(([k,n])=>n>=controls[k][1]&&n<=controls[k][2]))return null
-   return {width,mode,name,look}
+   return {width,mode,name,look,...(desc[8]==='1'?{legacy:true}:{})}
   }
  }catch{return null}
  return null

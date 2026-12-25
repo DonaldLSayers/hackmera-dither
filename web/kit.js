@@ -44,7 +44,7 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
  if(!['v008','v012'].includes(target))throw Error('No matching camera module for this build.')
  if(settings.raw&&target!=='v008')throw Error('RAW capture currently requires v008. Turn off RAW before using v012.')
  if(module.length!==65536||await hash(module)!==manifest[target].sha256)throw Error('The camera module failed its integrity check.')
- const files={'HACK.BIN':module,'HACKMERA.DAT':encodeConfig(films,{...settings,animation:!!assets.intro})}
+ const files={'HACK.BIN':module,'HACKMERA.DAT':encodeConfig(films,{...settings,target,animation:!!assets.intro||!!settings.animation})}
  if(assets.intro)files['HMINTRO.DAT']=assets.intro
  if(!base)return {files}
  if(await classify(base)!==target)throw Error('The firmware and module must match.')
@@ -127,15 +127,18 @@ export function makeWav(samples,index){
 
 // A staged copy cannot start a stock update. Keep the final name off the card
 // until every byte has been checked again after a physical reconnect.
-export async function stageCard(dir,install,verifyOnly=false){
+export function inactiveFiles(install){
  validBundle(install)
  const update=Object.keys(install).find(n=>/^JH_/.test(n))
  if(!update||install[update].length!==end||!install['HACK.BIN']||!install['HACKMERA.DAT'])throw Error('Missing update files.')
+ return Object.fromEntries(Object.entries(install).map(([name,b])=>[name===update?'HMXFER.DAT':name,b]))
+}
+export async function stageCard(dir,install,verifyOnly=false){
+ const files=Object.entries(inactiveFiles(install))
  const names=[]
  for await(const n of dir.keys())names.push(n.toUpperCase())
  if(names.some(k=>k.startsWith('JH_')))throw Error('Remove existing JH_ updates from this card first.')
  await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Choose the top folder of a Charmera card containing DCIM.')})
- const files=Object.entries(install).map(([name,b])=>[name===update?'HMXFER.DAT':name,b])
  if(!verifyOnly){
   if(names.includes('HACKLOG.TXT')||files.some(([name])=>names.includes(name)))throw Error('Existing Hackmera files found. Use Verify after reconnecting or back up this card before a new installation.')
   for(const [name,b] of files)await writeChecked(dir,name,b)
@@ -144,5 +147,5 @@ export async function stageCard(dir,install,verifyOnly=false){
   const file=await (await dir.getFileHandle(name)).getFile()
   if(file.size!==b.length||await hash(await file.arrayBuffer())!==await hash(b))throw Error('Copy mismatch in '+name+'. Leave HMXFER.DAT inactive. Try a reader.')
  }
- return verifyOnly?update:null
+ return verifyOnly?Object.keys(install).find(n=>/^JH_/.test(n)):null
 }

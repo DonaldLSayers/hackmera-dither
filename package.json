@@ -1,6 +1,6 @@
 {
   "name": "hackmera",
-  "version": "0.1.0",
+  "version": "0.2.0-dev",
   "license": "0BSD",
   "private": true,
   "type": "module",
@@ -10,6 +10,7 @@
     "preview": "vite preview web --outDir ../dist --host 127.0.0.1",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
+    "test:card": "node tests/card-browser.mjs",
     "firmware": "bash tools/build.sh"
   },
   "dependencies": {

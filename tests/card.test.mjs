@@ -1,0 +1,93 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync as file} from 'node:fs'
+import {defaultLook,defaultSettings,starters,encodeConfig,checksum,lookBytes,extraBytes,cardId} from '../web/model.js'
+import {decodeConfig,decodeRecord,inspectCard,space} from '../web/card.js'
+import {makeEngine,shotInfo} from '../web/engine.js'
+import {exercised,starters as previous} from './fixtures.mjs'
+import {syntheticDNG} from './dng.mjs'
+const stamp=b=>{b.writeUInt32LE(checksum(b.subarray(8)),4);return b}
+test('Both card layouts round-trip all controls, packed colours, IDs and sensor target',()=>{
+ for(const films of [previous(),exercised(),starters()]){
+  const opts={...defaultSettings(),target:'v008',active:cardId(films[0].id)}
+  const data=encodeConfig(films,opts)
+  const cfg=decodeConfig(data)
+  assert.equal(cfg.films.length,films.length)
+  assert.equal(cfg.target,'v008')
+  assert.equal(cfg.active,opts.active)
+  assert.deepEqual(cfg.films.map(f=>f.look),films.map(f=>f.look))
+  assert.deepEqual(encodeConfig(cfg.films,opts),data)
+  assert.throws(()=>decodeConfig(data.subarray(1)))
+  data[data.length-1]^=1
+  assert.throws(()=>decodeConfig(data))
+ }
+ assert.equal(starters().length,1)
+ assert.equal(starters()[0].look.saturation,-100)
+ assert.ok(starters()[0].look.grain>0)
+})
+test('Newest intact matching camera preferences take priority including RAW off and extra detail',()=>{
+ const data=encodeConfig(previous(),{...defaultSettings(),raw:true})
+ const state=(seq,raw)=>{
+  const b=Buffer.alloc(28);b.write('HMS1');b.set(data.slice(4,8),8)
+  b.writeUInt32LE(seq,12);b.set([2,1,1,raw,5,0,1],20);return stamp(b)
+ }
+ const older=state(4,1),fresh=state(5,0)
+ const c=decodeConfig(data,[fresh,older])
+ assert.equal(c.settings.raw,false);assert.equal(c.settings.detail,true)
+ assert.equal(c.settings.start,2);assert.equal(c.settings.flash,1);assert.deepEqual(c.settings.sounds,[true,false,true,false,false])
+ fresh[25]^=1
+ assert.equal(decodeConfig(data,[fresh,older]).settings.raw,true)
+ fresh[8]^=1
+ assert.equal(decodeConfig(data,[stamp(fresh)]).saved,false)
+})
+test('Unpaired JPEG records keep the historical recipe and reject stale sizes and incomplete writes',()=>{
+ const b=Buffer.alloc(100),f=exercised()[0]
+ b.write('HMR1');b.writeUInt32LE(130123,8);b[16]=12;b[19]=1;b.write('SUNSET 200',20);b.set(lookBytes(f.look),40);b.set(extraBytes(f.look),56);b[96]=3;b[97]=8
+ const result=decodeRecord(stamp(b),130123)
+ assert.equal(result.name,'SUNSET 200');assert.equal(result.width,960)
+ assert.deepEqual(result.look,f.look);assert.equal(result.bars,3)
+ assert.equal(decodeRecord(b,130124),null)
+ b[45]^=1;assert.equal(decodeRecord(b,130123),null)
+})
+test('An old DNG still describes its original grain algorithm',()=>{
+ const b=syntheticDNG(),at=b.indexOf('Hackmera2/'),end=b.readUInt16LE(8)
+ const k=Array.from({length:end},(_,i)=>10+i*12).find(i=>b.readUInt16LE(i)===270)
+ b.writeUInt32LE(70,k+4);b[at+8]=49;b[at+69]=0
+ const info=shotInfo(b)
+ assert.equal(info.legacy,true);assert.deepEqual(info.look,previous()[1].look)
+})
+test('Older JPEG metadata stays unknown. No firmware guess from missing EXIF or file names',async()=>{
+ const entries=['DCIM/PICT0002.jpg','DCIM/PICT0001.jpg','DCIM/VID0003.AVI'].map(name=>[name,new File(['JPEG'],name.split('/')[1])])
+ const c=await inspectCard(entries)
+ assert.equal(c.family,null);assert.equal(c.sample.name,'PICT0002.jpg');assert.equal(c.installed,false)
+ assert.equal(c.videos.length,1);assert.equal(c.photos.length,2)
+ assert.equal((await c.metadata(c.photos[0])).label,'Not recorded')
+ assert.equal(space(c,true),null)
+ c.volume={capacity:32000000000,cluster:32768}
+ assert.ok(space(c,true).shots<space(c,false).shots)
+})
+test('Grain has no 4 or 8 pixel grid, preserves tone and gets coarser in both dimensions',async()=>{
+ const engine=await makeEngine(file('web/public/kit/film.wasm'))
+ const params={...defaultLook(),grain:22}
+ const stats=(tone,size)=>{
+  engine.rgba(new Uint8Array(800*600*4).fill(tone))
+  const frame=engine.render({...params,size},true)
+  let count=0,x=0,x2=0,v=0,z=0,grid=0,inner=0,countgrid=0
+  for(let j=40;j<600;j+=2)for(let i=40;i<800;i++){
+   const k=j/2*2400+i,n=frame[k]-tone
+   count++;x+=n;x2+=n*n;v+=n*(frame[k-1]-tone);z+=n*(frame[k+1600]-tone)
+   if(i%4===0){grid+=Math.abs(n+tone-frame[k-1]);countgrid++}else inner+=Math.abs(n+tone-frame[k-1])
+  }
+  assert.ok(Math.abs(x/count)<0.15)
+  assert.ok(Math.abs(grid/countgrid/(inner/(count-countgrid))-1)<0.06)
+  assert.ok(Math.abs(v/x2-z/x2)<0.025)
+  return {r:v/x2,rms:Math.sqrt(x2/count)}
+ }
+ let last=0
+ for(const size of [1,2,3,4]){
+  const s=stats(128,size)
+  assert.ok(s.r>last+.07);last=s.r
+  assert.ok(s.rms>8&&s.rms<10)
+  assert.ok(stats(6,size).rms<s.rms/2&&stats(249,size).rms<s.rms/2)
+ }
+})

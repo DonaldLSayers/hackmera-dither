@@ -32,7 +32,8 @@ def run(work):
         b=bytes(m.mem_read(gp,length))
         assert b==(work/('base'+str(w))).read_bytes()
         n=0
-        assert c.run('hm_apply',gp,w,w*3//4,c.symbols['config']+32+24,budget=300000000)==1
+        c.put(0x7d0000,c.symbols['grades'])
+        assert c.run('hm_grade',gp,w,w*3//4,c.symbols['config']+32+24,budget=300000000)==1
         result=bytes(m.mem_read(gp,length))
         assert result==(work/('film'+str(w))).read_bytes()
         assert m.mem_read(gp+length,4)==b'END!' and m.mem_read(inp,len(raw))==raw
@@ -50,15 +51,16 @@ def run(work):
     m.mem_write(c.fw['PHOTO_PATH'],b'C:\\DCIM\\PICT0091.jpg\0')
     for address in [0x32610,0x32898,0xe331c,0xe3344]:c.stub(address,'NOOP')
     c.stub(0xe6988,'NEW'); c.stub(0xe2e30,'RETURN')
-    c.run('capture',gp,800,600,budget=350000000)
+    c.run('capture',gp,800,600,budget=500000000)
     assert c.word('developed')==1
     assert bytes(m.mem_read(gp,720000))==(work/'film800').read_bytes()
     c.run('raw_probe_finish',0,budget=300000000)
     dng=c.card['RAW\\PICT0091.DNG']
     header=struct.unpack_from('<H',dng,8)[0]
     tags={struct.unpack_from('<H',dng,10+i*12)[0]:struct.unpack_from('<I',dng,18+i*12)[0] for i in range(header)}
-    desc=dng[tags[270]:tags[270]+70].decode('ascii')
-    assert desc.startswith('Hackmera1/800/12/SUNSET 200') and desc[37:69]==card['HACKMERA.DAT'][56:72].hex()
+    desc=dng[tags[270]:tags[270]+150].decode('ascii')
+    assert desc.startswith('Hackmera2/800/12/SUNSET 200') and desc[37:69]==card['HACKMERA.DAT'][56:72].hex()
+    assert desc[69:149]==card['HACKMERA.DAT'][8864:8904].hex()
     assert len(dng)==tags[273]+1843200 and dng[tags[273]:]==samples.tobytes()
     (work/'test.dng').write_bytes(dng)
     subprocess.run(['node','tests/parity.mjs',work,'--dng'],check=True)

@@ -1,0 +1,171 @@
+import {checksum,controls,validate,defaultLook,stock} from './model.js'
+import {shotInfo} from './engine.js'
+import {identifyJPEG} from './kit.js'
+
+const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength)
+const text=b=>new TextDecoder().decode(b).split('\0')[0].trim()
+const build=n=>({8:'v008',12:'v012'})[n]||null
+export const sensor=v=>({v008:'SP140A',v012:'OV9732'})[v]
+const bits=(mask,n)=>Array.from({length:n},(_,i)=>!!(mask&(1<<i)))
+function checked(b,head,size){
+ return b?.length===size&&text(b.slice(0,4))===head&&view(b).getUint32(4,true)===checksum(b.subarray(8))
+}
+function lookAt(b,offset,tail){
+ const look=defaultLook(),v=view(b)
+ Object.keys(controls).forEach((k,i)=>{
+  const n=i<16?v.getInt8(offset+i):tail?v.getInt8(tail+i-16):0
+  if(n<controls[k][1]||n>controls[k][2])throw Error('Invalid simulation setting on card.')
+  look[k]=n
+ })
+ return look
+}
+const unpack=n=>n?'#'+[Math.round((n>>11)*255/31),Math.round((n>>5&63)*255/63),Math.round((n&31)*255/31)].map(x=>x.toString(16).padStart(2,'0')).join(''):null
+export function decodeConfig(b,states=[]){
+ const ext=checked(b,'HMF2',9504)
+ if(!ext&&!checked(b,'HMF1',8864)||b[8]>16||b[9]>2||b[10]>2||b[11]>1||b[12]>1||!(b[14]&1)||b[19]&&!build(b[19]))throw Error('HACKMERA.DAT is incomplete or damaged. Settings were left unchanged.')
+ const d=view(b),hash=d.getUint32(4,true)
+ const latest=states.filter(x=>checked(x,'HMS1',28)&&view(x).getUint32(8,true)===hash&&x[20]<3&&x[21]<3&&x[22]<=1&&x[23]<=1&&x[25]<3&&x[26]<2&&view(x).getUint32(12,true)>0)
+  .sort((a,b)=>view(b).getUint32(12,true)-view(a).getUint32(12,true))[0]
+ const [start,flash,remember,raw,sounds]=latest?latest.slice(20,25):b.slice(9,14)
+ const settings={start,flash,remember:!!remember,raw:!!raw,sounds:bits(sounds,5),stock:bits(d.getUint16(14,true),12),animation:!!b[16],detail:latest?latest[26]===1:b[17]===1,defer:!!b[20]}
+ const films=Array.from({length:b[8]},(_,i)=>{
+  const p=32+552*i,id=d.getUint32(p,true)
+  if(id<0x80000000||b[p+23])throw Error('Invalid camera simulation.')
+  return validate({id:'card_'+id.toString(16),name:text(b.slice(p+4,p+23)),look:lookAt(b,p+24,ext?8864+40*i:0),
+   icon:Array.from({length:256},(_,j)=>unpack(d.getUint16(p+40+j*2,true)))})
+ })
+ return {hash,films,settings,target:build(b[19]),saved:!!latest,active:latest?view(latest).getUint32(16,true):d.getUint32(24,true),generation:b[21]}
+}
+export function decodeRecord(b,size){
+ if(!checked(b,'HMR1',100)||view(b).getUint32(8,true)!==size||b[16]>27||b[17]>2||b[18]>1||b[19]>1||!build(b[97]))return null
+ const meta={mode:b[16],flash:b[17],raw:!!b[18],width:b[19]?960:800,bars:b[96]<=3?b[96]:null,target:build(b[97])}
+ if(meta.mode>=12){
+  try{meta.look=lookAt(b,40,56)}catch{return null}
+  meta.name=text(b.slice(20,39))
+  if(!meta.name)return null
+ }
+ return meta
+}
+export const shotName=meta=>meta?.name||stock[meta?.mode]||'Not recorded'
+const bytes=async(f,n)=>f?new Uint8Array(await f.slice(0,n).arrayBuffer()):null
+const stem=f=>f.name.replace(/\.[^.]+$/,'').toUpperCase()
+const byName=(a,b)=>b.name.localeCompare(a.name,undefined,{numeric:true})
+export async function inspectCard(entries,dir=null,hasDCIM=false){
+ const files=new Map(entries.map(([p,f])=>[p.toUpperCase(),f]))
+ const read=(name,n)=>bytes(files.get(name),n+1)
+ const media=re=>[...files].filter(([p])=>re.test(p)).map(([,f])=>f).sort(byName)
+ const photos=media(/^(?:DCIM\/(?:[^/]+\/)?)?[^/]+\.JPE?G$/)
+ const raw=media(/^(?:RAW\/)?(?:PICT\d{4}\.(?:BIN|RAW)|[^/]+\.(?:DNG|R10|RF16))$/)
+ const videos=media(/^(?:DCIM\/|VIDEO\/)?(?:[^/]+\/)?[^/]+\.(?:AVI|MOV|MP4)$/)
+ const report=files.has('HACKLOG.TXT')?text(await read('HACKLOG.TXT',4096)):''
+ const log=/^Hackmera ([\w.-]+) (v008|v012) at /.exec(report)
+ const ready=!!log&&/\bReady\. Films \d+\./.test(report)
+ let config=null,warning=''
+ if(files.has('HACKMERA.DAT')){
+  try{config=decodeConfig(await read('HACKMERA.DAT',9504),await Promise.all([0,1].map(i=>read('HMST'+i+'.DAT',28))))}
+  catch(e){warning=e.message}
+ }
+ const target=log?.[2]||config?.target||null
+ const pending=[...files.keys()].some(p=>/^JH_/.test(p))
+ if(log&&config?.target&&log[2]!==config.target)warning='The boot log and the card target disagree. Check which camera this card belongs to.'
+ if(!photos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
+ const installed=!!(ready&&config&&files.get('HACK.BIN')?.size===65536&&!warning)
+ const modified=!!(log||files.has('HACK.BIN')||files.has('HACKMERA.DAT')||pending)
+ if(modified&&!installed&&!warning)warning='Camera files are present, but a successful Hackmera startup could not be verified.'
+ if(config){
+  if(target==='v012')config.settings.raw=config.settings.detail=false
+  const deferred=/Deferred power sound ([01])/.exec(report)
+  if(deferred)config.settings.defer=deferred[1]==='1'
+ }
+ const sample=modified?null:photos.find(f=>/^PICT\d{4}\.jpe?g$/i.test(f.name))||photos[0]
+ let family=null
+ if(sample)try{family=await identifyJPEG(await bytes(sample,1424))}
+ catch{warning='The selected JPEG could not be read. Try a different original camera file.'}
+ const jpgs=new Map(photos.map(f=>[stem(f),f])),dngs=new Map(raw.map(f=>[stem(f),f]))
+ const cache=new Map()
+ async function metadata(f){
+  if(cache.has(f))return cache.get(f)
+  const id=stem(f),jpg=jpgs.get(id),dng=dngs.get(id)
+  const rec=jpg&&decodeRecord(await read('HMETA/'+id+'.HMR',100),jpg.size)
+  const info=dng&&shotInfo(await bytes(dng,4096))
+  const pair=jpg&&dng&&rec?.raw!==false&&(!rec||!info||rec.mode===info.mode&&rec.name===info.name)
+  const shot=f===jpg?rec||(pair?info:null):info
+  const result={shot,paired:pair?(f===jpg?dng:jpg):null,source:f===jpg&&rec?'Camera record':shot?'DNG':'',label:shotName(shot)}
+  cache.set(f,result)
+  return result
+ }
+ let battery=null
+ for(const f of photos.filter(f=>files.has('HMETA/'+stem(f)+'.HMR')).slice(0,5)){
+  const {shot}=await metadata(f)
+  if(shot?.bars!=null){battery={bars:shot.bars,file:f.name};break}
+ }
+ let volume=null
+ try{
+  const {capacity,cluster}=JSON.parse(text(await read('HMVOL.TXT',200)))
+  if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
+ }catch{}
+ return {dir,photos,raw,videos,config,warning,pending,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
+  sizes:entries.map(([,f])=>f.size),report}
+}
+export function space(card,raw){
+ if(!card.volume)return null
+ const {capacity,cluster}=card.volume,round=n=>Math.ceil(n/cluster)*cluster
+ const free=Math.max(0,capacity-card.sizes.reduce((a,n)=>a+round(n),0)-5*cluster)
+ const recent=card.photos.slice(0,20)
+ const mean=recent.length?recent.reduce((a,f)=>a+round(f.size),0)/recent.length:0
+ return {free,shots:mean?Math.floor(free/(mean+cluster+(raw?round(1845000):0))):null}
+}
+export async function readDirectory(dir){
+ const found=[]
+ let hasDCIM=false
+ async function scan(d,prefix=''){
+  for await(const [name,h] of d.entries()){
+   const path=prefix+name
+   if(h.kind==='directory'&&path.toUpperCase()==='DCIM')hasDCIM=true
+   if(h.kind==='file')found.push([path,h])
+   else if(/^(?:DCIM|RAW|HMETA|VIDEO|DCIM\/[^/]+)$/i.test(path))await scan(h,path+'/')
+  }
+ }
+ await scan(dir)
+ const files=[]
+ for(let i=0;i<found.length;i+=24)files.push(...await Promise.all(found.slice(i,i+24).map(async([path,h])=>[path,await h.getFile()])))
+ return inspectCard(files,dir,hasDCIM)
+}
+export async function chooseCard(forceInput=false){
+ if(!forceInput&&window.showDirectoryPicker){
+  const dir=await window.showDirectoryPicker({mode:'read',id:'charmera'})
+  return readDirectory(dir)
+ }
+ return inspectCard(await folderFiles())
+}
+export function folderFiles(){
+ const input=document.createElement('input')
+ if(!('webkitdirectory' in input))throw Error('Folder access is unavailable. Use Open photo to select a single RAW file.')
+ input.type='file';input.multiple=true;input.webkitdirectory=true
+ return new Promise((resolve,reject)=>{
+  input.oncancel=()=>reject(new DOMException('Cancelled','AbortError'))
+  input.onchange=()=>{
+   const entries=Array.from(input.files,f=>[f.webkitRelativePath.split('/').slice(1).join('/'),f])
+   resolve(entries)
+  }
+  input.click()
+ })
+}
+
+// Expose only read operations to the same byte-verification path used after a
+// direct copy. The folder picker cannot include empty directories.
+export async function verificationFolder(){
+ const entries=await folderFiles()
+ const files=new Map(entries.map(([name,f])=>[name.toUpperCase(),f]))
+ return {
+  keys:()=>files.keys(),
+  async getDirectoryHandle(name){
+   if(!entries.some(([path])=>path.toUpperCase().startsWith(name+'/')))throw Error('Missing folder.')
+  },
+  async getFileHandle(name){
+   const f=files.get(name)
+   if(!f)throw Error('Missing '+name+'.')
+   return {getFile:async()=>f}
+  }
+ }
+}
