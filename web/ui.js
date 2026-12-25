@@ -35,10 +35,13 @@ export function tool(text,symbol,fn){
  return b
 }
 export function dialog(title,...items){
+ const modal=$('modal')
  $('modal-title').textContent=title
  $('dialog-content').replaceChildren(...items)
  $('toast').hidden=true
- if(!$('modal').open)$('modal').showModal()
+ if(!modal.open)modal.showModal()
+ else $('dismiss').focus({preventScroll:true})
+ modal.scrollTop=0
 }
 export function close(){$('modal').close()}
 action('dismiss',close)

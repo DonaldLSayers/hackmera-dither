@@ -1,6 +1,7 @@
-import {controls,cardId,colours,checksum,lookBytes,extraBytes,defaultLook,defaultSettings,starters,stock,art,palette,film,validate,embed,extract,parseRecipe,namesafe,encodeConfig} from './model.js'
-import {$,icon,el,safe,action,button,tool,dialog,close,pick,download,blob,bytes,canvas,picture,hex,drawIcon,toast} from './ui.js'
+import {controls,adjustmentName,adjustmentValue,grainSizes,cardId,colours,checksum,lookBytes,extraBytes,defaultLook,defaultSettings,starters,stock,film,validate,embed,extract,parseRecipe,namesafe,encodeConfig} from './model.js'
+import {$,icon,el,safe,action,button,tool,dialog,close,pick,download,blob,bytes,canvas,drawIcon,toast} from './ui.js'
 import {viewer} from './viewer.js'
+import {editIcon} from './icon-editor.js'
 import {gallery} from './gallery.js'
 import {chooseCard,sensor,space,readDirectory,preferFileInput} from './card.js'
 import {camera} from './camera.js'
@@ -33,8 +34,16 @@ const state=restore(),{films,settings}=state
 const current=()=>films[state.index]
 function save(){
  device.mirror()
- try{localStorage.setItem(key,JSON.stringify(state))}
- catch{toast('This browser blocked storage. Export a simulation before closing.')}
+ const status=$('save-state')
+ try{
+  localStorage.setItem(key,JSON.stringify(state))
+  status.classList.remove('unsaved')
+  status.textContent='Saved in this browser'
+ }catch{
+  status.classList.add('unsaved')
+  status.textContent='Unsaved · export before closing'
+  toast('Could not save your library in this browser. Export each simulation you want to keep.')
+ }
 }
 function useRecipe(shot){
  const matching=card?.config?.films.find(f=>f.name===shot.name&&JSON.stringify(f.look)===JSON.stringify(shot.look))
@@ -45,7 +54,7 @@ function useRecipe(shot){
  toast(shot.legacy?'Loaded the original adjustments with updated grain.':'Loaded the recorded simulation settings.')
 }
 const view=viewer(current,importFilm,useRecipe,latestRaw,settings)
-const past=[],future=[]
+const past=[],future=[],neutral=defaultLook()
 let advanced=false,category='Colour',mixer='red'
 function route(){
  const page=['gallery','films','camera','install'].find(p=>location.hash==='#'+p)||'install'
@@ -61,8 +70,12 @@ function route(){
 window.addEventListener('hashchange',route)
 route()
 function renderList(){
- const active=films.filter(f=>f.enabled).length
- $('film-count').textContent=active+' of 16 simulations enabled'
+ $('film-count').hidden=!card?.installed
+ if(card?.installed){
+  const selected=new Set(card.config.films.map(f=>cardId(f.id)))
+  for(const f of films)if(f.enabled)selected.add(cardId(f.id));else selected.delete(cardId(f.id))
+  $('film-count').textContent=selected.size+' / 16 slots for next sync'
+ }
  $('library').replaceChildren(...films.map((f,i)=>{
   const select=button(f.name,()=>choose(i),null,'choose')
   select.prepend(drawIcon(canvas(16,16),f.icon))
@@ -94,6 +107,7 @@ function builtins(){
 function choose(index){
  state.index=index
  past.length=future.length=0
+ view.edit()
  refresh()
 }
 function refresh(){
@@ -104,66 +118,110 @@ function refresh(){
  adjustments();save();view.render()
 }
 function history(){
+ $('reset').disabled=Object.keys(neutral).every(k=>current().look[k]===neutral[k])
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
 }
 function remember(old){
  if(JSON.stringify(old)===JSON.stringify(current().look))return
  past.push({...old});if(past.length>120)past.shift()
- future.length=0;history();save()
+ future.length=0;history();save();view.edit()
 }
 function move(from,to){
  if(!from.length)return
  to.push(current().look);current().look=from.pop()
- adjustments();save();view.render()
+ adjustments();save();view.edit()
 }
 action('undo',()=>move(past,future))
 action('redo',()=>move(future,past))
-action('reset',()=>{const old=current().look;current().look=defaultLook();remember(old);adjustments();view.render()})
+action('reset',()=>{
+ const old=current().look
+ current().look=defaultLook()
+ remember(old);adjustments()
+ $('adjust-status').textContent='All adjustments reset. Undo to restore them.'
+})
 window.addEventListener('keydown',e=>{
- if(!$('page-films').hidden&&!$('modal').open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!e.target.matches('input[type=number]')){
-  e.preventDefault();e.shiftKey?move(future,past):move(past,future)
+ if($('page-films').hidden||$('modal').open||!(e.ctrlKey||e.metaKey)||e.target.matches('input[type=number]'))return
+ const key=e.key.toLowerCase()
+ if(key==='z'||key==='y'){
+  e.preventDefault()
+  key==='y'||e.shiftKey?move(future,past):move(past,future)
  }
 })
+function resetButton(k,setDefault){
+ const name=adjustmentName(k),value=adjustmentValue(k,neutral[k])
+ const reset=tool('Reset '+name+' to '+value,'RotateCcw',()=>{
+  setDefault()
+  $('adjust-status').textContent=name+' reset to '+value+'.'
+ })
+ reset.id='reset-'+k
+ reset.classList.add('reset-one')
+ reset.disabled=current().look[k]===neutral[k]
+ return reset
+}
 function slider(k){
  const [title,min,max]=controls[k],look=current().look
  const units=k==='exposure'?' (⅓ EV)':k==='lightHue'||k==='shadowHue'?' (15°)':''
- const range=el('input',{type:'range',id:'s-'+k,min,max,value:look[k]})
- const field=el('input',{type:'number',min,max,ariaLabel:title+' value',value:look[k]})
- let previous={...look}
- function update(n){
+ const range=el('input',{type:'range',id:'s-'+k,min,max,value:look[k],ariaLabel:adjustmentName(k)})
+ const field=el('input',{type:'number',min,max,ariaLabel:adjustmentName(k)+' value',value:look[k]})
+ let previous
+ function update(n,typing=false){
+  if(!previous)previous={...look}
   const value=Math.min(max,Math.max(min,Math.round(n)))
-  range.value=field.value=look[k]=value
+  range.value=look[k]=value
+  if(!typing)field.value=value
+  range.setAttribute('aria-valuetext',adjustmentValue(k,value))
+  reset.disabled=value===neutral[k]
   const p=t=>100*(t-min)/(max-min)+'%'
-  range.style.setProperty('--from',p(Math.min(0,value)))
-  range.style.setProperty('--to',p(Math.max(0,value)))
-  view.render()
+  range.style.setProperty('--from',p(Math.min(neutral[k],value)))
+  range.style.setProperty('--to',p(Math.max(neutral[k],value)))
+  if(typing||value!==previous[k])view.edit()
+  else view.render()
  }
- function commit(){remember(previous);previous={...look}}
+ function commit(){
+  if(previous)remember(previous)
+  previous=null
+ }
+ function resetValue(){
+  update(neutral[k]);commit()
+  range.focus({preventScroll:true})
+ }
+ const reset=resetButton(k,resetValue)
  range.oninput=()=>update(+range.value)
  range.onchange=commit
- range.onkeydown=()=>{previous={...look}}
- range.onpointerdown=()=>{previous={...look}}
- field.onchange=()=>{previous={...look};update(field.value===''?look[k]:+field.value);commit()}
- field.onkeydown=e=>{if(e.key==='Enter')field.blur()}
+ field.oninput=()=>{if(field.value!==''&&field.validity.valid)update(field.valueAsNumber,true)}
+ field.onblur=()=>{
+  update(field.value===''?(previous||look)[k]:field.valueAsNumber)
+  commit()
+ }
+ field.onkeydown=e=>{
+  if(e.key==='Escape'){field.value=(previous||look)[k];field.blur()}
+  if(e.key==='Enter')field.blur()
+ }
  const label=el('label',{htmlFor:range.id,title:'Double-click to reset'},title+units)
- label.ondblclick=range.ondblclick=()=>{previous={...look};update(defaultLook()[k]);commit()}
- update(look[k])
- return el('div',{className:'slider'},el('div',{className:'row'},label,field),range)
+ label.ondblclick=range.ondblclick=resetValue
+ update(look[k]);previous=null
+ return el('div',{className:'slider'},el('div',{className:'row'},label,field,reset),range)
 }
 function sizes(){
  const group=el('div',{className:'sizes',role:'group',ariaLabel:'Grain size'})
- for(let i=1;i<=4;i++){
-  const b=button(['Fine','Soft','Bold','Coarse'][i-1],()=>{
-   const old={...current().look}
-   current().look.size=i;remember(old);view.render()
-   for(const child of group.children)child.setAttribute('aria-pressed',String(b===child))
-  },null,'')
-  b.setAttribute('aria-pressed',String(current().look.size===i))
-  group.append(b)
+ const reset=resetButton('size',()=>{setSize(neutral.size);group.firstChild.focus({preventScroll:true})})
+ function setSize(i){
+  const old={...current().look}
+  current().look.size=i
+  remember(old)
+  reset.disabled=i===neutral.size
+  for(const [index,b] of [...group.children].entries())b.setAttribute('aria-pressed',String(i===index+1))
  }
- return el('div',{className:'size-row'},el('span',{},'Size'),group)
+ grainSizes.forEach((text,i)=>{
+  const b=button(text,()=>setSize(i+1),null,'')
+  b.setAttribute('aria-pressed',String(current().look.size===i+1))
+  group.append(b)
+ })
+ return el('div',{className:'size-row'},el('span',{},'Size'),group,reset)
 }
 function adjustments(){
+ const adjust=$('adjust')
+ const focus=adjust.contains(document.activeElement)?document.activeElement.id:null
  history()
  $('basic').setAttribute('aria-pressed',String(!advanced));$('advanced').setAttribute('aria-pressed',String(advanced))
  const groups={
@@ -177,66 +235,35 @@ function adjustments(){
  const extra=[]
  if(advanced){
   const select=el('select',{id:'category',ariaLabel:'Advanced group'},...Object.keys(groups).map(g=>el('option',{selected:g===category},g)))
-  select.onchange=()=>{category=select.value;adjustments()}
+  select.onchange=()=>{category=select.value;adjust.scrollTop=0;adjustments()}
   extra.push(select)
   if(category==='Colour mixer'){
    const palette=['#d34836','#e97b34','#e4c025','#429961','#36bcb5','#397ac7','#8250bd','#cb51a4']
    const swatches=colours.map((c,i)=>{
     const b=button('',()=>{mixer=c;adjustments()},null,'mix')
-    b.style.background=palette[i];b.title=c;b.ariaLabel=c;b.setAttribute('aria-pressed',String(mixer===c))
+    b.id='mix-'+c;b.style.background=palette[i];b.title=c;b.ariaLabel=c;b.setAttribute('aria-pressed',String(mixer===c))
     return b
    })
    extra.push(el('div',{className:'mixers'},...swatches),el('strong',{},mixer[0].toUpperCase()+mixer.slice(1)))
   }
  }
- $('adjust').replaceChildren(...extra,...list.map(k=>k==='size'?sizes():controls[k]?slider(k):el('h3',{},k)))
+ $('adjust').replaceChildren(...extra,...list.map(k=>k==='size'?sizes():controls[k]?slider(k):el('h2',{},k)))
  if(advanced&&category==='Detail')$('adjust').append(el('p',{},'Negative sharpening softens edges. Noise reduction smooths fine speckles and colour blotches before grain is added.'))
  if(advanced&&category==='Light & curve')$('adjust').append(el('p',{},'Exposure adjusts the developed image. Each step is one third of a stop.'))
  if(advanced&&category==='Split toning')$('adjust').append(el('p',{},'Increase intensity for the hue to show. Each step rotates by 15° from red through green and blue.'))
+ if(focus)$(focus)?.focus({preventScroll:true})
 }
-for(const page of ['basic','advanced'])action(page,()=>{advanced=page==='advanced';adjustments()})
+for(const page of ['basic','advanced'])action(page,()=>{advanced=page==='advanced';$('adjust').scrollTop=0;adjustments()})
 function addFilm(f){
  if(films.filter(x=>x.enabled).length>=16)f.enabled=false
  films.push(validate(f));choose(films.length-1)
  if(!f.enabled)toast('Simulation added to the library. It is excluded from the camera.')
 }
 function edit(f,isNew=false){
- const name=el('input',{value:f.name,placeholder:'Simulation name',maxLength:40,ariaLabel:'Simulation name',type:'text'})
- let pixels=f.icon.slice(),colour=palette[3],brush=null
- const pad=canvas(256,256);pad.className='pad';pad.ariaLabel='16 by 16 pixel editor'
- const redraw=()=>drawIcon(pad,pixels)
- redraw()
- const draw=e=>{
-  const r=pad.getBoundingClientRect(),x=Math.floor(16*(e.clientX-r.left)/r.width),y=Math.floor(16*(e.clientY-r.top)/r.height)
-  if(x>=0&&y>=0&&x<16&&y<16){pixels[y*16+x]=e.buttons===2?null:colour;redraw()}
- }
- pad.onpointerdown=e=>{brush=e.pointerId;pad.setPointerCapture(brush);draw(e)}
- pad.onpointermove=e=>{if(brush===e.pointerId)draw(e)}
- pad.onlostpointercapture=()=>{brush=null};pad.oncontextmenu=e=>e.preventDefault()
- const paints=el('div',{className:'palette'})
- const select=b=>{for(const child of paints.children)child.setAttribute('aria-pressed',String(child===b))}
- for(const p of palette){
-  const b=el('button',{title:p,ariaLabel:p,onclick:()=>{colour=p;select(b)}})
-  b.style.background=p;paints.append(b)
- }
- const erase=tool('Eraser','Eraser',()=>{colour=null;select(erase)})
- const colourPick=el('input',{type:'color',value:colour,ariaLabel:'Custom colour',oninput:()=>{colour=colourPick.value;select(colourPick)}})
- paints.append(erase,colourPick);select(paints.children[3])
- const upload=button('Upload icon',()=>pick('image/png,image/jpeg,image/webp',async file=>{
-  const c=await picture(file,16,16),data=c.getContext('2d').getImageData(0,0,16,16).data
-  pixels=Array.from({length:256},(_,i)=>data[4*i+3]<120?null:hex(...data.subarray(4*i,4*i+3)))
-  redraw()
- }),'Upload')
- const accept=button(isNew?'Add simulation':'Save',()=>{
-  const edited=validate({...f,name:name.value,icon:pixels.some(Boolean)?pixels:art(4)})
+ editIcon(f,isNew,edited=>{
   if(isNew)addFilm(edited)
   else {films[state.index]=edited;refresh()}
-  close()
- },'Check','primary')
- name.onkeydown=e=>{if(e.key==='Enter')accept.click()}
- dialog(isNew?'New simulation':'Edit simulation',name,el('p',{},'The camera displays the first 18 characters in uppercase.'),el('div',{className:'pixel'},pad,paints),
-  el('div',{className:'row'},upload,button('Clear',()=>{pixels.fill(null);redraw()},null,'muted'),el('span',{className:'spacer'}),accept))
- name.select()
+ })
 }
 action('add',()=>edit(film('',4),true))
 action('icon-edit',()=>edit(current()))
@@ -270,7 +297,7 @@ const photos=gallery(async(f,shot)=>{
  if(shot?.look)useRecipe(shot)
  location.hash='films'
 },connect)
-const device=camera(state,save,builtins,attach)
+const device=camera(state,save,builtins,attach,connect)
 const idle=()=>!card&&!$('step-0').hidden&&!$('modal').open
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
 function autoConnect(next){
@@ -312,10 +339,12 @@ function manageCamera(){
 action('manage-card',manageCamera)
 function attach(next,keepEdits=false,keepInstaller=false){
  card=next
+ renderList()
  device.load(next,keepEdits,keepInstaller);photos(next)
  if(!next?.config)builtins()
  connectionUI()
  $('connect').replaceChildren(icon(next?'Check':'Usb'),next?'Card':'Connect')
+ $('connect').title=next?'Card details, refresh and disconnect':'Connect a camera or choose its card'
  $('card-strip').hidden=!next
  $('on-card').hidden=!next?.config
  $('manage-card').hidden=!next?.config?.films.length
@@ -323,7 +352,7 @@ function attach(next,keepEdits=false,keepInstaller=false){
  if(!next)return
  const c=next
  if(c.config){
-  const heading=el('div',{className:'card-heading'},el('h3',{},'On camera · '+c.config.films.length))
+  const heading=el('div',{className:'card-heading'},el('h2',{},'On camera · '+c.config.films.length))
   if(c.config.films.length)heading.append(button('Manage',manageCamera,null,'muted'))
   $('on-card').append(heading)
   const activeId=c.config.settings.remember?c.config.active:0
@@ -395,6 +424,11 @@ function details(){
  dialog('Camera card',...info)
 }
 action('connect',details)
+action('quality-help',()=> $('hardware-info').click())
+action('settings-connect',async()=>{
+ const next=await connect('stay')
+ if(!next.installed)location.hash='install'
+})
 action('choose-card',()=>connect())
 if(preferFileInput())$('access-info').textContent='Chrome on Linux can block direct access to USB drives. Select the camera folder and confirm “Upload” to read it locally. Photos stay on this device. You’ll copy any changes yourself.'
 $('other-access').hidden=false
@@ -406,7 +440,7 @@ builtins();refresh();connectionUI()
 function headerRefresh(){
  const c=card,version=c.target?(sensor(c.target)+' · '+c.target):c.family?'Likely SP140A':'Unidentified'
  const stats=[el('b',{},version),c.installed?'Hackmera '+c.version:c.modified?'Check installation':'No Hackmera record',
-  c.photos.length+' photos',c.raw.length+' RAW',c.videos.length+' videos']
+  c.photos.length+(c.photos.length===1?' photo':' photos'),c.raw.length+' RAW',c.videos.length+(c.videos.length===1?' video':' videos')]
  const capacity=space(c,c.config?.settings.raw)
  if(capacity){
   stats.push('≈ '+(capacity.free/1e9).toFixed(1)+' GB free')

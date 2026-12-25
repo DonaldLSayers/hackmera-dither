@@ -5,6 +5,23 @@ import assert from 'node:assert/strict'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 try{
+ const chrome=await chromium.launch()
+ try{
+  const page=await chrome.newPage({viewport:{width:1366,height:768}})
+  let attempts=0
+  await page.route(/\.css(?:\?.*)?$/,route=>++attempts===1?route.abort():route.continue())
+  await page.goto(base+'/#films',{waitUntil:'networkidle'})
+  await page.waitForSelector('#export:visible',{timeout:5000})
+  assert.equal(attempts,2)
+  assert.equal(await page.locator('#page-films').evaluate(n=>getComputedStyle(n).display),'grid')
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1))
+  await page.unrouteAll()
+  await page.route(/\.css(?:\?.*)?$/,route=>route.abort())
+  await page.reload({waitUntil:'networkidle'})
+  assert.ok(await page.isVisible('#modal button:has-text("Reload")'))
+  assert.ok(await page.isHidden('#page-films'))
+  console.log('PASS stylesheet retry and failed load recovery')
+ }finally{await chrome.close()}
  for(const engine of [firefox,chromium]){
   const browser=await engine.launch()
   try{

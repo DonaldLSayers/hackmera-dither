@@ -1,9 +1,9 @@
 import {installer} from './install.js'
 import {zipSync} from 'fflate'
-import {readDirectory,verificationFolder,inspectCard} from './card.js'
-import {soundSlots,rgb565,cardId} from './model.js'
+import {readDirectory,verificationFolder,inspectCard,sensor} from './card.js'
+import {soundSlots,rgb565,cardId,defaultSettings,encodeConfig} from './model.js'
 import {makeWav,pack,writeCard,compareFiles} from './kit.js'
-import {$,el,safe,action,button,tool,dialog,close,pick,download,blob,bytes,picture,toast,canvas,drawIcon} from './ui.js'
+import {$,el,icon,safe,action,button,tool,dialog,close,pick,download,blob,bytes,picture,toast,canvas,drawIcon} from './ui.js'
 
 const images='image/jpeg,image/png,image/webp'
 const option=(text,value)=>el('option',{value},text)
@@ -13,7 +13,15 @@ const get=async path=>{
  return r
 }
 const zip=(files,label)=>download(zipSync(files,{level:0}),'Hackmera-'+label+'.zip','application/zip')
-export function camera(state,save,onRestore,onWritten){
+// Compare what the camera will actually store. The card shortens names
+// and reduces icon colours, so the browser originals can look different.
+function matchesCard(local,stored){
+ if(local===stored)return true
+ const encoded=f=>encodeConfig([{...f,enabled:true}],defaultSettings())
+ const a=encoded(local),b=encoded(stored)
+ return a.length===b.length&&a.every((byte,i)=>byte===b[i])
+}
+export function camera(state,save,onRestore,onWritten,connect){
  const {settings,films}=state
  state.cameraBase??=structuredClone(settings)
  let card=null
@@ -24,7 +32,8 @@ export function camera(state,save,onRestore,onWritten){
   const module=await bytes(await get(version+'.arm'))
   const stored=!original&&card?.installed?card.config:null
   const options={...settings,active:stored?.active||0,generation:stored?(stored.generation+1)&255:0}
-  if(original&&version==='v012')options.raw=options.detail=false
+  if(version==='v012')options.raw=options.detail=false
+  if(options.active>=0x80000000&&!list.some(f=>f.enabled&&cardId(f.id)===options.active))options.active=0
   if(stored){
    options.defer=stored.settings.defer
    if(!options.defer)options.sounds=[true,...options.sounds.slice(1)]
@@ -66,6 +75,7 @@ export function camera(state,save,onRestore,onWritten){
     if(source.buffer.duration>max/rate)toast('Trimmed to '+(max/rate).toFixed(2)+' seconds to fit the camera.')
     sounds()
    }),null,'muted')
+   picker.ariaLabel=(assets[i]?'Replace':'Choose')+' '+label.toLowerCase()+' sound'
    const row=el('div',{className:'row sound'},el('span',{},label),el('span',{className:'spacer'}))
    if(assets[i])row.append(tool('Play '+label,'Play',async()=>{
     const url=URL.createObjectURL(new Blob([assets[i]],{type:'audio/wav'}))
@@ -109,8 +119,13 @@ export function camera(state,save,onRestore,onWritten){
   const cfg=card?.config
   const writable=card?.installed
   const changed=cfg&&hasEdits()
-  $('mirror-text').textContent=!cfg?'Connect a Hackmera card to read camera settings.':!writable?'Saved card defaults · startup unconfirmed':
+  $('mirror-text').textContent=!card?'Editing in this browser. Connect to read your camera’s settings.':
+   !cfg?'No Hackmera settings found. You can prepare these choices for installation.':!writable?'Saved card defaults · startup unconfirmed':
    changed?'Unsynced changes · sync to apply on next startup':(cfg.saved?'Read from camera settings':'Read from card defaults')+' · '+(settings.raw?'RAW + JPEG':'JPEG only')
+  $('settings-connect').hidden=!!card
+  $('quality-info').hidden=!!cfg
+  $('quality-unavailable').hidden=!(cfg&&card.target==='v012')
+  $('usb-guide').hidden=!$('quality-unavailable').hidden
   if(cfg&&settings.defer!==cfg.settings.defer)$('mirror-text').textContent='Power-on sound changes require a fresh installation. Other controls can sync to the card.'
   $('reset-camera').hidden=!cfg||!changed
  }
@@ -135,43 +150,98 @@ export function camera(state,save,onRestore,onWritten){
   switches();sounds();save();mirror();onRestore()
  }
  action('reset-camera',()=>reload())
- const sync=()=>{
-  const reviewed=card
-  const connected=card?.installed
-  const select=el('select',{ariaLabel:'Installed version'},option('Select installed version',''),option('v008 · SP140A','v008'),option('v012 · OV9732','v012'))
-  if(connected){select.value=card.target;select.disabled=true}
-  else if(wizard.target)select.value=wizard.target
-  const actions=[el('p',{},connected?'Checked simulations will be on the card. Local edits replace matching camera copies. Uncheck a simulation to leave it off the card. This sync also includes your camera settings and the card software.':'For a camera already running Hackmera. Connect first to keep its existing simulations and settings, or choose the installed version for a manual replacement.')]
+ const installLink=()=>el('a',{href:'#install',onclick:close},'Go to installation →')
+ function sync(){
   if(card?.pending){dialog('Remove the update first',el('p',{},'An update file is still present. Back it up and remove it, then reconnect before changing the card.'),button('Close',close));return}
-  if(card?.modified&&!connected){dialog('Check the card',el('p',{},card.warning),button('Close',close));return}
+  if(card?.modified&&!card.installed){dialog('Check the card',el('p',{},card.warning),button('Close',close));return}
+  if(card?.installed)return reviewSync()
+  if(card){
+   dialog('Install Hackmera first',el('p',{},'This card has no successful Hackmera startup. You can keep editing here and include your choices during installation.'),installLink(),button('Keep editing',close))
+   return
+  }
+  dialog('Sync to card',
+   el('p',{},'Connect your camera to review its film simulations and settings before making changes. Choose the folder containing DCIM.'),
+   button('Connect camera',async()=>{
+    close()
+    const next=await connect('stay')
+    if(next.installed)sync()
+    else location.hash='install'
+   },'Usb','primary'),
+   el('p',{},'Sync needs Hackmera on the camera. To share one simulation instead, use Export this simulation in the editor.'),
+   installLink(),button('Prepare card files manually',reviewSync,null,'muted'))
+ }
+ function reviewSync(){
+  const reviewed=card,connected=card?.installed
+  const select=el('select',{ariaLabel:'Installed version'},option('Choose the installed version',''),option('SP140A · v008','v008'),option('OV9732 · v012','v012'))
+  const actions=[]
+  if(connected){
+   select.value=card.target
+   actions.push(el('strong',{className:'sync-mode'},sensor(card.target)+' · '+card.target+' · '+(card.dir?'Direct access':'Read only')))
+   if(!card.dir)actions.push(el('p',{},'Download the card files, copy them beside DCIM, then verify the copy here.'))
+  }else{
+   if(wizard.target)select.value=wizard.target
+   actions.push(el('p',{className:'warning'},'Manual replacement overwrites the settings and film simulations on your card. Use this only if Hackmera is already installed and you know the version.'),select)
+  }
+  actions.push(el('p',{},'Choose which film simulations to keep on the camera. Sync also copies camera settings, original filter choices and the card software.'))
   const items=new Map()
   if(connected)for(const f of card.config.films)items.set(cardId(f.id),f)
   for(const f of films)items.set(cardId(f.id),f)
   const choices=[...items.values()].map(f=>{
-   const on=!!card?.config?.films.some(s=>cardId(s.id)===cardId(f.id))
+   const stored=card?.config?.films.find(s=>cardId(s.id)===cardId(f.id))
+   const action=!stored?'Add':matchesCard(f,stored)?'Keep':'Update'
    const check=el('input',{type:'checkbox',checked:!!f.enabled})
    const status=el('small')
    const row=el('label',{},check,drawIcon(canvas(16,16),f.icon),el('span',{},f.name),status)
-   return {f,check,row,on,status}
+   return {f,check,row,action,status}
   })
   const chosen=()=>choices.filter(x=>x.check.checked).map(x=>({...x.f,enabled:true}))
-  const count=el('h3')
-  const update=()=>{
-   count.textContent=chosen().length+' / 16 film simulations'
-   for(const {on,status,check} of choices){
-    status.textContent=check.checked?(on?'On card':'Add'):(on?'Remove':'Local only')
-    status.classList.toggle('sync-remove',on&&!check.checked)
+  const count=el('h3'),warning=el('p',{className:'warning',role:'status'})
+  const buttons=[]
+  let busy=false
+  function update(){
+   const selected=chosen().length
+   count.textContent=selected+' / 16 film simulations'
+   const removals=[]
+   for(const {action,status,check,f} of choices){
+    const remove=action!=='Add'&&!check.checked
+    if(remove)removals.push(f.name)
+    status.textContent=check.checked?action:remove?'Remove':'Skip'
+    status.classList.toggle('sync-remove',remove)
+    check.disabled=busy
    }
+   const messages=[]
+   if(selected>16)messages.push('Deselect '+(selected-16)+' to fit the 16 slots on the camera.')
+   if(removals.length)messages.push('Removing '+removals.join(', ')+' from the card. Photos are kept.')
+   if(!connected&&select.value==='v012')messages.push('The OV9732 version uses standard JPEG. RAW and extra detail will be off.')
+   warning.textContent=messages.join(' ')
+   warning.hidden=!messages.length
+   select.disabled=busy
+   for(const b of buttons)b.disabled=busy||!select.value||selected>16
+  }
+  function finish(fresh){
+   const sent=new Set(fresh.config.films.map(f=>cardId(f.id)))
+   for(const f of films)f.enabled=sent.has(cardId(f.id))
+   onWritten(fresh)
+   close()
+  }
+  function transfer(text,symbol,style,work){
+   const b=button(text,async()=>{
+    if(busy)return
+    if(card!==reviewed)throw Error('The connected card changed. Review your settings again.')
+    busy=true;update()
+    b.textContent=symbol==='Package'?'Preparing files…':'Checking and writing…'
+    try{await work(b)}finally{
+     b.replaceChildren(icon(symbol),text)
+     busy=false;update()
+    }
+   },symbol,style)
+   buttons.push(b)
   }
   for(const {check} of choices)check.onchange=update
-  update()
-  actions.push(count,el('div',{className:'sync-list'},...choices.map(x=>x.row)),select)
+  select.onchange=update
+  actions.push(count,el('div',{className:'sync-list'},...choices.map(x=>x.row)),warning)
   if(assets.logo||soundSlots.some((_,i)=>assets[i])||settings.defer!==(card?.config?.settings.defer||false))actions.push(el('p',{className:'warning'},'The startup picture, replacement sounds and early power-on behaviour only change during installation.'))
-  if(connected&&card.dir)actions.push(button('Write and verify',async e=>{
-   const btn=e.currentTarget
-   btn.disabled=true
-   try{
-    if(card!==reviewed)throw Error('Camera disconnected. Reconnect and review the settings again.')
+  if(connected&&card.dir)transfer('Write and verify','FolderSync','primary',async btn=>{
     const original=reviewed
     if(await original.dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Card write access was not granted.')
     const fresh=await readDirectory(original.dir)
@@ -179,13 +249,15 @@ export function camera(state,save,onRestore,onWritten){
     const {files}=await kit(original.target,null,chosen())
     if(card!==reviewed||!btn.isConnected||!$('modal').open)throw Error('Sync cancelled. Check the connected camera before trying again.')
     await writeCard(original.dir,files,original.target)
-    close();onWritten(await readDirectory(original.dir));toast('Verified. Eject before disconnecting. Changes apply at startup.')
-   }finally{btn.disabled=false}
-  },'FolderSync','primary'))
-  actions.push(button('Download card files',async()=>{
+    const written=await readDirectory(original.dir)
+    if(card!==reviewed)throw Error('The connected card changed. Reconnect to check the copy.')
+    finish(written);toast('Verified. Eject before disconnecting. Changes apply at startup.')
+  })
+  transfer('Download card files','Package',card?.dir?'secondary':'primary',async btn=>{
    if(!select.value)throw Error('Choose the version already installed on your camera.')
    const target=select.value
    const {files}=await kit(target,null,chosen())
+   if(card!==reviewed||!btn.isConnected||!$('modal').open)return
    zip(files,target+'-card')
    dialog('Copy the card files',el('p',{},'Extract the ZIP on your computer. Copy the files below to the top folder of the card, replacing the existing copies. Eject safely before disconnecting.'),
     el('code',{},Object.keys(files).join(' · ')),el('p',{},'Reconnect and select the camera folder to check the copy. Changes take effect at the next startup.'),
@@ -195,12 +267,12 @@ export function camera(state,save,onRestore,onWritten){
      if(!fresh.installed||fresh.pending||fresh.target!==target)throw Error('Choose a matching Hackmera card with no pending update.')
      await compareFiles(snapshot,Object.entries(files))
      if(card!==reviewed)throw Error('The connected card changed. Reconnect and review your settings.')
-     onWritten(fresh);close()
+     finish(fresh)
      toast('Copy verified. Eject safely before restarting.')
     },'Check','primary'),button('Done',close,null,'muted'))
-  },'Package',card?.dir?'secondary':'primary'))
-  if(!connected)actions.push(el('a',{href:'#install',onclick:close},'First installation →'))
-  dialog('Sync to card',...actions)
+  })
+  update()
+  dialog(connected?'Review sync':'Prepare card files',...actions,...buttons)
  }
  action('sync',sync);action('send',sync);action('update-card',sync)
  const wizard=installer(kit,zip)

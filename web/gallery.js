@@ -1,5 +1,5 @@
 import {makeEngine,decodeRaw} from './engine.js'
-import {defaultLook} from './model.js'
+import {defaultLook,adjustmentName,adjustmentValue} from './model.js'
 import {sensor} from './card.js'
 import {$,el,safe,action,button,download,bytes,canvas,drawCover} from './ui.js'
 
@@ -63,7 +63,7 @@ function table(data){
  return el('dl',{},...Object.entries(data).filter(([,v])=>v!=null).flatMap(([k,v])=>[el('dt',{},k),el('dd',{},String(v))]))
 }
 export function gallery(openInEditor,connect){
- const grid=$('grid'),box=$('lightbox')
+ const grid=$('grid'),box=$('lightbox'),search=$('gallery-search'),empty=$('media-empty')
  let card,files=[],raw=false,page=0,request=0,index=0,queue=[],workers=0
  const observer=new IntersectionObserver(events=>{
   for(const entry of events)if(entry.isIntersecting){
@@ -81,10 +81,11 @@ export function gallery(openInEditor,connect){
    const {file}=node,slot=node.firstChild
    try{
     const meta=await card.metadata(file)
+    if(page!==stamp)continue
     node.lastChild.textContent=meta.label
     const image=await render(raw&&meta.paired?meta.paired:file,meta,true)
     if(page===stamp)slot.replaceChildren(image)
-   }catch{slot.textContent='Preview unavailable'}
+   }catch{slot.textContent='Preview unavailable';if(node.lastChild.textContent==='…')node.lastChild.textContent='Metadata unavailable'}
   }
   workers--
  }
@@ -95,10 +96,22 @@ export function gallery(openInEditor,connect){
   const photos=card?.photos||[],negatives=card?.raw||[]
   $('jpeg-tab').textContent='JPEG · '+photos.length
   $('raw-tab').textContent='RAW · '+negatives.length
-  files=raw?negatives:photos
-  $('media-empty').hidden=!!files.length
-  $('media-empty').textContent=!card?'Connect your Charmera or open its card to view photos.':raw?'No RAW files found. Enable RAW + JPEG in Camera for future photos on v008.':'No JPEGs in this folder.'
-  $('gallery-connect').textContent=card?'Refresh card':'Open card'
+  $('gallery-start').hidden=!!card
+  $('file-types').hidden=$('gallery-connect').hidden=!card
+  $('gallery-connect').querySelector('span').textContent=card?.dir?'Refresh card':'Reconnect card'
+  search.hidden=!card||!photos.length&&!negatives.length
+  const query=search.value.trim().toLowerCase()
+  const all=raw?negatives:photos
+  files=query?all.filter(f=>f.name.toLowerCase().includes(query)):all
+  empty.hidden=!card||!!files.length
+  if(!empty.hidden){
+   const message=!raw?'No JPEGs in this folder.':card.target==='v012'?'This camera supports JPEG only.':card.installed?'Turn on RAW + JPEG in Camera and sync to save a DNG with future photos.':'RAW capture needs Hackmera on a supported camera.'
+   empty.replaceChildren(el('h2',{},query?'No matches':raw?'No RAW photos':'No JPEG photos'),
+    el('p',{},query?'Try a different filename or photo number.':message))
+   if(query)empty.append(button('Clear search',()=>{search.value='';display();search.focus()}))
+   else if(raw&&card.installed&&card.target==='v008')empty.append(button('Camera settings',()=>{location.hash='camera'}))
+   if(!query&&(raw?photos:negatives).length)empty.append(button(raw?'View JPEGs':'View RAW photos',()=>{raw=!raw;display()}))
+  }
   function batch(){
    const start=grid.childElementCount
    for(let i=start;i<Math.min(files.length,start+80);i++){
@@ -116,7 +129,11 @@ export function gallery(openInEditor,connect){
   batch()
  }
  function redraw(next){
-  box.close();card=next;raw=!!next&&!next.photos.length&&!!next.raw.length;display()
+  const refresh=card&&next&&card.target===next.target
+  box.close();card=next
+  if(!refresh)search.value=''
+  raw=!!next&&(refresh?raw:!next.photos.length&&!!next.raw.length)
+  display()
  }
  function adjacent(d){if(index+d>=0&&index+d<files.length)show(index+d)}
  async function show(i){
@@ -136,6 +153,9 @@ export function gallery(openInEditor,connect){
   plus.ariaLabel='Zoom in'
   const minus=button('−',()=>setScale(scale>1?scale/2:0),null,'icon')
   minus.ariaLabel='Zoom out'
+  zoom.disabled=minus.disabled=plus.disabled=true
+  for(const b of [previous,next,full,plus,minus,exit])b.title=b.ariaLabel
+  zoom.title='View at actual size'
   const title=el('div',{className:'row photo-bar'},previous,el('small',{},(i+1)+' / '+files.length),next,
    el('strong',{},f.name),el('span',{className:'spacer'}),minus,zoom,plus,full,exit)
   const downloadFile=button('Download original',()=>download(f,f.name),'Download')
@@ -158,6 +178,7 @@ export function gallery(openInEditor,connect){
    frame.classList.toggle('magnified',!!scale)
    img.style.width=scale?img.width*n+'px':''
    zoom.textContent=scale?'Fit':'100%'
+   zoom.title=scale?'Fit in window':'View at actual size'
    plus.disabled=scale>=4;minus.disabled=!scale
    frame.scrollLeft=(frame.scrollWidth-frame.clientWidth)/2
    frame.scrollTop=(frame.scrollHeight-frame.clientHeight)/2
@@ -177,10 +198,11 @@ export function gallery(openInEditor,connect){
    if(request!==token)return
    info.append(el('small',{},'FILTER / SIMULATION'),el('h2',{},meta.label))
    if(meta.paired)tools.prepend(button('View '+(raw?'JPEG':'RAW'),()=>{
+    if(!meta.paired.name.toLowerCase().includes(search.value.trim().toLowerCase()))search.value=''
     raw=!raw;display();show(files.indexOf(meta.paired))
    },'FileImage'))
    const baked=!raw&&!meta.paired&&shot?.look
-   tools.prepend(button(baked?'Use recipe on sample':'Edit simulation',async()=>{
+   tools.prepend(button(baked?'Use settings on sample':shot?.look?'Edit simulation':'Open in editor',async()=>{
     // A JPEG-only shot already has its simulation baked in. Applying it
     // again gives a misleading preview, so open that recipe on the sample.
     await openInEditor(baked?null:raw?f:meta.paired||f,shot)
@@ -192,6 +214,7 @@ export function gallery(openInEditor,connect){
    img=await render(f,meta)
    if(request!==token)return
    frame.replaceChildren(img)
+   zoom.disabled=plus.disabled=false
    info.append(table({File:format(f.size),Dimensions:raw?'1280 × 720':img.width+' × '+img.height,
     ...(raw?{Preview:img.width+' × '+img.height}:{}),...tags,
     'JPEG source':shot?.width?shot.width+' × '+shot.width*3/4:null,'Recipe source':meta.source||null,'Flash mode':['Auto','On','Off'][shot?.flash],
@@ -202,7 +225,7 @@ export function gallery(openInEditor,connect){
    if(shot?.look){
     const neutral=defaultLook()
     const active=Object.entries(shot.look).filter(([k,v])=>v!==neutral[k])
-    const values=Object.fromEntries(active.map(([k,v])=>[k.replace(/([A-Z])/g,' $1').replace(/^./,c=>c.toUpperCase()),v]))
+    const values=Object.fromEntries(active.map(([k,v])=>[adjustmentName(k),adjustmentValue(k,v)]))
     info.append(el('details',{},el('summary',{},'Recorded adjustments · '+active.length),table(values)))
    }
   }catch(e){if(token===request)frame.textContent='Preview unavailable. '+e.message}
@@ -214,6 +237,9 @@ export function gallery(openInEditor,connect){
  box.onclose=()=>{request++;box.replaceChildren()}
  action('jpeg-tab',()=>{raw=false;display()})
  action('raw-tab',()=>{raw=true;display()})
+ search.oninput=display
+ action('gallery-open',()=>connect('gallery'))
  action('gallery-connect',()=>connect('gallery'))
+ display()
  return redraw
 }

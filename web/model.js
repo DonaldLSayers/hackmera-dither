@@ -20,6 +20,19 @@ export const soundSlots=[
  ['Buttons',0x123200,2048,8000,8],['Beep',0x121e00,4096,11025,16]
 ]
 export const defaultLook=()=>Object.fromEntries(Object.keys(controls).map(k=>[k,k==='size'?1:0]))
+export const grainSizes=['Fine','Soft','Bold','Coarse']
+export function adjustmentName(k){
+ if(k==='grain')return 'Grain strength'
+ if(k==='size')return 'Grain size'
+ const colour=colours.find(c=>k.startsWith(c)&&k!==c)
+ return colour?colour[0].toUpperCase()+colour.slice(1)+' '+controls[k][0].toLowerCase():controls[k][0]
+}
+export function adjustmentValue(k,value){
+ if(k==='size')return grainSizes[value-1]
+ if(k==='exposure')return +(value/3).toFixed(2)+' EV'
+ if(k==='lightHue'||k==='shadowHue')return value*15+'°'
+ return String(value)
+}
 export const defaultSettings=()=>({start:0,flash:0,remember:true,raw:false,detail:true,sounds:Array(5).fill(true),stock:stock.map(()=>true)})
 export const palette=['#191d1b','#fff5dc','#ffbf26','#ef512c','#fa96ae','#697fc6','#80c89d','#18655b','#af7443','#808379']
 export function art(i=0){
@@ -58,6 +71,7 @@ export function film(name,i,params={},id=crypto.randomUUID()){
 export const starters=()=>[
  film('Try-X 400',5,{contrast:24,shadows:-6,highlights:-9,saturation:-100,grain:22,size:2,vignette:9,sharp:-12,denoise:21,toe:14,shoulder:22},'tryx400')
 ]
+export const cameraName=name=>name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[łŁ]/g,'L').toUpperCase().replace(/[^A-Z0-9 .-]/g,'?')
 export const namesafe=(name)=>name.trim().replace(/[\x00-\x1f<>:"/\\|?*]+/g,'-').replace(/\.+$/g,'')||'Untitled'
 export function validate(f){
  if(!f||typeof f.name!=='string'||!f.name.trim()||[...f.name].length>40||/[\x00-\x1f]/.test(f.name))throw Error('Use a name of 1–40 characters.')
@@ -101,7 +115,7 @@ export function encodeConfig(films,settings){
   const at=32+i*552
   d.setUint32(at,cardId(f.id),true)
   if(extended)data.set(extraBytes(f.look),8864+i*40)
-  const label=f.name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[łŁ]/g,'L').toUpperCase().replace(/[^A-Z0-9 .-]/g,'?')
+  const label=cameraName(f.name)
   data.set(strToU8(label.slice(0,19)),at+4)
   data.set(lookBytes(f.look),at+24)
   const icon=f.icon.some(Boolean)?f.icon:art(4)

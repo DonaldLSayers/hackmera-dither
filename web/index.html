@@ -13,18 +13,18 @@
  <div class="toplinks"><button id="connect" class="secondary"><i data-i="Usb"></i>Connect</button><a href="https://github.com/ctrlaltjakub/hackmera" aria-label="GitHub" title="Source on GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.32.7-4.02-1.42-4.02-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.08-.75.09-.73.09-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.82 2.8 1.3 3.48.99.11-.78.42-1.3.76-1.6-2.65-.3-5.45-1.34-5.45-5.96 0-1.33.46-2.41 1.23-3.26-.12-.31-.53-1.53.12-3.2 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.22 3.3-1.22.65 1.66.24 2.88.12 3.19.76.85 1.23 1.93 1.23 3.26 0 4.63-2.8 5.65-5.47 5.95.43.38.81 1.11.81 2.24v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg></a>
  <a href="https://ko-fi.com/G2G4104TZU" title="Ko-fi" aria-label="Support on Ko-fi" target="_blank" rel="noopener"><i data-i="Heart"></i><span>Ko-fi</span></a></div>
 </header>
-<div id="card-strip" hidden></div>
+<div id="card-strip" role="region" aria-label="Connected card" hidden></div>
 <main>
 <section id="page-films" aria-label="Film simulations" hidden>
  <aside class="library">
-  <div class="row heading"><h2>Film simulations</h2><button class="icon" id="import" title="Import simulation" aria-label="Import simulation"><i data-i="Upload"></i></button></div>
+  <div class="row heading"><h1>Film simulations</h1><button class="icon" id="import" title="Import a simulation from PNG or JSON" aria-label="Import simulation"><i data-i="Upload"></i><span>Import</span></button></div>
   <div class="library-list">
    <div id="library"></div>
    <button class="new" id="add"><i data-i="Plus"></i>New simulation</button>
    <div id="on-card" hidden></div>
    <details id="builtins" hidden><summary><span>Original filters</span><small id="stock-count"></small><i data-i="ChevronDown"></i></summary><div id="stock"></div></details>
   </div>
-  <div class="libfoot"><span class="sub" id="film-count"></span><button class="secondary full" id="sync"><i data-i="FolderSync"></i>Sync to card</button></div>
+  <div class="libfoot"><span id="save-state"></span><span class="sub" id="film-count"></span><button class="secondary full" id="sync"><i data-i="FolderSync"></i>Sync to card</button></div>
  </aside>
  <div class="film-workspace">
  <section class="viewer">
@@ -50,43 +50,61 @@
  <aside class="editor">
   <div class="row edithead"><button id="icon-edit" aria-label="Edit simulation icon" title="Edit simulation icon"><canvas width="16" height="16" id="activeicon"></canvas></button><button id="rename" title="Edit simulation name"><b id="name"></b><i data-i="Pencil"></i></button><span class="spacer"></span><button id="more" class="icon" aria-label="Simulation actions" title="Simulation actions"><i data-i="Ellipsis"></i></button></div>
   <div class="row edittools"><div class="switcher" role="group" aria-label="Adjustments"><button id="basic" aria-pressed="true">Basic</button><button id="advanced" aria-pressed="false">Advanced</button></div>
-   <span class="spacer"></span><button class="icon" id="undo" aria-label="Undo" title="Undo"><i data-i="Undo2"></i></button><button class="icon" id="redo" aria-label="Redo" title="Redo"><i data-i="Redo2"></i></button><button class="icon" id="reset" title="Reset adjustments" aria-label="Reset adjustments"><i data-i="RotateCcw"></i></button>
+   <span class="spacer"></span><button class="icon" id="undo" aria-label="Undo" title="Undo (Ctrl or ⌘ Z)"><i data-i="Undo2"></i></button><button class="icon" id="redo" aria-label="Redo" title="Redo (Ctrl or ⌘ Shift Z)"><i data-i="Redo2"></i></button><button id="reset" title="Reset all adjustments to neutral" aria-label="Reset all adjustments">Reset all</button>
   </div>
   <div id="adjust"></div>
+  <span class="sr-only" role="status" id="adjust-status"></span>
   <button class="primary full" id="export"><i data-i="Download"></i>Export this simulation<span class="filetype">PNG</span></button>
  </aside>
  </div>
 </section>
 <section id="page-camera" class="page" hidden>
  <div class="pagehead"><h1>Camera settings</h1><button class="primary" id="send"><i data-i="FolderSync"></i>Sync to card</button></div>
-  <div id="mirror" class="row"><span id="mirror-text"></span><button class="muted" id="reset-camera" hidden>Reload settings</button><button class="secondary" id="manage-card" hidden>Manage film simulations</button></div>
+  <div id="mirror" class="row"><span id="mirror-text" role="status"></span><button class="secondary" id="settings-connect"><i data-i="Usb"></i>Connect camera</button><button class="muted" id="reset-camera" hidden>Reload settings</button><button class="secondary" id="manage-card" hidden>Manage film simulations</button></div>
  <div class="cols"><div>
   <h2>Controls</h2>
   <label>Start in<select id="start"><option>Menu</option><option>Photo</option><option>Video</option></select></label>
   <label>Photo flash<select id="flash"><option>Auto</option><option>On</option><option>Off</option></select></label>
-  <label>Remember last filter or simulation<input type="checkbox" class="toggle" id="remember"></label>
+  <label>Remember the last filter or film simulation<input type="checkbox" class="toggle" id="remember"></label>
+  <h2>Image quality</h2>
+  <p id="quality-info">Available <button class="text-link" id="quality-help" aria-haspopup="dialog">on some hardware versions</button>.</p>
+  <p id="quality-unavailable" hidden>This camera uses the OV9732 sensor. It supports standard JPEG capture. RAW and extra detail are unavailable.</p>
   <label>RAW + JPEG<input type="checkbox" class="toggle" id="raw"></label>
-  <p>Off by default. Turn on to keep the full sensor data as a DNG alongside the JPEG from the same exposure. Available on v008.</p>
+  <p>Keep a DNG file alongside each JPEG from the same exposure. This uses more card space.</p>
   <label>Extra detail · 960 × 720<input type="checkbox" class="toggle" id="detail"></label>
-  <p>On by default for Normal and film simulations on v008. Works with JPEG alone from version 0.2.2. Turn off for faster JPEG-only shooting. Original filters and low-memory captures use 800 × 600. Both sizes keep the same 4:3 framing.</p>
-  <div class="guide"><h3>On the camera</h3>
-   <p>Open Date &amp; Time. Use the arrows to go past Set Date to the camera settings. Press the shutter to change and save each value. Format is last.</p>
-   <p>For one tethered shot on v008, hold Up in Photo. Press Play to reach RAW + JPG. Use the arrows to set RAW + JPG to USB, press the shutter to save and connect the cable. Shoot within 90 seconds. After saving, the camera offers the card to the computer. Choose Camera → Latest RAW in Film simulations. This experimental mode returns to ON.</p>
-   <p>Hold Play in Photo to cycle flash modes. Short Play still opens the gallery. Video lighting is disabled pending a sustained lamp test.</p></div>
+  <p>Use a more detailed 4:3 source for Normal and film simulations. Turn this off for faster JPEGs. Original filters and low-memory shots use 800 × 600.</p>
+  <details><summary>Change settings on the camera</summary>
+   <p>Open Date &amp; Time and use the arrows to move past Set Date. Press the shutter to change and save a value. Format is last.</p>
+   <p>In Photo, hold Play to cycle through flash modes. Tap Play to open the gallery.</p>
+  </details>
+  <details id="usb-guide"><summary>Take one RAW photo over USB</summary>
+   <p>This experimental option works on the earlier SP140A camera. It returns RAW + JPG to On after the shot.</p>
+   <ol><li>In Photo, hold Up. Press Play to reach RAW + JPG.</li><li>Select USB with the arrows and press the shutter to save.</li><li>Connect USB-C and take a photo within 90 seconds.</li><li>Wait for the camera drive to appear. In Film simulations choose Camera → Latest RAW from card.</li></ol>
+  </details>
  </div><div>
-  <h2>Sounds</h2><div id="sounds"></div>
-  <label>Play startup sound after card loads<input type="checkbox" id="defer" class="toggle"></label>
-  <p>Enable this during installation for a switchable power-on sound. It then requires the card. Replacement sounds play in place of the originals.</p>
+  <h2>Sounds</h2><p>Use the switches to mute sounds. Choosing a replacement audio file requires a fresh installation.</p><div id="sounds"></div>
+  <label>Play startup sound after card loads<input type="checkbox" class="toggle" id="defer"></label>
+  <p>Set this during installation to control the power-on sound later. The camera will need its card to play the sound.</p>
   <h2>Startup screen</h2><div class="row"><div id="logo-view">Original</div><div class="stack"><button id="logo" class="secondary">Choose picture</button><button id="remove-logo" class="muted" hidden>Reset picture</button></div></div>
-  <p>160 × 80. The camera may also show this image at shutdown.</p>
+  <p>The 160 × 80 picture requires a fresh installation. It may also appear at shutdown.</p>
   <div class="row"><button class="secondary" id="animation">Choose animation frames</button><button id="clear-animation" hidden>Clear</button></div>
   <p id="frame-info">Select 2–8 pictures. They play in file name order after the first image, at 8 frames per second.</p>
-  <div class="guide"><p>Pictures and replacement audio need a fresh installation. These files stay in this tab until you close it. Simulation, animation and ordinary setting changes sync to the card.</p></div>
+  <div class="guide"><p>Sync copies the animation and camera settings to the card. Keep this tab open until you finish. Reloading clears selected picture and audio files.</p></div>
  </div></div>
 </section>
 <section id="page-gallery" class="page" hidden>
- <div class="pagehead"><h1>Gallery</h1><div class="switcher" aria-label="File type"><button id="jpeg-tab" aria-pressed="true">JPEG</button><button id="raw-tab" aria-pressed="false">RAW</button></div><span class="spacer"></span><button class="secondary" id="gallery-connect"><i data-i="FolderOpen"></i>Open card</button></div>
- <div id="media-empty"><p>Connect your Charmera or choose its card to view photos here.</p></div>
+ <div class="pagehead"><h1>Gallery</h1><div class="switcher" role="group" id="file-types" aria-label="File type" hidden><button id="jpeg-tab" aria-pressed="true">JPEG</button><button id="raw-tab" aria-pressed="false">RAW</button></div><span class="spacer"></span>
+  <input id="gallery-search" hidden type="search" aria-label="Find a photo by filename or number" placeholder="Filename or number" autocomplete="off">
+  <button class="secondary" id="gallery-connect" hidden><i data-i="FolderOpen"></i><span>Refresh card</span></button>
+ </div>
+ <div id="gallery-start">
+  <img src="/charmera.svg" alt="" width="168" height="70">
+  <h2>View photos from your Charmera</h2>
+  <p>Plug in the camera with its card inside, then choose the drive containing <code>DCIM</code>. You can browse JPEGs with the original Kodak software.</p>
+  <button id="gallery-open" class="primary"><i data-i="Usb"></i>Connect camera</button>
+  <p class="privacy">Photos stay on this device.</p>
+ </div>
+ <div id="media-empty" role="status" hidden></div>
  <div id="grid"></div>
 </section>
 <section id="page-install" class="page" hidden>

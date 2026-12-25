@@ -55,7 +55,7 @@ On Linux, **Connect camera** opens a read-only folder selection by default. Chro
 
 **Connect** opens a folder picker. Choose the root of the card. The app checks the latest successful startup in HACKLOG.TXT, the card module and the checked configuration. The build label identifies the intended sensor family. A card moved to another camera can still contain the previous camera’s records. If there are no installation markers, the app checks the first 1,424 bytes of one JPEG and asks whether it was taken on factory firmware.
 
-**Gallery** has JPEG and RAW tabs. Navigate with the arrows, zoom, drag, switch between paired files, download an original or open it in the editor. Matching DNG metadata can identify older images. New captures can also store a small record under HMETA for JPEG-only shooting. The app checks its checksum and JPEG length. A filename alone cannot identify a filter. Some EXIF values come from the factory encoder and can be placeholders. The camera clock can reset.
+**Gallery** has JPEG and RAW tabs. Search for a filename or photo number. Navigate with the arrows, zoom, drag, switch between paired files, download an original or open it in the editor. Matching DNG metadata can identify older images. New captures can also store a small record under HMETA for JPEG-only shooting. The app checks its checksum and JPEG length. A filename alone cannot identify a filter. Some EXIF values come from the factory encoder and can be placeholders. The camera clock can reset.
 
 **Camera** loads preferences from the newest intact HMST0.DAT or HMST1.DAT that matches HACKMERA.DAT. Reconnecting keeps local edits and reads the remaining values from the camera. Choose **Reload settings** to discard those edits. A changed configuration carries forward the selected simulation and starts a new preference history.
 
@@ -65,7 +65,11 @@ The app labels the most recent recorded battery sample with its photo. It estima
 
 **On camera → Manage** exports any single stored simulation as a PNG or removes a selection. You can undo removal marks before applying them. This path changes only HACKMERA.DAT, preserving other simulations and the most recent saved camera preferences. Removing the active simulation selects Normal. With read-only access, download the revised file, replace the copy on the drive and verify it by reselecting the card. The browser library is retained. A verified removal disables automatic inclusion of matching local copies. **Sync to card** separately lets you review additions, replacements and removals together with the other settings.
 
-Try-X 400 is the single example. Use the eye button for inclusion in sync and the pixel editor for artwork. **Export this simulation** saves only the current simulation, including its icon and adjustments, in one PNG. Drop the PNG back into the editor to reload it. The original filter switches appear once the app reads a verified Hackmera card. Hold Space to compare. Double-click a slider to reset it.
+Try-X 400 is the single example. Use the eye button for inclusion in sync and the pixel editor for artwork. **Export this simulation** saves only the current simulation, including its icon and adjustments, in one PNG. Drop the PNG back into the editor to reload it. The original filter switches appear once the app reads a verified Hackmera card. Hold Space to compare.
+
+Use the curved arrow beside a value to reset that setting alone, or double-click its label. Each of the 55 sliders returns to zero and grain size returns to Fine. **Reset all** sets every adjustment to neutral. **Undo** and **Redo** work for either kind of reset. In the icon editor, the preview shows the name as it fits on the camera. You can undo a brush stroke, icon import or clear, and use the arrow keys with Space and Delete to draw.
+
+**Sync to card** shows what will be added, kept, updated or removed. Review this list before saving. To preserve the camera’s other simulations and settings, connect its card first. **Prepare card files manually** replaces those settings and simulations without reading the card. Only use this option when you already know which Hackmera version is installed.
 
 Basic and Advanced offer 56 adjustments including tone curves, channel balance, split toning, colour mixing in eight ranges, texture, edge softness, sharpening and noise reduction. Exposure changes the development in thirds of a stop. A negative sharpening value softens edges. Noise reduction smooths fine texture and mild colour speckle before grain is added.
 
@@ -120,7 +124,9 @@ npm test
 npm run build
 npx playwright install chromium firefox
 npm run test:browser
+npm run test:editor
 npm run test:card
+node tests/browser-support.mjs
 node tests/direct-browser.mjs
 node tests/browser-support.mjs
 ```

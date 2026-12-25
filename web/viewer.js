@@ -50,6 +50,8 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   if(!video.srcObject||performance.now()-lastStats>350){stats(rgba);lastStats=performance.now()}
  }
  function render(){if(!frame)frame=requestAnimationFrame(paint)}
+ // A latched comparison would hide edits, even when switching simulations.
+ function edit(){compare=false;render()}
  function label(name,type,credit=false){
   $('photo-name').textContent=name;$('photo-type').textContent=type;$('credit').hidden=!credit
   loaded=true;render()
@@ -187,5 +189,5 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   }
  }))
  safe(()=>loadPhoto())()
- return {render,stop,loadPhoto}
+ return {render,edit,stop,loadPhoto}
 }

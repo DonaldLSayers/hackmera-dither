@@ -16,8 +16,27 @@ $('hardware-info').onclick=()=>dialog('Does my Charmera support RAW?',
 const chromium=navigator.userAgentData?.brands?.some(b=>b.brand==='Chromium')||
  /\b(?:Chromium|Chrome|HeadlessChrome)\//.test(navigator.userAgent)
 const supported=chromium&&window.isSecureContext&&typeof window.showDirectoryPicker==='function'
+// A stylesheet request can fail independently of the scripts. Retry once
+// before opening the editor or showing a transfer with missing layout cues.
+async function loadApp(){
+ const styled=()=>getComputedStyle(document.documentElement).getPropertyValue('--paper')
+ for(const link of document.querySelectorAll('link[rel="stylesheet"]')){
+  // Chromium can leave link.sheet set even after a failed request.
+  if(styled()||link.disabled)continue
+  const retry=link.cloneNode()
+  const url=new URL(link.href)
+  url.searchParams.set('retry','1')
+  retry.href=url.href
+  await new Promise((ok,fail)=>{
+   retry.onload=ok;retry.onerror=fail
+   link.replaceWith(retry)
+  })
+ }
+ if(!styled())throw Error('Missing layout styles')
+ return import('./app.js')
+}
 if(supported){
- import('./app.js').catch(()=>{
+ loadApp().catch(()=>{
   dialog('Hackmera could not load',el('p',{},'Check your internet connection and reload the app.'),
    button('Reload',()=>location.reload(),null,'primary'))
  })
@@ -46,7 +65,7 @@ if(supported){
    }
   },'Copy','primary')
   dialog('Open Hackmera in Chromium',
-   el('p',{},'Hackmera needs direct access to the camera drive to verify the installer and sync settings and film simulations.'),
+   el('p',{},'Hackmera supports desktop Chromium browsers for reading the camera card, verifying installation files and syncing settings.'),
    el('p',{},'Copy this link and open it in desktop Chromium or Google Chrome.'),
    link,copy,button('View features',close,null,'muted'))
  }
