@@ -15,6 +15,7 @@ function restore(){
   if(json){
    const {films,settings,index}=JSON.parse(json)
    if(!Array.isArray(films)||!films.length||!Number.isInteger(index)||!films[index])throw Error()
+   settings.detail??=defaultSettings().detail
    encodeConfig(films,settings)
    const legacy={sunset:1187184936,pine:618059574,silver:1280690115,night:1003502980}
    const library=films.map(validate)
@@ -44,7 +45,7 @@ function useRecipe(shot){
  else addFilm(film(shot.name,4,shot.look))
  toast(shot.legacy?'Loaded the original adjustments with updated grain.':'Loaded the recorded simulation settings.')
 }
-const view=viewer(current,importFilm,useRecipe,latestRaw)
+const view=viewer(current,importFilm,useRecipe,latestRaw,settings)
 const past=[],future=[]
 let advanced=false,category='Colour',mixer='red'
 function route(){

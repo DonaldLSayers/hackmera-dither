@@ -207,14 +207,17 @@ static int install(int apply){
     return 1;
 #undef CALL
 }
-/* Read just the mounted drive geometry. The adjacent free-space routine can
-   walk the whole FAT when the cache is cold, which would delay startup. */
+/* The mount task sets its drive byte at 0x3068, calls us at 0x3070 and
+   only posts 0x5013 to the UI at 0x3148. CARD_OUT can still be stale here.
+   Read the geometry of the mounted drive without scanning the FAT. */
 static void log_volume(void){
     u32 fn=FW_CARD_GEOMETRY,table=RAM32(fn+0x6c);
-    if(CARD_OUT || RAM32(fn)!=0xe083c203 || RAM32(fn+0x68)!=0xe8bd8010 ||
+    u32 mounted=RAM32(0x31ac);
+    if(mounted!=(FW_ID_WORD==0xda8e5?0x10b4e7:0x10b1e7) || *(volatile u8*)mounted!=2 ||
+       RAM32(fn)!=0xe083c203 || RAM32(fn+0x68)!=0xe8bd8010 ||
        table!=(FW_ID_WORD==0xda8e5?0x1a8bdc:0x1a88dc))return;
     u32 drive=RAM32(table+2*0x110+0x108);
-    if(drive<0x100000 || drive>0x800000-0x80 || (drive&3))return;
+    if(drive!=(FW_ID_WORD==0xda8e5?0x1a89fc:0x1a86fc) || *(volatile u8*)drive!=2)return;
     u32 count=0,sectors=0,bytes=0;
     ((void(*)(u32*,u32*,u32*,int))fn)(&count,&sectors,&bytes,2);
     if(bytes!=512 || !count || count>0x0ffffff5 || !sectors ||

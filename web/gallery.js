@@ -50,7 +50,7 @@ async function render(f,meta,small=false){
  if(isRaw(f)){
   engine??=fetch('/kit/film.wasm').then(r=>r.arrayBuffer()).then(makeEngine)
   const e=await engine,raw=decodeRaw(await bytes(f)),shot=meta.shot
-  const w=shot?.width||800
+  const w=shot?.width||960
   e.raw(raw,w)
   img=canvas(w,w*3/4)
   img.getContext('2d').putImageData(new ImageData(e.render(shot?.look,false,shot?.legacy),w,img.height),0,0)

@@ -4,7 +4,9 @@
 
 Hackmera extends the Kodak Charmera’s factory menus and photo processing. Connect a camera or choose **Skip for now** to edit film simulations locally. The app reads files in your browser. Photos and firmware stay on your computer.
 
-**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, switching simulations, five RAW + JPEG pairs and a JPEG-only capture. Both 800 × 600 and 960 × 720 development produced 1440 × 1080 JPEGs with the same framing. A JPEG-only shot lost its separate settings record. The 0.2.1 card module repeats the camera’s storage flush after the last file closes. The fix has passed simulated tests. The later camera family still needs hardware testing.
+**New v008 defaults.** Detail 960 is on for Normal and film simulations. RAW saving is off. To opt into DNG files, turn on **RAW + JPG**. The two settings are independent. Existing saved choices take priority.
+
+**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, switching simulations, five RAW + JPEG pairs and three JPEG-only captures. Both 800 × 600 and 960 × 720 development produced 1440 × 1080 JPEGs with the same framing. Two consecutive 800 JPEG-only shots on 0.2.1 retained their capture records immediately after reconnecting over USB. The previous missing record also appeared. High-detail JPEG-only capture in 0.2.2 has passed simulator tests. The later camera family still needs hardware testing.
 
 ## Compatibility
 
@@ -50,17 +52,28 @@ The grain process uses a fine noise component and spatially correlated clusters 
 
 ## RAW and preview
 
-The v008 module captures a packed 10-bit sensor frame, keeps the full 1280 × 720 plane in a DNG with a 960 × 720 default centre crop, and develops that same frame into the 800 × 600 input used for the camera JPEG. The factory capture task still runs for filenames and gallery bookkeeping. Its later image is replaced before JPEG compression on a successful pair. Check for both files under DCIM and RAW. A failed operation may leave an incomplete pair.
+Starting with 0.2.2 on v008, **Detail** selects the source resolution and **RAW + JPG** controls whether the camera writes a DNG. The output stays 4:3 at 1440 × 1080. The gallery shows the actual JPEG source size when a capture record is available.
+
+| Detail | RAW + JPG | Normal and film simulations |
+| --- | --- | --- |
+| 960 | Off (default) | Develop the centre 960 × 720 crop in memory, save the JPEG and release the sensor frame. |
+| 960 | On | Develop the same crop and keep the full sensor frame as a DNG. |
+| 800 | Off | Use the factory 800 × 600 image for faster JPEG-only shooting. |
+| 800 | On | Develop at 800 × 600 and keep the full sensor frame as a DNG. |
+
+Original filters and frames use an 800 × 600 source. Some original effects are approximated when RAW saving is on. The 960 route needs an extra block of contiguous memory. If it is unavailable the camera falls back to 800. The v012 module uses the factory JPEG path.
+
+Each DNG keeps the full 1280 × 720 plane of 10-bit sensor values and suggests a 960 × 720 centre crop. When both files are saved, the DNG and JPEG come from the same exposure. The factory capture task still runs for filenames and gallery bookkeeping. Its later image is replaced before JPEG compression. A failed operation may leave an incomplete pair. Check DCIM and RAW before deleting either file.
 
 **USB** in the Photo shortcut’s RAW + JPG row arms a single tethered exposure. Set it before connecting. Save, connect with the card inside and take a photo within 90 seconds. Hackmera delays the normal USB disk handoff until saving finishes. Choose **Film simulations → Camera → Latest RAW from card**. This path is experimental and needs a real cable test. For a normal capture, choose ON and connect after saving. The cardless webcam is an approximate processed video preview. There is no continuous RAW stream.
 
 A Hackmera DNG can carry its development width, simulation name and all 56 adjustments in the TIFF ImageDescription field. Choose **Use recipe** to recover the settings even when a simulation was later changed or deleted. The gallery retains the original grain process for earlier 16-control DNGs. Importing those settings into the editor uses the new grain process. Names on the camera are abbreviated. Export a PNG to retain the full name and icon.
 
-The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The original modes use stock processing when RAW is off. Some native effects are approximated when RAW is on. On v008, **Detail 960** opts into experimental 960 × 720 development for Normal and custom simulations with RAW on. It needs an additional contiguous buffer and falls back to 800 × 600 when memory is tight. The default is 800 × 600. With a RAW open, use the size selector beneath the preview to compare both sizes on that single exposure. “As shot” marks the recorded setting. Changing the preview leaves the camera preference alone.
+The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. With a RAW open, use the size selector beneath the preview to compare both sizes on that single exposure. “As shot” marks the recorded setting. Changing the preview leaves the camera preference alone.
 
 **Timing.** In one v008 test with the same simulation, RAW development took 1.07 s at 800 and 0.48 s at 960. Elapsed time from shutter through DNG save was 2.97 s and 3.84 s respectively. These are individual shots. They do not establish an average or isolate the cost of the card. The 960 route skips a resizing step during development and processes 44% more pixels when applying a simulation.
 
-In 0.2.1, RAWPAIR.TXT separates preparation, development, simulation, JPEG plus capture record, and DNG verification and save. Its total excludes writing the log and the final storage flush. The JPEG viewer’s **Shutter to JPEG** measures through the camera’s JPEG completion callback, before the separate settings record and DNG write. Older records omit this time.
+From 0.2.1, RAWPAIR.TXT separates preparation, development, simulation, JPEG plus capture record, and DNG verification and save. Its total excludes writing the log and the final storage flush. JPEG-only shots leave this log and existing DNGs untouched. The JPEG viewer’s **Shutter to JPEG** measures through the camera’s JPEG completion callback, before the separate settings record and DNG write. Older records omit this time.
 
 ## Development
 
@@ -90,6 +103,7 @@ npm run firmware
 python3 tests/card_flush.py
 python3 tests/camera.py --flash-model
 python3 tests/parity.py
+python3 tests/jpeg_only.py
 python3 tests/detail.py
 python3 tests/configuration.py
 node tests/pack-local.mjs

@@ -1,7 +1,7 @@
 /*
- * Opt-in v008 measurement path. Keep the factory allocation and ownership intact.
+ * High-detail development on v008. Keep the factory allocation and ownership intact.
  * Send a separate GP420 frame through the existing scaler, with its normal output
- * dimensions and completion callback. No changes at all on the default path.
+ * dimensions and completion callback. Fall back to the original 800 source.
  */
 #include "mods.h"
 
@@ -33,8 +33,11 @@ void detail_install(void){
     /* This is a tail branch. Preserve the caller's link register. */
     enabled=patch32(0x6e128,0xeafff76f,branch(0x6e128,(u32)scale)&~0x01000000u);
 }
+int detail_requested(void){
+    return state.detail && enabled && !allocation && (active==0 || active>=12);
+}
 u8 *detail_buffer(u8 *native){
-    if(!state.detail || !enabled || !busy || allocation || (active>0 && active<12) ||
+    if(!detail_requested() || !busy ||
        GEOMETRY[0]!=800 || GEOMETRY[1]!=600 || GEOMETRY[2]!=1440 ||
        GEOMETRY[3]!=1080 || GEOMETRY[4]!=(u32)native ||
        GEOMETRY[7]!=0x22 || GEOMETRY[8]!=0x6db18 || !raw_headroom(LENGTH+0x20000))return 0;
@@ -61,6 +64,7 @@ void detail_release(u32 status){
 }
 #else
 void detail_install(void){}
+int detail_requested(void){return 0;}
 u8 *detail_buffer(u8 *native){(void)native;return 0;}
 void detail_release(u32 status){(void)status;}
 #endif

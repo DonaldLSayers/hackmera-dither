@@ -42,8 +42,9 @@ def run(target,out):
     for i in range(10):
         assert c.word('menu')==i
         if i==2:
-            assert c.handle(0x7003)==1
             assert c.get(c.symbols['state']+26,1)==(target=='v008')
+            assert c.handle(0x7003)==1
+            assert c.get(c.symbols['state']+26,1)==0
         if i>=5:
             assert c.handle(0x7003)==1
             off=[6,8,14,4,12][i-5]
@@ -56,7 +57,7 @@ def run(target,out):
     # Keep one verified settings copy when the last write was interrupted.
     c.card['HMST0.DAT']=c.card['HMST0.DAT'][:-4]
     check=Camera(target,image,c.card);check.run(0x21624)
-    assert check.get(check.symbols['state']+26,1)==(target=='v008')
+    assert check.get(check.symbols['state']+26,1)==0
     assert check.word('active')==0
     assert check.get(check.symbols['state']+24,1)==31
     print('PASS',target,'video startup, 5 sound switches, animation bounds, interrupted settings write')

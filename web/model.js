@@ -20,7 +20,7 @@ export const soundSlots=[
  ['Buttons',0x123200,2048,8000,8],['Beep',0x121e00,4096,11025,16]
 ]
 export const defaultLook=()=>Object.fromEntries(Object.keys(controls).map(k=>[k,k==='size'?1:0]))
-export const defaultSettings=()=>({start:0,flash:0,remember:true,raw:false,sounds:Array(5).fill(true),stock:stock.map(()=>true)})
+export const defaultSettings=()=>({start:0,flash:0,remember:true,raw:false,detail:true,sounds:Array(5).fill(true),stock:stock.map(()=>true)})
 export const palette=['#191d1b','#fff5dc','#ffbf26','#ef512c','#fa96ae','#697fc6','#80c89d','#18655b','#af7443','#808379']
 export function art(i=0){
  const pixels=Array(256).fill(null)
@@ -89,7 +89,7 @@ export function encodeConfig(films,settings){
  const data=new Uint8Array(8864+(extended?640:0)),d=new DataView(data.buffer)
  data.set(strToU8(extended?'HMF2':'HMF1'))
  data[19]=settings.target==='v008'?8:settings.target==='v012'?12:0
- data[17]=settings.detail?1:0
+ data[17]=settings.target!=='v012'&&(settings.detail??true)?1:0
  data[20]=settings.defer?1:0
  data[21]=settings.generation||0
  d.setUint32(24,settings.active||0,true)

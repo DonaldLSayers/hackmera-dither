@@ -12,7 +12,7 @@
 
 static int enabled, raw_on;
 int raw_probe_hooked(void) { return enabled; }            /* shutter hook installed (raw_pair) */
-int raw_probe_enabled(void) { return enabled && raw_on; } /* RAW taken on this press */
+int raw_probe_enabled(void) { return enabled && raw_on; } /* save a DNG */
 void raw_probe_set(int on) { raw_on = on != 0; }
 
 #if FW_ID_WORD == 0x000DA8E5u
@@ -37,7 +37,7 @@ static Shot shot;
 static void *raw_alloc;
 static volatile B *raw_block;
 static U raw_sample, t_press, t_jpeg, t_developed, t_graded;
-static int pending, quarantined, developed;
+static int pending, quarantined, developed, jpeg_only;
 static int exposure_mode, exposure_width;
 static U shots, pairs, skips;
 static char lines[LOG_LINES][LINE];
@@ -49,6 +49,7 @@ int raw_headroom(u32 bytes){
 
 static void note(const char *fmt, U a, U b, U c, U d)
 {
+    if(jpeg_only)return;
     fw_sprintf(lines[line_next], fmt, a, b, c, d);
     line_next = (line_next + 1) % LOG_LINES;
     if (line_count < LOG_LINES) line_count++;
@@ -144,11 +145,11 @@ static U fast_once(void)
 /* Returns 1 to go on with the JPEG, 0 to skip it. */
 static int take_raw(void)
 {
-    if (quarantined) { skips++; return 1; }
+    if (quarantined) { skips+=!jpeg_only; return 1; }
     if (pending) {
         if (fw_ticks() - t_press < STALE_TICKS) {
             note("shot %d: previous RAW still waiting, JPEG only\r\n", shots, 0, 0, 0);
-            skips++;
+            skips+=!jpeg_only;
             return 1;
         }
         note("shot %d: dropped a RAW with no JPEG\r\n", shots, 0, 0, 0);
@@ -156,7 +157,7 @@ static int take_raw(void)
     }
     if (CARD_ABSENT || !ready_once()) {
         note("shot %d: camera not ready for RAW, JPEG only\r\n", shots, 0, 0, 0);
-        skips++;
+        skips+=!jpeg_only;
         return 1;
     }
     raw_alloc = fw_malloc(NEED + 32);
@@ -165,7 +166,7 @@ static int take_raw(void)
         note("shot %d: no memory for RAW (%08x), JPEG only\r\n", shots, (U)raw_alloc, 0, 0);
         if (raw_alloc) fw_free(raw_alloc);
         raw_alloc = 0;
-        skips++;
+        skips+=!jpeg_only;
         return 1;
     }
     raw_block = (volatile B *)a;
@@ -187,12 +188,12 @@ static int take_raw(void)
     if (result <= 4 || result == 14) {          /* nothing was requested */
         note("shot %d: RAW not started (code %d), JPEG only\r\n", shots, result, 0, 0);
         release();
-        skips++;
+        skips+=!jpeg_only;
         return 1;
     }
     quarantined = 1;                            /* after the mode switch: keep the buffer */
     pending = 0;
-    skips++;
+    skips+=!jpeg_only;
     int route = normal_route() && photo_quiet();
     note("shot %d: RAW failed (code %d), JPEG %s\r\n", shots, result,
          (U)(route ? "taken" : "skipped, power off"), 0);
@@ -205,16 +206,27 @@ static int pair_shutter(void)
     if (pending || (raw_on && quarantined) || busy) {notice=90; return -1;}
     t_press=fw_ticks();
     record_start(t_press);
-    if (!raw_on) return fw_shutter();
-    shots++;
+    /* A high-detail JPEG needs the same packed frame, independently of
+       whether the photographer asked to keep it. Latch that choice here. */
+    jpeg_only=!raw_on;
+    if(jpeg_only && (!detail_requested() || quarantined))return fw_shutter();
+    if(!jpeg_only)shots++;
     busy=1; developed=0;
     t_jpeg=t_developed=t_graded=t_press;
-    if(shots<=2) state_log("before");
+    if(!jpeg_only && shots<=2)state_log("before");
     int lamp=hm_flash((const volatile u8 *)RAM32(0x1e184));
     if(lamp) LIGHT(1,2);
     int ok=take_raw();
     if(lamp) LIGHT(0,2);
-    if(!ok || !pending) {notice=90; write_log(); hm_commit(); busy=0; return -1;}
+    if(!ok || !pending) {
+        /* take_raw only reports success without a frame if the original
+           path is safe. Keep JPEG shooting available on a tight heap. */
+        if(jpeg_only && ok){busy=0;return fw_shutter();}
+        notice=90;
+        if(!jpeg_only){write_log();hm_commit();}
+        busy=0;
+        return -1;
+    }
     int r=fw_shutter();
     if(r<0) {release();busy=0;notice=90;}
     return r;
@@ -329,6 +341,11 @@ void raw_probe_finish(u32 status) {
     int n=photo_number();
     U bad=verify();
     if(bad && bad!=13)quarantined=1;
+    if(jpeg_only){
+        if(bad || status)notice=90;
+        release();
+        return;
+    }
     int ok=!bad && n>=0 && developed && save_raw(n);
     if(!ok || status)notice=90;
     else pairs++;

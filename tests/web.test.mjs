@@ -10,6 +10,16 @@ const files='web/public/kit/'
 const module=read(files+'v008.arm'),manifest=JSON.parse(read(files+'manifest.json'))
 const films=starters(),settings=defaultSettings()
 const req={target:'v008',module,manifest,films,settings}
+test('New v008 cards keep high detail and JPEG only, with independent overrides',async()=>{
+ for(const [opts,detail,raw] of [[{},1,0],[{detail:false},0,0],[{raw:true},1,1],[{detail:false,raw:true},0,1]]){
+  const {files}=await pack({...req,settings:{...defaultSettings(),...opts}})
+  assert.equal(files['HACKMERA.DAT'][17],detail)
+  assert.equal(files['HACKMERA.DAT'][12],raw)
+ }
+ const {files:later}=await pack({...req,target:'v012',module:read(files+'v012.arm')})
+ assert.equal(later['HACKMERA.DAT'][17],0)
+ assert.equal(later['HACKMERA.DAT'][12],0)
+})
 test('Card configuration matches the C layout and signed controls',()=>{
  const b=encodeConfig(films,settings),d=new DataView(b.buffer)
  assert.equal(b.length,8864);assert.equal(d.getUint32(4,true),checksum(b.subarray(8)))

@@ -126,13 +126,21 @@ def exercise(target,reference,work,exercise):
     card={f.name:f.read_bytes() for f in (output/'files').iterdir()}
     cam=Camera(target,stock,dict(card)); m=cam.mu
     # Run the native drive geometry routine on a mounted FAT32 volume.
-    drive=0x270000
+    drive=cam.get(0xe15cc if target=='v008' else 0xe19f4)+2*0x60
     cam.put(cam.get(cam.fw['CARD_GEOMETRY']+0x6c)+2*0x110+0x108,drive)
-    m.mem_write(drive+2,struct.pack('<HH',512,63))
+    m.mem_write(drive,struct.pack('<BBHH',2,0,512,63))
     cam.put(drive+0x34,900000)
-    check(cam.run(0x21624)==0,'loader')
+    # Mount and UI notification are separate stock tasks. At loader entry
+    # the drive is available but the UI can still report "no card".
+    cam.run(0x220d8,255)
+    check(cam.run(0x3064,0,0,0,0,0,0,cam.get(0x2170),end=0x3074)==0,'loader')
+    assert cam.get(cam.get(0x31ac),1)==2 and cam.run(0x21ea0)==255
+    cam.run(0x30a4,end=0x30ac)
+    cam.run(0x220d8,2)
     check(b'Ready' in cam.card['HACKLOG.TXT'],cam.card['HACKLOG.TXT'])
-    assert b'Volume 900000 clusters of 32768 bytes.' in cam.saved['HACKLOG.TXT']
+    assert b'Volume 900000 clusters of 32768 bytes.' in cam.saved['HACKLOG.TXT'],cam.saved['HACKLOG.TXT']
+    assert cam.get(cam.symbols['state']+26,1)==(target=='v008')
+    assert cam.get(cam.symbols['state']+23,1)==(exercise and target=='v008')
     check(cam.run(0x21624)==0 and cam.alloc==BASE+65536,'once')
     assert cam.get(0x6514)==(0x102 if exercise else 0x10d)
     if exercise:

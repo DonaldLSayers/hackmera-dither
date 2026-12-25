@@ -24,6 +24,7 @@ int raw_probe_hooked(void);
 void raw_probe_finish(u32 status);
 void raw_graded(void);
 void detail_install(void);
+int detail_requested(void);
 u8 *detail_buffer(u8 *native);
 void detail_release(u32 status);
 int raw_headroom(u32 bytes);

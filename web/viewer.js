@@ -2,7 +2,7 @@ import {defaultLook,namesafe} from './model.js'
 import {makeEngine,decodeRaw,shotInfo} from './engine.js'
 import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,canvas,drawCover,picture,hex,icon,toast} from './ui.js'
 
-export function viewer(current,importFilm,useRecipe,latestRaw){
+export function viewer(current,importFilm,useRecipe,latestRaw,settings){
  const output=$('output'),ctx=output.getContext('2d')
  const detail=$('raw-detail')
  let source=null
@@ -93,7 +93,8 @@ export function viewer(current,importFilm,useRecipe,latestRaw){
   if(f?.size>30000000)throw Error('Choose a photo under 30 MB.')
   if(!engine)engine=await makeEngine(await (await fetch('/kit/film.wasm')).arrayBuffer())
   const raw=f&&/\.(dng|r10|bin|rf16|raw)$/i.test(f.name)
-  const packed=raw?await bytes(f):null,shot=raw?shotInfo(packed):null,width=shot?.width||800
+  const packed=raw?await bytes(f):null,shot=raw?shotInfo(packed):null
+  const width=shot?.width||(raw&&settings.detail?960:800)
   const data=raw?decodeRaw(packed):await picture(f||await (await fetch('/sunset.jpg')).blob(),800,600)
   if(stamp!==id)return
   stop()
