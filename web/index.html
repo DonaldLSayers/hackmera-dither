@@ -112,7 +112,7 @@
     <ul>
      <li><i data-i="Image"></i><div><strong>Film simulations.</strong> Add up to 16 alongside the original filters, hide unwanted filters and remember the last chosen film simulation.</div></li>
      <li><i data-i="Camera"></i><div><strong>Camera settings.</strong> Below the date and time settings, choose which sounds play, set the flash to Auto, On or Off, and start directly in Photo or Video.</div></li>
-     <li><i data-i="Scan"></i><div><strong>More detail and optional RAW.</strong> <span class="edition">v008 only</span> Use a 960 × 720 source for Normal and simulations. Save a RAW file (DNG) and JPEG from one exposure, or try a single USB shot.</div></li>
+     <li><i data-i="Scan"></i><div><strong>More detail and optional RAW</strong> <button type="button" id="hardware-info" aria-haspopup="dialog" aria-controls="modal">on some hardware versions</button>. Use a 960 × 720 source for Normal and simulations. Save a RAW file (DNG) and JPEG from one exposure, or try a single USB shot.</div></li>
      <li><i data-i="Play"></i><div><strong>Custom startup and sounds.</strong> Choose an image or short animation. Mute or replace five sounds, including the shutter.</div></li>
     </ul>
     <h3>In the web app</h3>
@@ -239,7 +239,7 @@
 </section>
 </main>
 <dialog id="lightbox" aria-label="Photo viewer"></dialog>
-<dialog id="modal"><div class="row"><h2 id="modal-title"></h2><button class="icon" id="dismiss" aria-label="Close dialog"><i data-i="X"></i></button></div><div id="dialog-content"></div></dialog>
+<dialog id="modal" aria-labelledby="modal-title"><div class="row"><h2 id="modal-title"></h2><button class="icon" id="dismiss" aria-label="Close dialog"><i data-i="X"></i></button></div><div id="dialog-content"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Enable JavaScript to edit film simulations locally.</noscript>
 <script type="module" src="/start.js"></script>

@@ -46,7 +46,8 @@
 .features li{display:flex;gap:12px;align-items:flex-start;margin:0;color:#50534b;line-height:1.52;font-size:14px}
 .features li svg{color:#b43e1d;width:17px;height:17px;flex:none;margin-top:2px}
 .features li strong{font-weight:650;color:var(--ink)}
-.edition{white-space:nowrap;font:11px var(--mono);background:var(--peach);color:#893a1c;padding:1px 4px;border-radius:3px}
+#hardware-info{display:inline;font:inherit;color:#a43818;text-decoration:underline;text-underline-offset:3px}
+#hardware-info:hover{color:#76260e;text-decoration-thickness:2px}
 #step-nav{margin-bottom:28px}
 #step-nav .muted{padding-left:0}
 #progress{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:0;margin:10px 0 0;list-style:none}
