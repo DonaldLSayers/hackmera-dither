@@ -97,7 +97,14 @@
     <h1>Connect your Charmera</h1>
     <p>Insert the microSD card and plug in the camera with USB-C. Choose the camera drive in the folder picker, one level above <code>DCIM</code>.</p>
     <button id="choose-card" class="primary"><i data-i="Usb"></i>Connect camera</button>
+    <p id="usb-status" hidden role="status"></p>
+    <div id="saved-card" hidden>
+     <p id="saved-status" role="status"></p>
+     <button class="secondary" id="saved-reconnect">Reconnect saved card</button>
+     <button class="muted" id="forget-card">Forget card</button>
+    </div>
     <a class="skip" href="#films">Skip for now · Edit film simulations →</a>
+    <button class="muted" id="direct-usb" hidden>Already installed? Direct USB sync on Linux</button>
     <p class="fineprint">The camera appears as a drive. Hackmera checks the card for a previous installation and can read one JPEG to identify the camera. Your photos stay on this device.</p>
     <button class="muted" id="manual">Identify camera without a card</button>
    </div>
@@ -105,17 +112,16 @@
     <h2>What Hackmera adds</h2>
     <h3>On the camera</h3>
     <ul>
-     <li><i data-i="Image"></i><div><strong>Film simulations.</strong> Add up to 16 alongside the original filters, hide unwanted filters and remember the last selection.</div></li>
-     <li><i data-i="Camera"></i><div><strong>Photo controls.</strong> Switch flash between Auto, On and Off. Change settings in Date &amp; Time and start directly in Photo or Video.</div></li>
+     <li><i data-i="Image"></i><div><strong>Film simulations.</strong> Add up to 16 alongside the original filters, hide unwanted filters and remember the last chosen film simulation.</div></li>
+     <li><i data-i="Camera"></i><div><strong>Camera settings.</strong> Below the date and time settings, choose which sounds play, set the flash to Auto, On or Off, and start directly in Photo or Video.</div></li>
      <li><i data-i="Scan"></i><div><strong>More detail and optional RAW.</strong> <span class="edition">v008 only</span> Use a 960 × 720 source for Normal and simulations. Save a RAW file (DNG) and JPEG from one exposure, or try a single USB shot.</div></li>
      <li><i data-i="Play"></i><div><strong>Custom startup and sounds.</strong> Choose an image or short animation. Mute or replace five sounds, including the shutter.</div></li>
     </ul>
     <h3>In the web app</h3>
     <ul>
-     <li><i data-i="Pencil"></i><div><strong>Simulation editor.</strong> Shape colour, tone and grain with 56 controls. Draw or import a pixel icon and share it with the settings in one PNG.</div></li>
-     <li><i data-i="SquareSplitHorizontal"></i><div><strong>Live comparison.</strong> Preview a photo, RAW file or webcam feed. Freeze a frame, compare before and after, check the histogram and save a JPEG.</div></li>
-     <li><i data-i="ZoomIn"></i><div><strong>JPEG and RAW gallery.</strong> Zoom, switch between paired shots, see recorded filters and settings, reuse a simulation or download the original.</div></li>
-     <li><i data-i="FolderSync"></i><div><strong>Card management.</strong> Sync settings, export or remove individual simulations, and see file counts, estimated space and the last recorded battery level when available.</div></li>
+     <li><i data-i="Pencil"></i><div><strong>Film simulation editor.</strong> Adjust colour, tone and grain with 56 controls. Set a custom icon and export each film simulation as a PNG to share.</div></li>
+     <li><i data-i="ZoomIn"></i><div><strong>JPEG and RAW gallery.</strong> Zoom in, switch between paired shots, see recorded filters and settings, and download the originals.</div></li>
+     <li><i data-i="FolderSync"></i><div><strong>Connect and sync.</strong> Sync settings and film simulations, export or remove individual simulations, and check file counts, space and the last recorded battery level when available.</div></li>
     </ul>
    </div>
   </div>
@@ -133,7 +139,7 @@
    <button id="next-family" class="primary" disabled>Continue to firmware →</button>
   </div>
   <div class="step" id="step-2" hidden>
-   <h1>Get the Kodak firmware</h1>
+   <h1>Download the Kodak firmware to hack it</h1>
    <p>Hackmera adds features to Kodak’s software. We need a clean copy to build your installer and a separate recovery file. <strong>You don’t need a personal firmware backup.</strong></p>
    <div class="task">
     <h2 id="build-title"></h2>
@@ -212,12 +218,14 @@
    <h1>Hackmera detected</h1><p id="installed-info"></p>
    <p class="safety" id="cleanup" hidden>After a successful startup, remove only the installation file beginning with <code>JH_</code> from the drive. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files. Reconnect to enable syncing.</p>
    <button class="primary" id="update-card"><i data-i="FolderSync"></i>Sync camera files</button>
+   <button class="secondary" id="remember-card" hidden>Remember this card for automatic reconnection</button>
+   <button class="secondary" id="installed-usb" hidden>Set up direct USB sync on Linux</button>
    <a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a>
    <button id="reinstall" class="muted">How to reinstall</button>
   </div>
   <details id="compatibility"><summary>Which Charmeras work with Hackmera?<i data-i="ChevronDown"></i></summary>
    <p><strong>SP140A · v008</strong> — Installation and recovery tested on one physical camera. The two early firmware versions (v006 and v008) have the same photo header. The installer uses v008 for both.</p>
-   <p><strong>OV9732 · v012</strong> — The app can build the installer and read the card. Hackmera has only been tested in simulation for this sensor. Standard JPEG capture, film simulations and controls are included. RAW capture, extra detail and the USB shot are unavailable.</p>
+   <p><strong>OV9732 · v012</strong> — The app can build the installer and read the card. Hackmera has only been tested in simulation for this sensor. Standard JPEG capture, film simulations and controls are included. Extra detail, RAW and the USB shot all need access to raw sensor data. That part of the software still needs to be adapted to this sensor.</p>
    <p>You can edit simulations and browse photos without installing anything. If a photo check is inconclusive, don’t guess the sensor.</p>
   </details>
   <details id="restore-guide"><summary>How to go back to Kodak software<i data-i="ChevronDown"></i></summary>

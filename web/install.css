@@ -34,6 +34,13 @@
 #wizard .connection h1{font-size:clamp(23px,2.2vw,29px);letter-spacing:-.043em}
 .connection>p{color:#53564d}
 #choose-card{width:100%;margin-top:5px}
+#saved-card{width:100%;display:grid;gap:12px}
+#wizard #saved-status{font-size:13px;color:var(--muted)}
+#step-0 #forget-card{margin-top:0}
+#wizard #usb-status{font-size:13px;font-weight:550}
+#dialog-content .connector-download{display:block;color:white;background:#bd3917;font-weight:600;text-decoration:none;padding:11px 14px;border-radius:9px}
+.connector-steps{display:grid;gap:8px;margin:0;padding-left:22px}
+.connector-steps code{display:block;background:var(--soft);border-radius:5px;padding:8px;margin:6px 0 0;overflow-wrap:anywhere;user-select:all}
 .skip{text-decoration:none;padding:3px 0 5px}
 .connection .fineprint{border-top:1px solid var(--line);padding-top:19px}
 #step-0 .muted{margin-top:-10px;font-size:12px;text-decoration:underline;text-underline-offset:3px}

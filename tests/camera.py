@@ -138,6 +138,22 @@ def exercise(target,reference,work,exercise):
     cam.run(0x30a4,end=0x30ac)
     cam.run(0x220d8,2)
     check(b'Ready' in cam.card['HACKLOG.TXT'],cam.card['HACKLOG.TXT'])
+    # Follow the same INQUIRY pointer used by the stock disk initialization.
+    # Stop at the native display routine and check all arguments are forwarded.
+    inquiry=cam.get(0x2a144)
+    expected=('Hackmera '+target+' B').encode()
+    before=stock[512+inquiry:512+inquiry+44]
+    assert before[16:32]==b'USB-MSDC DISK A '
+    saved=cam.ticks
+    for ticks,bars,code in [(100,0,b'-'),(700,3,b'3'),(900,0,b'0'),(901,99,b'-')]:
+        cam.ticks=ticks
+        m.mem_write(cam.get(0x7344)+5,bytes([bars]))
+        args=[0x2200c,0x211111,0x222222,1]
+        cam.run(0x21f48,*args,end=0x185c8)
+        assert [cam.reg(i) for i in range(4)]==args and m.reg_read(UC_ARM_REG_LR)==0x21f4c
+        assert m.mem_read(inquiry,44)==before[:16]+expected+code+before[32:]
+    cam.ticks=saved
+    m.mem_write(cam.get(0x7344)+5,b'\0')
     assert b'Volume 900000 clusters of 32768 bytes.' in cam.saved['HACKLOG.TXT'],cam.saved['HACKLOG.TXT']
     assert cam.get(cam.symbols['state']+26,1)==(target=='v008')
     assert cam.get(cam.symbols['state']+23,1)==(exercise and target=='v008')

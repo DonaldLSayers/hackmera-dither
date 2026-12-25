@@ -1,4 +1,5 @@
 import {installer} from './install.js'
+import {linux,connectionHelp} from './connect.js'
 import {zipSync} from 'fflate'
 import {readDirectory} from './card.js'
 import {soundSlots,rgb565,cardId} from './model.js'
@@ -13,7 +14,9 @@ const get=async path=>{
  return r
 }
 const zip=(files,label)=>download(zipSync(files,{level:0}),'Hackmera-'+label+'.zip','application/zip')
-export function camera({settings,films},save,onRestore,onWritten){
+export function camera(state,save,onRestore,onWritten){
+ const {settings,films}=state
+ state.cameraBase??=structuredClone(settings)
  let card=null
  const assets={}
 
@@ -100,27 +103,41 @@ export function camera({settings,films},save,onRestore,onWritten){
   $('frame-info').textContent=files.length+' frames · '+files.map(f=>f.name).join(' → ')
  },true))
  action('clear-animation',()=>{settings.animation=false;delete assets.intro;save();$('clear-animation').hidden=true;$('frame-info').textContent=initial})
+ function hasEdits(){
+  return !!assets.intro||Object.keys(settings).some(k=>JSON.stringify(state.cameraBase[k])!==JSON.stringify(settings[k]))
+ }
  function mirror(){
   const cfg=card?.config
   const writable=card?.installed
-  const changed=cfg&&(!!assets.intro||Object.keys(cfg.settings).some(k=>JSON.stringify(cfg.settings[k])!==JSON.stringify(settings[k])))
+  const changed=cfg&&hasEdits()
   $('mirror-text').textContent=!cfg?'Connect a Hackmera card to read camera settings.':!writable?'Saved card defaults · startup unconfirmed':
    changed?'Unsynced changes · sync to apply on next startup':(cfg.saved?'Read from camera settings':'Read from card defaults')+' · '+(settings.raw?'RAW + JPEG':'JPEG only')
   if(cfg&&settings.defer!==cfg.settings.defer)$('mirror-text').textContent='Power-on sound changes require a fresh installation. Other controls can sync to the card.'
   $('reset-camera').hidden=!cfg||!changed
  }
- function reload(){
+ function reload(keepEdits=false){
   if(!card?.config)return
-  Object.assign(settings,structuredClone(card.config.settings))
-  delete assets.intro
+  // A replug can bring both camera changes and unfinished browser edits.
+  // Keep just the edited values, down to individual sounds and filters.
+  const incoming=card.config.settings
+  const merge=(local,base,next)=>keepEdits&&local!==base?local:next
+  for(const [k,value] of Object.entries(incoming)){
+   const base=state.cameraBase[k]
+   settings[k]=Array.isArray(value)?value.map((v,i)=>merge(settings[k][i],base?.[i],v)):merge(settings[k],base,value)
+  }
+  state.cameraBase=structuredClone(incoming)
+  if(card.target==='v012')settings.raw=settings.detail=false
+  if(!keepEdits)delete assets.intro
+  if(!assets.intro&&!incoming.animation)settings.animation=false
   $('clear-animation').hidden=!settings.animation
-  $('frame-info').textContent=settings.animation?'The card has startup animation enabled. Choose new frames to replace it.':initial
+  if(!assets.intro)$('frame-info').textContent=settings.animation?'The card has startup animation enabled. Choose new frames to replace it.':initial
   for(const id of ['start','flash'])$(id).selectedIndex=settings[id]
   $('detail').disabled=$('raw').disabled=card.target==='v012'
   switches();sounds();save();mirror();onRestore()
  }
- action('reset-camera',reload)
+ action('reset-camera',()=>reload())
  const sync=()=>{
+  const reviewed=card
   const connected=card?.installed
   const select=el('select',{ariaLabel:'Installed version'},option('Select installed version',''),option('v008 · SP140A','v008'),option('v012 · OV9732','v012'))
   if(connected){select.value=card.target;select.disabled=true}
@@ -151,15 +168,19 @@ export function camera({settings,films},save,onRestore,onWritten){
   update()
   actions.push(count,el('div',{className:'sync-list'},...choices.map(x=>x.row)),select)
   if(assets.logo||soundSlots.some((_,i)=>assets[i])||settings.defer!==(card?.config?.settings.defer||false))actions.push(el('p',{className:'warning'},'The startup picture, replacement sounds and early power-on behaviour only change during installation.'))
+  if(connected&&!card.dir&&linux&&!card.usb)actions.push(button('Set up direct USB sync',connectionHelp,'Usb'))
+  if(card?.usb&&card.warning)actions.push(el('p',{className:'warning'},card.warning))
   if(connected&&card.dir)actions.push(button('Write and verify',async e=>{
    const btn=e.currentTarget
    btn.disabled=true
    try{
-    const original=card
+    if(card!==reviewed)throw Error('Camera disconnected. Reconnect and review the settings again.')
+    const original=reviewed
     if(await original.dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Card write access was not granted.')
     const fresh=await readDirectory(original.dir)
     if(!fresh.installed||fresh.pending||fresh.target!==original.target||fresh.config.hash!==original.config.hash||fresh.config.active!==original.config.active||JSON.stringify(fresh.config.settings)!==JSON.stringify(original.config.settings))throw Error('The card changed. Reconnect and review its settings.')
     const {files}=await kit(original.target,null,chosen())
+    if(card!==reviewed||!btn.isConnected||!$('modal').open)throw Error('Sync cancelled. Check the connected camera before trying again.')
     await writeCard(original.dir,files,original.target)
     close();onWritten(await readDirectory(original.dir));toast('Verified. Eject before disconnecting. Changes apply at startup.')
    }finally{btn.disabled=false}
@@ -176,13 +197,12 @@ export function camera({settings,films},save,onRestore,onWritten){
  }
  action('sync',sync);action('send',sync);action('update-card',sync)
  const wizard=installer(kit,zip)
- function load(next,keepEdits=false){
+ function load(next,keepEdits=false,keepInstaller=false){
   card=next
-  if(keepEdits)mirror()
-  else if(next?.config)reload()
+  if(next?.config)reload(keepEdits)
   else{$('detail').disabled=$('raw').disabled=false;mirror()}
-  wizard.load(next)
+  if(!keepInstaller)wizard.load(next)
  }
  mirror()
- return {load,mirror}
+ return {load,mirror,hasEdits}
 }

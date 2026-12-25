@@ -74,7 +74,7 @@ export function drawCover(c,src){
 }
 export async function picture(file,w,h){
  if(file.size>30000000)throw Error('Choose a picture smaller than 30 MB.')
- const img=await createImageBitmap(file)
+ const img=await createImageBitmap(file.materialize?await file.materialize():file)
  const c=canvas(w,h)
  drawCover(c,img);img.close()
  return c

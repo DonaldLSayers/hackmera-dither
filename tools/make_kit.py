@@ -18,3 +18,12 @@ for key,fw in fwaddrs.BUILDS.items():
         assert len(b)<=room and b[0x88:0x8c]==bytes.fromhex('0000a0e3')
         manifest[key]={'loader':b.ljust(room,b'\0').hex(),'sha256':hashlib.sha256((kit/(key+'.arm')).read_bytes()).hexdigest()}
 (kit/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+# Pin each exact release in the downloadable connector. It never trusts a
+# module hash received from the browser during a sync.
+import re
+connector=kit.parent/'hackmera-connect.py'
+source=connector.read_text()
+for key,entry in manifest.items():
+    source,count=re.subn(rf"'{key}': '[0-9a-f]{{64}}'",f"'{key}': '{entry['sha256']}'",source)
+    assert count==1
+connector.write_text(source)

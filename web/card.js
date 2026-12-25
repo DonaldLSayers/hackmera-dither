@@ -154,12 +154,13 @@ export function withoutSimulations(card,remove){
 export function space(card,raw){
  if(!card.volume)return null
  const {capacity,cluster}=card.volume,round=n=>Math.ceil(n/cluster)*cluster
- const free=Math.max(0,capacity-card.sizes.reduce((a,n)=>a+round(n),0)-5*cluster)
+ const free=card.volume.free??Math.max(0,capacity-card.sizes.reduce((a,n)=>a+round(n),0)-5*cluster)
  const recent=card.photos.slice(0,20)
  const mean=recent.length?recent.reduce((a,f)=>a+round(f.size),0)/recent.length:0
  return {free,shots:mean?Math.floor(free/(mean+cluster+(raw?round(1845000):0))):null}
 }
 export async function readDirectory(dir){
+ if(dir.remote)return dir.scan()
  const found=[]
  let hasDCIM=false
  async function scan(d,prefix=''){

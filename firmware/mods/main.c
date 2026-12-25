@@ -233,6 +233,7 @@ int main(u32 base){
     else{
         hm_load();
         install(1);
+        usb_identify();
         raw_probe_apply();
         detail_install();
         hm_boot();

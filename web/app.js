@@ -9,13 +9,15 @@ import {gallery} from './gallery.js'
 import {chooseCard,sensor,space,readDirectory} from './card.js'
 import {camera} from './camera.js'
 import {manage} from './manage.js'
+import {linkedCard} from './linked-card.js'
+import {linux,companion,connectionHelp} from './connect.js'
 
 const key='hackmera.1'
 function restore(){
  try{
   const json=localStorage.getItem(key)
   if(json){
-   const {films,settings,index}=JSON.parse(json)
+   const {films,settings,index,cameraBase}=JSON.parse(json)
    if(!Array.isArray(films)||!films.length||!Number.isInteger(index)||!films[index])throw Error()
    settings.detail??=defaultSettings().detail
    encodeConfig(films,settings)
@@ -27,7 +29,7 @@ function restore(){
     sample.enabled=keep.filter(f=>f.enabled).length<16
     keep.unshift(sample)
    }
-   return {films:keep,settings,index:Math.max(0,keep.indexOf(library[index]))}
+   return {films:keep,settings,cameraBase,index:Math.max(0,keep.indexOf(library[index]))}
   }
  }catch{toast('Saved simulations could not be read. The example is open.')}
  return {films:starters(),settings:defaultSettings(),index:0}
@@ -267,6 +269,41 @@ const photos=gallery(async(f,shot)=>{
  location.hash='films'
 },connect)
 const device=camera(state,save,builtins,attach)
+const idle=()=>!card&&!$('step-0').hidden&&!$('modal').open
+const usb=companion(()=>card,autoConnect,disconnected,connectionUI,idle)
+const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,()=>!usb.running&&idle())
+function autoConnect(next){
+ if(!idle())return
+ attach(next,device.hasEdits())
+ if(!location.hash&&next.installed&&!next.pending)location.hash='gallery'
+ toast(next.warning||(next.installed?'Connected to Hackmera '+next.target+'.':'Charmera connected. Check the original software before installing.'))
+}
+function disconnected(){
+ // USB ejection is part of the transfer procedure. Keep its verification
+ // state and reference bytes even while the drive is absent.
+ attach(null,false,!$('step-nav').hidden)
+ toast('Camera disconnected. Your edits are still here.')
+}
+function connectionUI(){
+ const saved=linking.saved
+ $('saved-card').hidden=!saved||!!card||usb.running
+ $('usb-status').hidden=!usb.running||!!card
+ $('usb-status').textContent=usb.status
+ $('direct-usb').hidden=!!window.showDirectoryPicker||!linux||usb.running
+ $('installed-usb').hidden=!!card?.dir||!linux||usb.running
+ $('saved-status').textContent=!saved?'':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
+ $('remember-card').hidden=!linking.canRemember||!card?.installed||card.pending||!card.dir||card.dir.remote||card.dir===saved?.dir
+}
+async function rememberCard(){
+ await linking.remember(card)
+ close()
+ toast('Hackmera will check for this card while the app is open.')
+}
+action('remember-card',rememberCard)
+action('direct-usb',connectionHelp)
+action('installed-usb',connectionHelp)
+action('saved-reconnect',()=>linking.check(true))
+action('forget-card',linking.forget)
 function manageCamera(){
  const original=card
  manage(original,exportFilm,(fresh,removed)=>{
@@ -277,9 +314,10 @@ function manageCamera(){
  })
 }
 action('manage-card',manageCamera)
-function attach(next,keepEdits=false){
+function attach(next,keepEdits=false,keepInstaller=false){
  card=next
- device.load(next,keepEdits);photos(next)
+ device.load(next,keepEdits,keepInstaller);photos(next)
+ connectionUI()
  $('connect').replaceChildren(icon(next?'Check':'Usb'),next?'Card':'Connect')
  $('card-strip').hidden=!next
  $('on-card').hidden=!next?.config
@@ -309,9 +347,14 @@ function attach(next,keepEdits=false){
 }
 async function connect(destination='auto',forceInput=false){
  let next
- try{next=await chooseCard(forceInput)}
+ const dir=card?.dir||card?.usb
+ const refresh=!forceInput&&!!dir&&['gallery','stay'].includes(destination)
+ try{
+  if(usb.running&&destination==='finish'&&!forceInput)next=await usb.open()
+  else next=refresh?await readDirectory(dir):await chooseCard(forceInput)
+ }
  catch(e){
-  if(e.name==='AbortError'||forceInput||!window.showDirectoryPicker)throw e
+  if(e.name==='AbortError'||forceInput||refresh||!window.showDirectoryPicker&&!usb.running)throw e
   return new Promise((resolve,reject)=>{
    const cancel=()=>reject(new DOMException('Cancelled','AbortError'))
    const retry=button('Open read-only folder',async()=>{
@@ -324,7 +367,7 @@ async function connect(destination='auto',forceInput=false){
   })
  }
  if(destination==='finish'&&!next.installed)throw Error('No successful Hackmera startup found. Check the card and the startup log before removing any files.')
- attach(next)
+ attach(next,device.hasEdits()&&(!card?.target||next.target===card.target))
  if(destination==='auto')location.hash=next.installed&&!next.pending?'gallery':'install'
  if(destination==='finish')location.hash='install'
  if(destination==='gallery')location.hash='gallery'
@@ -332,42 +375,47 @@ async function connect(destination='auto',forceInput=false){
  return next
 }
 async function latestRaw(){
- const selected=card?.dir?await readDirectory(card.dir):card?.raw.length?card:await connect('stay')
+ const dir=card?.dir||card?.usb
+ const selected=dir?await readDirectory(dir):card?.raw.length?card:await connect('stay')
  if(!selected.raw.length)throw Error('No Charmera RAW files found. Choose the top folder of the card, its RAW folder, or a single DNG.')
  return selected.raw[0]
 }
 function details(){
  if(!card)return connect()
  const cap=el('input',{type:'number',min:1,max:2048,placeholder:'GB',ariaLabel:'Capacity in GB'})
- const info=[el('p',{},card.target?'Camera build target · '+sensor(card.target)+' / '+card.target+'. The card records the firmware family, not a sensor serial number.':'The card has no confirmed build label.'),
-  el('p',{},card.battery?'Battery when '+card.battery.file+' was saved · '+card.battery.bars+' of 3 bars.':'USB disk mode does not provide live battery readings. New camera records can show the bars at capture.'),
-  el('p',{},'Space and shot counts are estimates using card capacity, visible file sizes, recent JPEG sizes and the saved RAW setting. Other folders and the camera’s numbering limit can reduce the actual count.')]
+ const info=[el('p',{},card.usbTarget?'The connected camera reports Hackmera '+card.usbTarget+' · '+sensor(card.usbTarget)+'.':card.target?'Camera build target · '+sensor(card.target)+' / '+card.target+'. The card records the firmware family, not a sensor serial number.':'The card has no confirmed build label.'),
+  el('p',{},card.battery?(card.battery.atConnection?'Battery when USB connected':'Battery when '+card.battery.file+' was saved')+' · '+card.battery.bars+' of 3 bars.':'USB disk mode does not provide live battery readings. New camera records can show the bars at capture.'),
+  el('p',{},card.usb?'Linux reported the free space when this card was read. The shot estimate uses recent JPEG sizes and the RAW setting.':'Space and shot counts are estimates using card capacity, visible file sizes, recent JPEG sizes and the saved RAW setting. Other folders and the camera’s numbering limit can reduce the actual count.')]
+ if(card.warning)info.push(el('p',{className:'warning'},card.warning))
+ if(card.installed&&!card.dir&&linux&&!usb.running)info.push(button('Direct USB sync on Linux',connectionHelp,'Usb'))
  if(!card.volume)info.push(el('div',{className:'row capacity'},cap,button('Estimate space',()=>{
   const n=cap.valueAsNumber
   if(!Number.isFinite(n)||n<1||n>2048)throw Error('Enter capacity in GB.')
   card.volume={capacity:n*1e9,cluster:32768}
   headerRefresh();close()
  })))
- info.push(button('Reconnect card',async()=>{await connect('stay');close()},'FolderOpen'))
+ if(!$('remember-card').hidden)info.push(button('Remember this card for automatic reconnection',rememberCard,'Usb'))
+ if(linking.saved)info.push(button('Forget saved card',async()=>{await linking.forget();close()}))
+ info.push(button(card.dir||card.usb?'Refresh card':'Reconnect card',async()=>{await connect('stay');close()},'FolderOpen'))
  if(window.showDirectoryPicker)info.push(button('Open read-only folder',async()=>{await connect('stay',true);close()}))
- info.push(button('Disconnect',()=>{attach(null);close()},'X'))
+ info.push(button(linking.saved&&!usb.running?'Disconnect and forget card':'Disconnect',async()=>{if(!usb.running)await linking.forget();usb.stop();attach(null);close()},'X'))
  dialog('Camera card',...info)
 }
 action('connect',details)
 action('choose-card',()=>connect())
 action('finish-card',()=>connect('finish'))
-builtins();refresh()
+builtins();refresh();connectionUI()
 
 function headerRefresh(){
- const c=card,version=c.target?(sensor(c.target)+' · '+c.target):c.family?'Likely SP140A':'Unidentified'
+ const c=card,target=c.usbTarget||c.target,version=target?(sensor(target)+' · '+target):c.family?'Likely SP140A':'Unidentified'
  const stats=[el('b',{},version),c.installed?'Hackmera '+c.version:c.modified?'Check installation':'No Hackmera record',
   c.photos.length+' photos',c.raw.length+' RAW',c.videos.length+' videos']
  const capacity=space(c,c.config?.settings.raw)
  if(capacity){
-  stats.push('≈ '+(capacity.free/1e9).toFixed(1)+' GB free')
+  stats.push((c.usb?'':'≈ ')+(capacity.free/1e9).toFixed(1)+' GB free')
   if(capacity.shots!=null)stats.push('≈ '+capacity.shots.toLocaleString()+' shots by space')
  }
- if(c.battery)stats.push(c.battery.bars+'/3 bars at '+c.battery.file.replace(/\.jpe?g$/i,''))
- stats.push(c.dir?'Card access':'Read only')
+ if(c.battery)stats.push(c.battery.bars+'/3 bars at '+(c.battery.atConnection?'USB connection':c.battery.file.replace(/\.jpe?g$/i,'')))
+ stats.push(c.dir?.remote?'USB sync':c.dir?'Card access':'Read only')
  $('card-strip').replaceChildren(...stats.map(item=>el('span',{},item)))
 }

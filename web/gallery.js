@@ -54,7 +54,7 @@ async function render(f,meta,small=false){
   e.raw(raw,w)
   img=canvas(w,w*3/4)
   img.getContext('2d').putImageData(new ImageData(e.render(shot?.look,false,shot?.legacy),w,img.height),0,0)
- }else img=await createImageBitmap(f)
+ }else img=await createImageBitmap(f.materialize?await f.materialize():f)
  const c=canvas(small?300:img.width,small?225:img.height)
  drawCover(c,img);img.close?.()
  return c
@@ -138,7 +138,7 @@ export function gallery(openInEditor,connect){
   minus.ariaLabel='Zoom out'
   const title=el('div',{className:'row photo-bar'},previous,el('small',{},(i+1)+' / '+files.length),next,
    el('strong',{},f.name),el('span',{className:'spacer'}),minus,zoom,plus,full,exit)
-  const downloadFile=button('Download original',()=>download(f,f.name),'Download')
+  const downloadFile=button('Download original',async()=>download(f.materialize?await f.materialize():f,f.name),'Download')
   const tools=el('div',{className:'photo-buttons'},downloadFile)
   const expanded=el('div',{id:'expanded'},title,el('div',{className:'photo-body'},frame,info))
   const focused=document.activeElement?.getAttribute('aria-label')

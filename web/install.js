@@ -1,6 +1,7 @@
 import {verificationFolder} from './card.js'
 import {identifyJPEG,classify,stageCard,inactiveFiles,verifyReader} from './kit.js'
 import {references,source,fetchReference} from './reference.js'
+import {linux} from './connect.js'
 import {$,el,action,button,dialog,close,pick,folder,bytes,toast} from './ui.js'
 
 export function installer(kit,zip){
@@ -190,7 +191,7 @@ export function installer(kit,zip){
  $('usb-transfer').hidden=!canChoose
  $('install-method').textContent=direct?
   'Select the drive and allow writing. We’ll use a temporary name so an incomplete copy cannot start an update.':
-  'This browser can only read the drive. Download the files, then copy them yourself. The temporary filename prevents an incomplete update from starting.'
+  'During the first installation, this browser has read-only access. Download the ZIP and copy its contents to the drive. The temporary name keeps the update inactive until we verify it. '+(linux?'Once Hackmera is running, use Hackmera Connect for direct USB sync in this browser.':'After installation, use Chrome or Edge for direct sync or keep copying files manually.')
  $('stage-label').textContent=direct?'Copy inactive files':'Download inactive ZIP'
  $('transfer-copy').textContent=direct?
   'The first copy check passed. The file HMXFER.DAT is still inactive. Leave its name unchanged for now.':
