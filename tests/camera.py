@@ -14,6 +14,17 @@ STOP=0x7f0000
 def u32(v):return struct.pack('<I',v)
 def check(test,label):
     if not test:raise AssertionError(label)
+def check_scrollbar(frame,at):
+    """Verify the whole margin including arrow direction and both endpoints."""
+    for y in range(80):
+        pixels=struct.unpack_from('<6H',frame,320*y+308)
+        expected=[0]*6
+        if 8<=y<72:expected[2:4]=[0x528a]*2
+        if 8+3*at<=y<24+3*at:expected[1:5]=[0xffff]*4
+        if (at>0 and 2<=y<=4) or (at<16 and 75<=y<=77):
+            i=min(y,79-y)-2
+            expected[2-i:4+i]=[0xf609]*(2+2*i)
+        assert list(pixels)==expected,(at,y,pixels)
 class Camera:
     def __init__(self,target,stock,card,symbol_file=None):
         self.target=target;self.dc=0;self.ticks=100
@@ -163,7 +174,9 @@ def exercise(target,reference,work,exercise):
         assert cam.get(cam.get(0x16ff0)+1,1)==17
         assert m.mem_read(0x300000-4,4)==b'HEAD' and m.mem_read(0x300000+25600,4)==b'TAIL'
         custom=6<=i<16
-        assert any(m.mem_read(0x300000,25600))==custom
+        frame=m.mem_read(0x300000,25600)
+        check_scrollbar(frame,i)
+        assert any(any(frame[y*320:y*320+308]) for y in range(80))==custom
         cam.put(0x210100+14,ident)
         for _ in range(3 if i in (6,9) else 2 if custom else 1):
             result=cam.run('date_ok',0x210100,1,0,0)
@@ -171,6 +184,18 @@ def exercise(target,reference,work,exercise):
         assert bool([e for e in cam.events if e[0]=='NATIVE_OK'])!=custom
         assert bool([e for e in cam.events if e[0]=='NATIVE_DRAW'])!=custom
     assert cam.get(cam.symbols['state']+23,1)==(exercise and target=='v008')
+    # Nonzero back buffer offset, invalid saved cursor, and a patterned
+    # background on both native pages. Only the six rightmost columns change.
+    cam.put(0x210004,0x10000)
+    for i in [0,5,16,255]:
+        cam.put(0x210080,i)
+        m.mem_write(0x310000-4,b'HEAD'+b'AB'*12800+b'TAIL')
+        cam.run('date_page',0x10d,0x210100,0x210080)
+        frame=m.mem_read(0x310000,25600)
+        check_scrollbar(frame,i if i<17 else 0)
+        assert all(frame[y*320:y*320+308]==b'AB'*154 for y in range(80))
+        assert m.mem_read(0x310000-4,4)==b'HEAD' and m.mem_read(0x310000+25600,4)==b'TAIL'
+    cam.put(0x210004,0)
     # Drive the reference firmware's actual cursor and OK dispatch. Stub
     # only display calls and stop at the original date / format handlers.
     for address in [0x17000,0x17070,0x1f60c,0x4ac,0xf0a24,0xf0a60]:
@@ -183,6 +208,7 @@ def exercise(target,reference,work,exercise):
     for pos in range(1,18):
         cam.run(0x1a03c,row,option,0x7002,0x10d)
         assert cam.get(row,1)==pos%17,(pos,cam.get(row,1))
+        check_scrollbar(m.mem_read(0x300000,25600),pos%17)
         if pos in (5,6,7,8,9,10,11,12,13,14,15,16):
             initial_bytes=m.mem_read(cam.symbols['state']+20,7)
             for _ in range(3 if pos in (6,9) else 2 if pos not in (5,16) else 1):

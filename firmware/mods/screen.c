@@ -22,19 +22,37 @@ static void settings(u16 *f,int row,int date){
     fill(f,0,0,160,80,YELLOW);
     fill(f,0,0,160,15,0);
     text(f,6,4,date?"CAMERA":"SETTINGS",YELLOW);
-    char pg[4]={'1'+first/3,'/','3',0}; text(f,136,4,pg,0xffff);
+    if(date){
+        int n=row+7;
+        char position[6]={n<10?' ':'1','0'+(n<10?n:n-10),'/','1','7',0};
+        text(f,119,4,position,0xffff);
+    }else{
+        char pg[4]={'1'+first/3,'/','3',0}; text(f,136,4,pg,0xffff);
+    }
     for(int at=first;at<first+(first?3:4);at++){
         int i=row_id(at);
         int y=first?19+(at-first)*16:18+at*13;
         int on=i>=4?(state.sounds&(1<<(i-4))):i==3?state.remember:state.raw;
         const char *v=i==9?(!raw_probe_hooked()?"N/A":state.detail?"960":"800"):i==0?starts[state.start]:i==2?flashes[state.flash]:
             i==1&&!raw_probe_hooked()?"N/A":i==1&&!date&&usb_waiting()?"USB": i==4&&RAM32(0x61bc)!=0xe3a00001?"FIXED":on?"ON":"OFF";
-        if(at==row)fill(f,3,y-2,154,12,0xff42);
+        if(at==row)fill(f,3,y-2,date?148:154,12,0xff42);
         text(f,8,y,labels[i],0);text(f,112,y,v,0);
     }
     text(f,5,70,date?"UP/DN ROW   SHUTTER SET":"PLAY NEXT  SHUTTER SAVE",0);
 }
 void date_settings(u16 *f,int row){settings(f,row,1);}
+/* Replace the two-page marker in the right margin after either draw path.
+   The 64-pixel track gives a 16-pixel thumb exactly 16 steps of 3 pixels.
+   Omit the arrow beyond an endpoint, even though the cursor can wrap. */
+void date_scrollbar(u16 *f,int at){
+    fill(f,154,0,6,80,0);
+    fill(f,156,8,2,64,0x528a);
+    fill(f,155,8+3*at,4,16,0xffff);
+    for(int i=0;i<3;i++){
+        if(at>0)fill(f,156-i,2+i,2+i*2,1,YELLOW);
+        if(at<16)fill(f,156-i,77-i,2+i*2,1,YELLOW);
+    }
+}
 static int clip(int k,int n){return k>n?n:k<0?0:k;}
 static void preview(u16 *f,const Look *p){
     /* Fast approximation for the small LCD. JPEG and web use the full pipeline. */

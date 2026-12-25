@@ -74,7 +74,7 @@
   <label>Extra detail · 960 × 720<input type="checkbox" class="toggle" id="detail"></label>
   <p>Use a more detailed 4:3 source for Normal and film simulations. Turn this off for faster JPEGs. Original filters and low-memory shots use 800 × 600.</p>
   <details><summary>Change settings on the camera</summary>
-   <p>Open Date &amp; Time and use the arrows to move past Set Date. Press the shutter to change and save a value. Format is last.</p>
+   <p>Open Date &amp; Time. In Hackmera 0.2.3 and later, a scrollbar on the right shows where you are. Follow the down arrow past Set Date to Start In, the first extra setting. Press the shutter to change and save a value. Format is last.</p>
    <p>In Photo, hold Play to cycle through flash modes. Tap Play to open the gallery.</p>
   </details>
   <details id="usb-guide"><summary>Take one RAW photo over USB</summary>
@@ -94,8 +94,18 @@
 </section>
 <section id="page-gallery" class="page" hidden>
  <div class="pagehead"><h1>Gallery</h1><div class="switcher" role="group" id="file-types" aria-label="File type" hidden><button id="jpeg-tab" aria-pressed="true">JPEG</button><button id="raw-tab" aria-pressed="false">RAW</button></div><span class="spacer"></span>
+  <div class="switcher" id="gallery-views" role="group" aria-label="Gallery view" hidden>
+   <button id="grid-view" aria-pressed="true"><i data-i="LayoutGrid"></i>Grid</button>
+   <button id="timeline-view" aria-pressed="false"><i data-i="CalendarDays"></i>Timeline</button>
+  </div>
   <input id="gallery-search" hidden type="search" aria-label="Find a photo by filename or number" placeholder="Filename or number" autocomplete="off">
   <button class="secondary" id="gallery-connect" hidden><i data-i="FolderOpen"></i><span>Refresh card</span></button>
+ </div>
+ <div id="timeline-tools" hidden>
+  <select id="timeline-day" aria-label="Filter by date"><option value="">All dates</option></select>
+  <select id="timeline-order" aria-label="Timeline order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+  <span id="timeline-status" role="status"></span>
+  <button id="timeline-help" aria-haspopup="dialog"><i data-i="Clock3"></i>Camera time</button>
  </div>
  <div id="gallery-start">
   <img src="/charmera.svg" alt="" width="168" height="70">

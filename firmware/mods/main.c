@@ -161,12 +161,14 @@ static void date_page(u32 screen,u16 *label,u8 *cursor){
     u8 at=*cursor;
     if(at>=17){*cursor=0;at=0;}
     *count=7;
+    u16 *frame=(u16*)(buf[0]+buf[1]);
     if(at>=6 && at<16){
-        date_settings((u16*)(buf[0]+buf[1]),at-6);
+        date_settings(frame,at-6);
     }else{
         u8 format=6;
         ((void(*)(u32,u16*,u8*))0x17404)(screen,label,at==16?&format:cursor);
     }
+    date_scrollbar(frame,at);
     *count=17;
 }
 static u32 date_ok(u16 *item,u32 phase,u32 arg,u32 extra){

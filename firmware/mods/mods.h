@@ -15,6 +15,7 @@ void record_start(u32 ticks);
 void record_select(int n,int width);
 void record_finish(u32 status);
 void date_settings(u16 *f,int row);
+void date_scrollbar(u16 *f,int at);
 u32 hash32(const void *,u32);
 extern volatile int active,busy,notice;
 int restore_apply(void);

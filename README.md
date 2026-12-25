@@ -4,6 +4,8 @@
 
 Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or choose **Skip for now** to edit film simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
 
+**New in 0.2.3.** Gallery now has a timeline and the camera’s Date & Time menu has a scrollbar. Read the [test checklist](TESTING.md) to try both. The gallery works with existing photos. On an existing Hackmera installation, sync the new card module and restart to get the scrollbar.
+
 **New v008 defaults.** Detail 960 is on for Normal and film simulations. RAW saving is off. To opt into DNG files, turn on **RAW + JPG**. The two settings are independent. Existing saved choices take priority.
 
 **Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, recovery to the public v008 firmware, switching simulations, five RAW + JPEG pairs and five JPEG-only captures. On 0.2.2, two consecutive high-detail shots used a 960 × 720 source, saved 1440 × 1080 JPEGs with their simulation records and left the RAW folder unchanged. The card capacity matched the host’s measurement. The later camera family still needs hardware testing.
@@ -55,7 +57,7 @@ On Linux, **Connect camera** opens a read-only folder selection by default. Chro
 
 **Connect** opens a folder picker. Choose the root of the card. The app checks the latest successful startup in HACKLOG.TXT, the card module and the checked configuration. The build label identifies the intended sensor family. A card moved to another camera can still contain the previous camera’s records. If there are no installation markers, the app checks the first 1,424 bytes of one JPEG and asks whether it was taken on factory firmware.
 
-**Gallery** has JPEG and RAW tabs. Search for a filename or photo number. Navigate with the arrows, zoom, drag, switch between paired files, download an original or open it in the editor. Matching DNG metadata can identify older images. New captures can also store a small record under HMETA for JPEG-only shooting. The app checks its checksum and JPEG length. A filename alone cannot identify a filter. Some EXIF values come from the factory encoder and can be placeholders. The camera clock can reset.
+**Gallery** has JPEG and RAW tabs. Choose **Timeline** to group pictures by the date recorded by the camera. Choose a day or reverse the order. The app reads the date from the photo header, using the matching JPEG for Hackmera RAW files. It keeps the original clock time and puts missing or invalid dates under **Date unknown**. Search for a filename or photo number. Navigate with the arrows, zoom, drag, switch between paired files, download an original or open it in the editor. Matching DNG metadata can identify older images. New captures can also store a small record under HMETA for JPEG-only shooting. The app checks its checksum and JPEG length. A filename alone cannot identify a filter. Some EXIF values come from the factory encoder and can be placeholders. The camera clock can reset.
 
 **Camera** loads preferences from the newest intact HMST0.DAT or HMST1.DAT that matches HACKMERA.DAT. Reconnecting keeps local edits and reads the remaining values from the camera. Choose **Reload settings** to discard those edits. A changed configuration carries forward the selected simulation and starts a new preference history.
 
@@ -125,6 +127,7 @@ npm run build
 npx playwright install chromium firefox
 npm run test:browser
 npm run test:editor
+npm run test:timeline
 npm run test:card
 node tests/browser-support.mjs
 node tests/direct-browser.mjs

@@ -1,48 +1,11 @@
 import {makeEngine,decodeRaw} from './engine.js'
 import {defaultLook,adjustmentName,adjustmentValue} from './model.js'
+import {timelineFor,ordered,dayLabel} from './timeline.js'
 import {sensor} from './card.js'
-import {$,el,safe,action,button,download,bytes,canvas,drawCover} from './ui.js'
+import {$,el,safe,action,button,download,bytes,canvas,drawCover,dialog,close} from './ui.js'
 
 const format=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(2)+' MB'
 const isRaw=f=>!/\.jpe?g$/i.test(f.name)
-// Read bounded EXIF directories only. Charmera uses ':' between date and time.
-export function exif(b){
- const result={},v=new DataView(b.buffer,b.byteOffset,b.byteLength)
- try{
-  if(v.getUint16(0)!==0xffd8)return result
-  for(let p=2;p+10<b.length;){
-   const code=v.getUint16(p),len=v.getUint16(p+2)
-   if(code===0xffda||len<2||p+len+2>b.length)break
-   if(code===0xffe1&&v.getUint32(p+4)===0x45786966){
-    const t=p+10,le=v.getUint16(t)===0x4949
-    const u16=i=>v.getUint16(i,le),u32=i=>v.getUint32(i,le)
-    const bound=p+len+2
-    function read(i,nested=false){
-     if(i<t+8||i+2>bound)return
-     const count=Math.min(128,u16(i))
-     for(let k=i+2;k+12<=bound&&k<i+2+12*count;k+=12){
-      const tag=u16(k),type=u16(k+2),size=u32(k+4),addr=t+u32(k+8)
-      if(tag===34665&&!nested){read(addr,true);continue}
-      const field=({271:'Make',272:'Model',306:'Camera clock',36867:'Camera clock',34855:'ISO',33434:'Shutter',33437:'Aperture',37386:'Focal length'})[tag]
-      if(!field)continue
-      if(type===2&&size>4&&size<=128&&addr+size<=bound){
-       const value=new TextDecoder().decode(b.subarray(addr,addr+size)).split('\0')[0].trim()
-       if(value)result[field]=value.replace(/^(\d{4}):(\d\d):(\d\d)[: ]/,'$1-$2-$3 ')
-      }else if(type===3&&size===1&&tag===34855&&u16(k+8))result[field]=u16(k+8)
-      else if(type===5&&size===1&&addr+8<=bound&&u32(addr+4)){
-       const x=u32(addr)/u32(addr+4)
-       if(x>0)result[field]=tag===33434?(x<1?'1/'+Math.round(1/x):x)+' s':tag===33437?'ƒ/'+x:x+' mm'
-      }
-     }
-    }
-    if(u16(t+2)===42)read(t+u32(t+4))
-    break
-   }
-   p+=len+2
-  }
- }catch{}
- return result
-}
 let engine
 async function render(f,meta,small=false){
  if(f.size>(isRaw(f)?8:30)*1024*1024)throw Error('File too large for the preview.')
@@ -64,6 +27,8 @@ function table(data){
 }
 export function gallery(openInEditor,connect){
  const grid=$('grid'),box=$('lightbox'),search=$('gallery-search'),empty=$('media-empty')
+ const day=$('timeline-day'),order=$('timeline-order'),status=$('timeline-status')
+ let timeline=false,clock,indexes=new Map(),reveal
  let card,files=[],raw=false,page=0,request=0,index=0,queue=[],workers=0
  const observer=new IntersectionObserver(events=>{
   for(const entry of events)if(entry.isIntersecting){
@@ -82,56 +47,125 @@ export function gallery(openInEditor,connect){
    try{
     const meta=await card.metadata(file)
     if(page!==stamp)continue
-    node.lastChild.textContent=meta.label
+    node.lastChild.textContent=meta.label==='Not recorded'?'No filter record':meta.label
     const image=await render(raw&&meta.paired?meta.paired:file,meta,true)
     if(page===stamp)slot.replaceChildren(image)
    }catch{slot.textContent='Preview unavailable';if(node.lastChild.textContent==='…')node.lastChild.textContent='Metadata unavailable'}
   }
   workers--
  }
- function display(){
-  page++;queue=[];observer.disconnect();grid.replaceChildren()
+ async function display(){
+  const stamp=++page
+  queue=[];observer.disconnect();grid.replaceChildren()
+  files=[];reveal=null
   $('raw-tab').setAttribute('aria-pressed',String(raw))
   $('jpeg-tab').setAttribute('aria-pressed',String(!raw))
+  $('timeline-view').setAttribute('aria-pressed',String(timeline))
+  $('grid-view').setAttribute('aria-pressed',String(!timeline))
   const photos=card?.photos||[],negatives=card?.raw||[]
   $('jpeg-tab').textContent='JPEG · '+photos.length
   $('raw-tab').textContent='RAW · '+negatives.length
   $('gallery-start').hidden=!!card
   $('file-types').hidden=$('gallery-connect').hidden=!card
   $('gallery-connect').querySelector('span').textContent=card?.dir?'Refresh card':'Reconnect card'
-  search.hidden=!card||!photos.length&&!negatives.length
-  const query=search.value.trim().toLowerCase()
+  search.hidden=$('gallery-views').hidden=!card||!photos.length&&!negatives.length
   const all=raw?negatives:photos
-  files=query?all.filter(f=>f.name.toLowerCase().includes(query)):all
+  $('timeline-tools').hidden=!timeline||!all.length
+  grid.setAttribute('aria-busy','false')
+  empty.hidden=true
+  let entries=null
+  if(timeline&&all.length){
+   // Index only the selected tab. Navigation cancels stale scans before
+   // they can replace the next view or keep reading a disconnected card.
+   if(!indexes.has(all)){
+    const progress=n=>{status.textContent='Reading dates · '+n+' / '+all.length}
+    progress(0)
+    grid.setAttribute('aria-busy','true')
+    day.disabled=order.disabled=true
+    const list=await clock.index(all,()=>stamp===page,progress)
+    if(!list||stamp!==page)return
+    indexes.set(all,list)
+   }
+   entries=ordered(indexes.get(all),order.value==='oldest')
+   const dates=new Map()
+   for(const e of entries)dates.set(e.day,(dates.get(e.day)||0)+1)
+   const selected=day.value
+   day.replaceChildren(el('option',{value:''},'All dates'),...[...dates].map(([key,count])=>
+    el('option',{value:key},dayLabel(key)+' · '+count)))
+   day.value=dates.has(selected)?selected:''
+   day.disabled=order.disabled=false
+   grid.setAttribute('aria-busy','false')
+  }
+  const query=search.value.trim().toLowerCase()
+  const matches=f=>f.name.toLowerCase().includes(query)
+  if(entries){
+   entries=entries.filter(e=>(!day.value||day.value===e.day)&&matches(e.file))
+   files=entries.map(e=>e.file)
+   status.textContent=files.length+(files.length===1?' photo':' photos')
+  }else files=query?all.filter(matches):all
   empty.hidden=!card||!!files.length
   if(!empty.hidden){
    const message=!raw?'No JPEGs in this folder.':card.target==='v012'?'This camera supports JPEG only.':card.installed?'Turn on RAW + JPEG in Camera and sync to save a DNG with future photos.':'RAW capture needs Hackmera on a supported camera.'
-   empty.replaceChildren(el('h2',{},query?'No matches':raw?'No RAW photos':'No JPEG photos'),
-    el('p',{},query?'Try a different filename or photo number.':message))
-   if(query)empty.append(button('Clear search',()=>{search.value='';display();search.focus()}))
+   const filtered=!!query&&!!all.length
+   empty.replaceChildren(el('h2',{},filtered?'No matches':raw?'No RAW photos':'No JPEG photos'),
+    el('p',{},filtered?'Try a different filename or photo number.':message))
+   if(filtered)empty.append(button('Clear search',()=>{search.value='';display();search.focus()}))
    else if(raw&&card.installed&&card.target==='v008')empty.append(button('Camera settings',()=>{location.hash='camera'}))
-   if(!query&&(raw?photos:negatives).length)empty.append(button(raw?'View JPEGs':'View RAW photos',()=>{raw=!raw;display()}))
+   if(!filtered&&(raw?photos:negatives).length)empty.append(button(raw?'View JPEGs':'View RAW photos',()=>switchType(!raw)))
+   return
   }
-  function batch(){
-   const start=grid.childElementCount
-   for(let i=start;i<Math.min(files.length,start+80);i++){
-    const f=files[i]
+  const counts=new Map()
+  if(entries)for(const e of entries)counts.set(e.day,(counts.get(e.day)||0)+1)
+  let shown=0,more
+  const tiles=[]
+  function batch(until=shown+80){
+   more?.remove()
+   const fragment=document.createDocumentFragment()
+   while(shown<Math.min(files.length,until)){
+    const i=shown++,f=files[i],e=entries?.[i]
+    if(e&&e.day!==entries[i-1]?.day){
+     const n=counts.get(e.day)
+     const heading=el('h2',{className:'day-heading'},dayLabel(e.day),el('small',{},n+(n===1?' photo':' photos')))
+     if(!e.time)heading.append(el('span',{},'No usable camera timestamp'))
+     fragment.append(heading)
+    }
     const b=button('',()=>show(i),null,'tile')
+    const title=el('span',{className:'tile-title'},el('strong',{},f.name))
+    if(e?.time)title.append(el('time',{dateTime:e.time.replace(' ','T'),title:e.time},e.time.slice(11)))
     b.file=f
-    b.replaceChildren(el('span',{className:'thumb'}),el('strong',{},f.name),el('span',{className:'sub'},'…'))
-    grid.append(b);observer.observe(b)
+    b.replaceChildren(el('span',{className:'thumb'}),title,el('span',{className:'sub'},'…'))
+    tiles.push(b)
+    fragment.append(b);observer.observe(b)
    }
-   if(grid.childElementCount<files.length){
-    const more=button('Show more',()=>{more.remove();batch()},null,'secondary')
+   grid.append(fragment)
+   if(shown<files.length){
+    more=button('Show more',()=>{
+     const first=shown
+     batch()
+     tiles[first]?.focus({preventScroll:true})
+    },null,'secondary more-photos')
     grid.append(more)
    }
   }
   batch()
+  reveal=i=>{
+   if(i>=shown)batch(i+1)
+   tiles[i]?.focus({preventScroll:true})
+   tiles[i]?.scrollIntoView({block:'nearest'})
+  }
+ }
+ function switchType(next){
+  if(next===raw)return
+  raw=next;day.value=''
+  return display()
  }
  function redraw(next){
   const refresh=card&&next&&card.target===next.target
+  request++
   box.close();card=next
-  if(!refresh)search.value=''
+  clock=next?timelineFor(next):null
+  indexes=new Map()
+  if(!refresh){search.value='';day.replaceChildren(el('option',{value:''},'All dates'));timeline=false}
   raw=!!next&&(refresh?raw:!next.photos.length&&!!next.raw.length)
   display()
  }
@@ -139,6 +173,7 @@ export function gallery(openInEditor,connect){
  async function show(i){
   index=i
   const token=++request,f=files[i],source=card
+  box.file=f
   const previous=button('←',()=>adjacent(-1),null,'icon'),next=button('→',()=>adjacent(1),null,'icon')
   previous.ariaLabel='Previous photo';next.ariaLabel='Next photo'
   previous.disabled=i===0;next.disabled=i===files.length-1
@@ -193,13 +228,18 @@ export function gallery(openInEditor,connect){
   frame.onlostpointercapture=()=>{drag=null}
   try{
    const meta=await source.metadata(f),shot=meta.shot
-   const jpg=raw?meta.paired:f
-   const tags=jpg?exif(await bytes(jpg.slice(0,65536))):{}
+   const tags=await clock.info(f)
    if(request!==token)return
    info.append(el('small',{},'FILTER / SIMULATION'),el('h2',{},meta.label))
-   if(meta.paired)tools.prepend(button('View '+(raw?'JPEG':'RAW'),()=>{
+   if(meta.paired)tools.prepend(button('View '+(raw?'JPEG':'RAW'),async e=>{
+    e.currentTarget.disabled=true
+    e.currentTarget.textContent=timeline?'Reading dates…':'Loading…'
     if(!meta.paired.name.toLowerCase().includes(search.value.trim().toLowerCase()))search.value=''
-    raw=!raw;display();show(files.indexOf(meta.paired))
+    raw=!raw
+    await display()
+    if(token!==request||!box.open)return
+    if(!files.includes(meta.paired)){day.value='';await display()}
+    if(token===request&&box.open&&files.includes(meta.paired))show(files.indexOf(meta.paired))
    },'FileImage'))
    const baked=!raw&&!meta.paired&&shot?.look
    tools.prepend(button(baked?'Use settings on sample':shot?.look?'Edit simulation':'Open in editor',async()=>{
@@ -234,9 +274,21 @@ export function gallery(openInEditor,connect){
  box.onkeydown=e=>{
   if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();adjacent(e.key==='ArrowRight'?1:-1)}
  }
- box.onclose=()=>{request++;box.replaceChildren()}
- action('jpeg-tab',()=>{raw=false;display()})
- action('raw-tab',()=>{raw=true;display()})
+ box.onclose=()=>{
+  request++;box.replaceChildren()
+  if(location.hash==='#gallery'&&box.file)reveal?.(files.indexOf(box.file))
+  box.file=null
+ }
+ action('jpeg-tab',()=>switchType(false))
+ action('raw-tab',()=>switchType(true))
+ action('timeline-view',()=>{if(!timeline){timeline=true;return display()}})
+ action('grid-view',()=>{if(timeline){timeline=false;return display()}})
+ day.onchange=order.onchange=display
+ action('timeline-help',()=>dialog('How the timeline works',
+  el('p',{},'Photos are grouped by the day and time recorded by the camera. Times appear as recorded, with no time zone conversion.'),
+  el('p',{},'Hackmera RAW files use the matching JPEG’s time. Photos with missing or invalid dates appear last under Date unknown. Copying a file to your computer won’t change its place.'),
+  el('p',{},'Dates look wrong? Check Date & Time on your Charmera. A clock reset can affect the dates of later photos.'),
+  button('Got it',close,null,'primary')))
  search.oninput=display
  action('gallery-open',()=>connect('gallery'))
  action('gallery-connect',()=>connect('gallery'))
