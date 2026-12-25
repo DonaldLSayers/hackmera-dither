@@ -2,7 +2,7 @@
 
 [Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
 
-Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Direct folder access is required. Connect a camera or choose **Skip for now** to edit film simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
+Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or choose **Skip for now** to edit film simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
 
 **New v008 defaults.** Detail 960 is on for Normal and film simulations. RAW saving is off. To opt into DNG files, turn on **RAW + JPG**. The two settings are independent. Existing saved choices take priority.
 
@@ -24,7 +24,8 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 2. **Download the Kodak firmware to hack it.** Hackmera needs a clean base to build both the installer and the recovery ZIP. A personal chip backup is optional. Choose **Get v008 from GitHub** or **Get v012 from GitHub** as appropriate, or open a matching local .bin. Only the download button requests the public file from GitHub. It uses a fixed revision and checks the full file by SHA-256 (a file fingerprint). Both paths check the program separately. Camera files stay on your computer. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
 3. **Save a way back.** Back up all media including internal photos. Fully charge the camera. Save the recovery ZIP on your computer. It restores the selected public Kodak build, resets settings and replaces special-edition artwork. A complete copy of your own chip is the only way to preserve your exact original image.
 4. **Transfer the installer.** Use a backed-up FAT32 card with a DCIM folder and no previous Hackmera files or JH_ updates. The app builds everything locally.
-   - Over USB-C, select the camera drive and allow Chromium to copy the files. Keep the name HMXFER.DAT so an incomplete transfer cannot start an update. Eject safely, disconnect and reconnect, then verify the saved files in the app. If you have to close the tab, repeat the checks with the same settings and choose **Verify again**.
+   - Over USB-C with direct access, select the camera drive and allow Chromium to copy the files. With read-only access, choose **Download inactive ZIP**, extract it on your computer and copy the contents next to DCIM. Keep at least one photo in DCIM so the read-only picker can see it.
+   - For both USB-C options, keep the name HMXFER.DAT so an incomplete transfer cannot start an update. Eject safely, disconnect and reconnect, then verify the saved files in the app. If you have to close the tab, repeat the checks with the same settings and choose **Verify again**.
    - With a microSD reader, use the separate reader option. Extract the installation ZIP and copy its contents to the top of the card. The update is already active. Eject and reinsert the card in the reader to verify the copy before putting it into the camera.
 5. **Start the update.** For USB-C, only after verification, rename HMXFER.DAT to the exact name shown. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional. Eject safely and unplug. With the card inside, power on and leave the camera untouched through 100%. Hold Power for about two seconds to turn off and restart. Reconnect and use **Check installation**. Once startup is confirmed, remove the installation JH_ file. Keep the module and settings on the card.
 
@@ -46,9 +47,9 @@ Repeat the startup sequence in step 5. Once the original menu is back, remove bo
 
 Turn on the camera with the card inside, wait for the menu and plug in USB-C. With the drive open, you can browse photos, read settings and review the simulations on the camera. **Sync to card → Write and verify** applies your selection, camera preferences, optional animation and card module. Eject safely before unplugging. Restart the camera to use the new settings. Reconnecting alone never writes to the card.
 
-Choose **Card → Remember this card** to let Chromium reconnect to a previously verified installation. While the app is visible it checks the saved folder for a matching startup record. The browser may ask for permission again. Use **Disconnect and forget card** to clear the saved connection.
+With direct folder access, choose **Card → Remember this card** to let Chromium reconnect to a previously verified installation. While the app is visible it checks the saved folder for a matching startup record. The browser may ask for permission again. Use **Disconnect and forget card** to clear the saved connection.
 
-If the folder is restricted, use the read-only picker to view pictures. For an existing installation you can also download the card files, extract the ZIP, copy its contents next to DCIM and eject the card.
+On Linux, **Connect camera** opens a read-only folder selection by default. Chrome blocks direct access to drives under `/run` and may say the folder contains system files. Choose the top folder of the camera drive. Chrome calls this “Upload” but the files stay on your computer. Re-select the folder to refresh it. For an existing installation, use **Sync to card → Download card files**, extract the ZIP, copy its contents next to DCIM and safely eject. Reconnect and choose **Verify copied files**. If your drive supports writing, **Try direct access instead** enables the direct workflow.
 
 ## Gallery and settings
 
@@ -64,7 +65,7 @@ The app labels the most recent recorded battery sample with its photo. It estima
 
 **On camera → Manage** exports any single stored simulation as a PNG or removes a selection. You can undo removal marks before applying them. This path changes only HACKMERA.DAT, preserving other simulations and the most recent saved camera preferences. Removing the active simulation selects Normal. With read-only access, download the revised file, replace the copy on the drive and verify it by reselecting the card. The browser library is retained. A verified removal disables automatic inclusion of matching local copies. **Sync to card** separately lets you review additions, replacements and removals together with the other settings.
 
-Try-X 400 is the single example. Use the eye button for inclusion in sync, the pixel editor for artwork, and PNG export to share an icon and recipe in one file. Drop the PNG back into the editor to reload it. Hold Space to compare. Double-click a slider to reset it.
+Try-X 400 is the single example. Use the eye button for inclusion in sync and the pixel editor for artwork. **Export this simulation** saves only the current simulation, including its icon and adjustments, in one PNG. Drop the PNG back into the editor to reload it. The original filter switches appear once the app reads a verified Hackmera card. Hold Space to compare. Double-click a slider to reset it.
 
 Basic and Advanced offer 56 adjustments including tone curves, channel balance, split toning, colour mixing in eight ranges, texture, edge softness, sharpening and noise reduction. Exposure changes the development in thirds of a stop. A negative sharpening value softens edges. Noise reduction smooths fine texture and mild colour speckle before grain is added.
 
@@ -143,6 +144,7 @@ python3 tests/detail.py
 python3 tests/configuration.py
 node tests/pack-local.mjs
 node tests/staged-install.mjs
+node tests/linux-install.mjs
 node tests/install-browser.mjs
 python3 tests/detail.py --direct
 ```

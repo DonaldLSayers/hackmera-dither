@@ -35,8 +35,23 @@ try{
    await writeTestFile('HACKLOG.TXT','Hackmera 0.2.2-dev '+target+' at 00120000\r\nReady. Films 4.')
    window.readCard=async()=>Array.from(new Uint8Array(await (await (await disk.getFileHandle('HACKMERA.DAT')).getFile()).arrayBuffer()))
   },{data:[...data],target})
-  await click('#choose-card')
+  await click((await page.textContent('#other-access')).includes('Try direct')?'#other-access':'#choose-card')
   await page.waitForSelector('#page-gallery:visible')
+  await click('nav a[href="#films"]')
+  await click('#builtins summary')
+  assert.equal(await page.locator('#stock input:checked').count(),12)
+  await click('#stock label:nth-child(2) input')
+  await click('#advanced')
+  for(const [width,height] of [[1366,768],[1152,648],[1024,600],[900,650],[768,980]]){
+   await page.setViewportSize({width,height})
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Overflow at '+width)
+   for(const selector of ['#export','#sync']){
+    const box=await page.locator(selector).boundingBox()
+    assert.ok(box.y>=0&&box.y+box.height<=height,selector+' offscreen at '+width)
+   }
+  }
+  await page.setViewportSize({width:1280,height:720})
+  await click('#stock label:nth-child(2) input')
   await click('nav a[href="#camera"]')
   await click('#manage-card')
   await click('[aria-label="Remove PINE 400"]')

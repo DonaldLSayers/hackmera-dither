@@ -10,7 +10,8 @@ import {starters} from './fixtures.mjs'
 import {defaultSettings,encodeConfig,checksum,extract} from '../web/model.js'
 import {decodeConfig} from '../web/card.js'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
-const base='http://127.0.0.1:'+service.httpServer.address().port
+const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
+if(process.env.SITE_URL&&process.env.CARD)throw Error('Use only synthetic cards on the published site.')
 const root=await mkdtemp(join(tmpdir(),'hackmera-synthetic-'))
 const card=process.env.CARD||root
 const raw=syntheticDNG()
@@ -38,19 +39,20 @@ try{
    p.on('pageerror',e=>errors.push(e.message))
    p.on('request',req=>{if(!req.url().startsWith(base)&&!req.url().startsWith('blob:'))errors.push('non-local request')})
    // Exercise the read-only fallback for directories blocked by Chromium.
-   await p.addInitScript(()=>{window.showDirectoryPicker=async()=>{throw Error('Directory restricted')}})
-   await p.goto(base+'/',{waitUntil:'networkidle'})
+   await p.addInitScript(()=>{
+    Object.defineProperty(navigator,'userAgentData',{value:{platform:'Linux'}})
+    window.directAttempts=0
+    window.showDirectoryPicker=async()=>{window.directAttempts++;throw new DOMException('Cancelled','AbortError')}
+   })
+   await p.goto(base+'/',{waitUntil:'networkidle',timeout:30000})
    const click=s=>p.locator(s).click(),text=s=>p.locator(s).textContent()
    async function connect(selector){
-    if(!selector.includes('Verify updated')){
-     await click(selector)
-     selector='#modal button:has-text("Open read-only folder")'
-    }
     const [chooser]=await Promise.all([p.waitForEvent('filechooser'),click(selector)])
     await chooser.setFiles(card)
    }
    await connect('#choose-card')
    await p.waitForSelector('#page-gallery:visible')
+   assert.equal(await p.evaluate(()=>directAttempts),0)
    await p.waitForSelector('#grid .tile:first-child canvas')
    assert.match(await text('#card-strip'),/SP140A · v008/)
    assert.equal(await p.locator('.card-look').count(),4)
@@ -130,6 +132,8 @@ try{
    }
    await click('#connect');await click('#modal button:has-text("Disconnect")')
    await click('nav a[href="#films"]')
+   assert.ok(await p.isHidden('#builtins'))
+   assert.equal(await p.locator('#stock input').count(),0)
    await click('#source');await connect('#modal button:has-text("Latest RAW")')
    await p.waitForSelector('#modal',{state:'hidden'})
    assert.match(await text('#photo-type'),/RAW/)

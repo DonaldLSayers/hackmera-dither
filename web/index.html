@@ -18,10 +18,12 @@
 <section id="page-films" aria-label="Film simulations" hidden>
  <aside class="library">
   <div class="row heading"><h2>Film simulations</h2><button class="icon" id="import" title="Import simulation" aria-label="Import simulation"><i data-i="Upload"></i></button></div>
-  <div id="library"></div>
-  <button class="new" id="add"><i data-i="Plus"></i>New simulation</button>
-  <div id="on-card" hidden></div>
-  <details id="builtins"><summary><span>Original filters</span><small id="stock-count"></small><i data-i="ChevronDown"></i></summary><div id="stock"></div></details>
+  <div class="library-list">
+   <div id="library"></div>
+   <button class="new" id="add"><i data-i="Plus"></i>New simulation</button>
+   <div id="on-card" hidden></div>
+   <details id="builtins" hidden><summary><span>Original filters</span><small id="stock-count"></small><i data-i="ChevronDown"></i></summary><div id="stock"></div></details>
+  </div>
   <div class="libfoot"><span class="sub" id="film-count"></span><button class="secondary full" id="sync"><i data-i="FolderSync"></i>Sync to card</button></div>
  </aside>
  <section class="viewer">
@@ -33,7 +35,7 @@
    <button class="icon" id="zoom" aria-label="Zoom to 100%" title="Zoom to 100%"><i data-i="ZoomIn"></i></button>
    <button class="icon" id="save-photo" aria-label="Save preview" title="Save preview as JPEG"><i data-i="Download"></i></button>
   </div>
-  <div id="photo"><canvas id="output" width="800" height="600" aria-label="Simulation preview"></canvas><span id="original" hidden>Original</span><div id="drop" hidden>Drop photo or simulation</div></div>
+  <div class="preview-space"><div id="photo"><canvas id="output" width="800" height="600" aria-label="Simulation preview"></canvas><span id="original" hidden>Original</span><div id="drop" hidden>Drop photo or simulation</div></div></div>
   <div class="row caption"><span id="photo-name"></span><span id="photo-type"></span>
    <select hidden id="raw-detail" aria-label="RAW preview detail" title="Compare Detail on the same exposure. Only the preview changes.">
     <option value="800">800 × 600</option><option value="960">960 × 720</option>
@@ -50,7 +52,7 @@
    <span class="spacer"></span><button class="icon" id="undo" aria-label="Undo" title="Undo"><i data-i="Undo2"></i></button><button class="icon" id="redo" aria-label="Redo" title="Redo"><i data-i="Redo2"></i></button><button class="icon" id="reset" title="Reset adjustments" aria-label="Reset adjustments"><i data-i="RotateCcw"></i></button>
   </div>
   <div id="adjust"></div>
-  <button class="primary full" id="export"><i data-i="Download"></i>Export simulation<span class="filetype">PNG</span></button>
+  <button class="primary full" id="export"><i data-i="Download"></i>Export this simulation<span class="filetype">PNG</span></button>
  </aside>
 </section>
 <section id="page-camera" class="page" hidden>
@@ -97,13 +99,14 @@
     <h1>Connect your Charmera</h1>
     <p>Insert the microSD card and plug in the camera with USB-C. Choose the camera drive in the folder picker, one level above <code>DCIM</code>.</p>
     <button id="choose-card" class="primary"><i data-i="Usb"></i>Connect camera</button>
+    <button id="other-access" class="muted" hidden></button>
     <div id="saved-card" hidden>
      <p id="saved-status" role="status"></p>
      <button class="secondary" id="saved-reconnect">Reconnect saved card</button>
      <button class="muted" id="forget-card">Forget card</button>
     </div>
     <a class="skip" href="#films">Skip for now · Edit film simulations →</a>
-    <p class="fineprint">Connecting gives Hackmera read access. It checks for a previous installation and can read one JPEG to identify your camera. Writing requires your permission. Photos stay on this device.</p>
+    <p class="fineprint" id="access-info">Connecting gives Hackmera read access. It checks for a previous installation and can read one JPEG to identify your camera. Writing requires your permission. Photos stay on this device.</p>
     <button class="muted" id="manual">Identify camera without a card</button>
    </div>
    <div class="features">
@@ -170,7 +173,8 @@
    <div id="usb-transfer" class="task">
     <h2>USB-C</h2>
     <p id="install-method">Hackmera starts with read-only access. Choose the camera drive and allow writing to copy the installer. The temporary filename keeps the update inactive until you verify the copy and rename it.</p>
-    <button class="primary" id="stage" disabled><i data-i="Usb"></i><span id="stage-label">Copy inactive files</span></button>
+    <button class="primary" id="stage" disabled><span id="stage-label">Copy inactive files</span></button>
+    <button class="muted" id="switch-transfer">Download a ZIP instead</button>
     <div id="transfer-guide" hidden>
      <ol class="instructions">
       <li id="transfer-copy">The first copy check passed. Leave <code>HMXFER.DAT</code> under its temporary name for now.</li>

@@ -175,12 +175,34 @@ export async function readDirectory(dir){
  for(let i=0;i<found.length;i+=24)files.push(...await Promise.all(found.slice(i,i+24).map(async([path,h])=>[path,await h.getFile()])))
  return inspectCard(files,dir,hasDCIM)
 }
-export async function chooseCard(forceInput=false){
+// Chromium blocks direct directory handles under /run, including common
+// Linux removable-drive mounts and the desktop file portal. A standard
+// user-selected folder supplies a read-only snapshot with no write grant.
+export function preferFileInput(){
+ return /^Linux/i.test(navigator.userAgentData?.platform||navigator.platform)
+}
+export async function chooseCard(forceInput=preferFileInput()){
  if(!forceInput){
   const dir=await window.showDirectoryPicker({mode:'read',id:'charmera'})
   return readDirectory(dir)
  }
  return inspectCard(await folderFiles())
+}
+export async function verificationFolder(){
+ const entries=await folderFiles()
+ const files=new Map(entries.map(([name,f])=>[name.toUpperCase(),f]))
+ if(files.size!==entries.length)throw Error('Two files have the same name. Check the card and retry.')
+ return {
+  entries,keys:()=>files.keys(),
+  async getDirectoryHandle(name){
+   if(!entries.some(([path])=>path.toUpperCase().startsWith(name+'/')))throw Error('Missing folder.')
+  },
+  async getFileHandle(name){
+   const f=files.get(name.toUpperCase())
+   if(!f)throw Error('Missing '+name+'.')
+   return {getFile:async()=>f}
+  }
+ }
 }
 export function folderFiles(){
  const input=document.createElement('input')

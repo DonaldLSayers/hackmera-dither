@@ -16,7 +16,7 @@ try{
  await page.goto(base+'/',{waitUntil:'networkidle',timeout:30000})
  const put=await testDrive(page)
  await put('DCIM/PICT0001.jpg',await readFile('web/public/sunset.jpg'))
- await click('#choose-card')
+ await click((await page.textContent('#other-access')).includes('Try direct')?'#other-access':'#choose-card')
  await page.waitForSelector('#step-1:visible')
  assert.match(await page.textContent('#family'),/PICT0001.jpg/)
  assert.ok(await page.isDisabled('#next-family'))

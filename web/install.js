@@ -1,10 +1,20 @@
-import {identifyJPEG,classify,stageCard,verifyReader} from './kit.js'
+import {identifyJPEG,classify,stageCard,verifyReader,inactiveFiles} from './kit.js'
+import {preferFileInput,verificationFolder} from './card.js'
 import {references,source,fetchReference} from './reference.js'
 import {$,el,action,button,dialog,close,pick,folder,bytes,toast} from './ui.js'
 
 export function installer(kit,zip){
  let card=null,step=0,family=null,manual=false,base=null,target=null,recovered=false
- let request=null,revision=0,staged=null,reader=null
+ let request=null,revision=0,staged=null,reader=null,copyManually=false
+ const directText=$('install-method').textContent
+ function setTransferMode(useFiles){
+  copyManually=useFiles
+  $('install-method').textContent=useFiles?
+   'Download the inactive ZIP and extract it on your computer. You’ll copy the files yourself, then select the camera folder to verify them. Keep one photo in DCIM so Chrome can see the folder.':directText
+  $('stage-label').textContent=useFiles?'Download inactive ZIP':'Copy inactive files'
+  $('switch-transfer').textContent=useFiles?'Try direct access instead':'Chrome blocked the folder? Download a ZIP instead'
+ }
+ action('switch-transfer',()=>setTransferMode(!copyManually))
  const confirmed=()=>family&&(manual||$('original-photo').checked)
  const compatible=()=>confirmed()&&base&&references[family].target===target
  const ready=()=>compatible()&&$('confirm').checked&&recovered
@@ -98,6 +108,7 @@ export function installer(kit,zip){
  }
  function load(next){
   card=next
+  setTransferMode(next?!next.dir:preferFileInput())
   reset()
   if(next?.installed){
    $('installed-info').textContent='The card records a successful startup of Hackmera '+next.version+' on '+next.target+' ('+references[next.target==='v008'?'early':'late'].sensor+').'
@@ -188,12 +199,20 @@ export function installer(kit,zip){
   const id=revision,output=isReader?'reader-status':'transfer-status'
   // Ask for the directory during the button press, before asynchronous
   // package creation can consume the browser’s user activation.
-  const destination=isReader?null:await folder('readwrite')
+  let destination
+  if(!isReader&&!copyManually){
+   try{destination=await folder('readwrite')}
+   catch{
+    setTransferMode(true)
+    note(output,'No files were written. If Chrome blocked the drive, use the inactive ZIP below.','caution')
+    return
+   }
+  }
   if(id!==revision||step!==4)return
-  $('stage').disabled=$('package').disabled=$('verify-stage').disabled=$('verify-reader').disabled=true
+  $('switch-transfer').disabled=$('stage').disabled=$('package').disabled=$('verify-stage').disabled=$('verify-reader').disabled=true
   if(isReader){reader=null;$('copy-steps').hidden=true}
   else{staged=null;$('transfer-guide').hidden=true}
-  note(output,!isReader?'Writing and checking the inactive files. Keep the cable connected.':'Building the ZIP on this device…')
+  note(output,destination?'Writing and checking the inactive files. Keep the cable connected.':'Building the ZIP on this device…')
   try{
    const {install}=await kit(target,base)
    if(id!==revision||step!==4)return
@@ -202,7 +221,13 @@ export function installer(kit,zip){
     reader=install
     $('copy-steps').hidden=false
    }else{
-    await stageCard(destination,install)
+    if(destination){
+     await stageCard(destination,install)
+     $('transfer-copy').textContent='The first copy check passed. Leave HMXFER.DAT under its temporary name for now.'
+    }else{
+     zip(inactiveFiles(install),target+'-inactive')
+     $('transfer-copy').textContent='Extract Hackmera-'+target+'-inactive.zip on your computer. Copy its contents next to DCIM. Leave HMXFER.DAT under that name so the camera cannot start the update yet.'
+    }
     if(id!==revision||step!==4)return
     staged=install
     $('transfer-guide').hidden=false
@@ -215,7 +240,7 @@ export function installer(kit,zip){
     note(output,'No update activated. '+e.message,'caution')
    }
   }finally{
-   $('verify-stage').disabled=false
+   $('switch-transfer').disabled=$('verify-stage').disabled=false
    $('verify-reader').disabled=!reader
    gate()
   }
@@ -223,9 +248,16 @@ export function installer(kit,zip){
  async function verify(isReader){
   if(!ready()||step!==4||(isReader&&!reader))return
   const output=isReader?'reader-status':'transfer-status',id=revision
-  const dir=await folder()
+  let dir
+  try{dir=copyManually?await verificationFolder():await folder()}
+  catch(e){
+   if(copyManually)throw e
+   setTransferMode(true)
+   note(output,'No folder selected. Choose Verify again to read the folder without direct access. Keep the files as they are.','caution')
+   return
+  }
   if(id!==revision||step!==4)return
-  $('verify-stage').disabled=$('verify-reader').disabled=$('stage').disabled=$('package').disabled=true
+  $('switch-transfer').disabled=$('verify-stage').disabled=$('verify-reader').disabled=$('stage').disabled=$('package').disabled=true
   note(output,'Comparing the saved files with your installer…')
   try{
    const install=isReader?reader:staged||(await kit(target,base)).install
@@ -242,7 +274,7 @@ export function installer(kit,zip){
   }catch(e){
    if(id===revision)note(output,'Verification incomplete. '+e.message+(isReader?' Keep the card out of the camera.':' Leave HMXFER.DAT inactive.'),'caution')
   }finally{
-   $('verify-stage').disabled=false
+   $('switch-transfer').disabled=$('verify-stage').disabled=false
    $('verify-reader').disabled=!reader
    gate()
   }

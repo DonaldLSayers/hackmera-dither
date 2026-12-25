@@ -1,8 +1,8 @@
 import {installer} from './install.js'
 import {zipSync} from 'fflate'
-import {readDirectory} from './card.js'
+import {readDirectory,verificationFolder,inspectCard} from './card.js'
 import {soundSlots,rgb565,cardId} from './model.js'
-import {makeWav,pack,writeCard} from './kit.js'
+import {makeWav,pack,writeCard,compareFiles} from './kit.js'
 import {$,el,safe,action,button,tool,dialog,close,pick,download,blob,bytes,picture,toast,canvas,drawIcon} from './ui.js'
 
 const images='image/jpeg,image/png,image/webp'
@@ -184,10 +184,20 @@ export function camera(state,save,onRestore,onWritten){
   },'FolderSync','primary'))
   actions.push(button('Download card files',async()=>{
    if(!select.value)throw Error('Choose the version already installed on your camera.')
-   const {files}=await kit(select.value,null,chosen())
-   zip(files,select.value+'-card')
+   const target=select.value
+   const {files}=await kit(target,null,chosen())
+   zip(files,target+'-card')
    dialog('Copy the card files',el('p',{},'Extract the ZIP on your computer. Copy the files below to the top folder of the card, replacing the existing copies. Eject safely before disconnecting.'),
-    el('code',{},Object.keys(files).join(' · ')),el('p',{},'After the next startup, reconnect to read the saved settings.'),button('Done',close,null,'primary'))
+    el('code',{},Object.keys(files).join(' · ')),el('p',{},'Reconnect and select the camera folder to check the copy. Changes take effect at the next startup.'),
+    button('Verify copied files',async()=>{
+     const snapshot=await verificationFolder()
+     const fresh=await inspectCard(snapshot.entries)
+     if(!fresh.installed||fresh.pending||fresh.target!==target)throw Error('Choose a matching Hackmera card with no pending update.')
+     await compareFiles(snapshot,Object.entries(files))
+     if(card!==reviewed)throw Error('The connected card changed. Reconnect and review your settings.')
+     onWritten(fresh);close()
+     toast('Copy verified. Eject safely before restarting.')
+    },'Check','primary'),button('Done',close,null,'muted'))
   },'Package',card?.dir?'secondary':'primary'))
   if(!connected)actions.push(el('a',{href:'#install',onclick:close},'First installation →'))
   dialog('Sync to card',...actions)

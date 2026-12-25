@@ -71,10 +71,14 @@ try{
  await click('#add');await p.locator('#modal input[type=text]').fill('Blank')
  await click('#modal .muted');await click('#modal .primary')
  assert.equal(await text('#name'),'Blank')
- assert.ok(extract((await download('#export')).data).icon.some(Boolean))
+ const one=await download('#export')
+ assert.equal(one.name,'Blank.png')
+ assert.equal(extract(one.data).name,'Blank')
+ assert.ok(extract(one.data).icon.some(Boolean))
  await click('#more');await click('#modal .danger');await click('#modal .danger')
  await click('#library > :first-child .icon')
- await click('#builtins summary');await click('#stock label:nth-child(2) input')
+ assert.ok(await p.isHidden('#builtins'))
+ assert.equal(await p.locator('#stock input').count(),0)
  await pickFile('#open',{name:'PICT0001.DNG',mimeType:'image/x-adobe-dng',buffer:syntheticDNG()})
  await p.waitForSelector('#use-shot:visible')
  await click('#use-shot')
@@ -136,11 +140,17 @@ try{
  console.log('PASS preview, compare, editor, undo, icons, PNG round trip, settings, animation, card download, invalid installer')
  await p.reload({waitUntil:'networkidle'})
  for(const width of [320,375,390,540,761,830,980,1024,1180,1440,1920]){
-  await p.setViewportSize({width,height:844})
+  const height=width===1024?600:width===1440?768:844
+  await p.setViewportSize({width,height})
   for(const tab of ['films','gallery','camera','install']){
    await click('nav a[href="#'+tab+'"]')
    await p.waitForSelector('#page-'+tab+':visible')
    await fits()
+   if(tab==='films'){
+    const box=await p.locator('#export').boundingBox()
+    assert.ok(box.y>=0&&box.y+box.height<=height,'Export is offscreen at '+width)
+    if(width>760)assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Film simulations overflows at '+width)
+   }
    if(process.env.SCREENSHOTS&&[390,1440].includes(width))await p.screenshot({path:'build/'+tab+width+'.png',fullPage:true})
   }
  }

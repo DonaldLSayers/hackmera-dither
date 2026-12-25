@@ -146,7 +146,7 @@ export async function stageCard(dir,install,verifyOnly=false){
  await compareFiles(dir,files)
  return verifyOnly?Object.keys(install).find(n=>/^JH_/.test(n)):null
 }
-async function compareFiles(dir,files){
+export async function compareFiles(dir,files){
  for(const [name,b] of files){
   const file=await (await dir.getFileHandle(name)).getFile()
   if(file.size!==b.length||await hash(await file.arrayBuffer())!==await hash(b))throw Error('Copy mismatch in '+name+'.')

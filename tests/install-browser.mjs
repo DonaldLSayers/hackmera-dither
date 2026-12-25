@@ -104,6 +104,7 @@ try{
    await inspect('transfer')
    {
     const put=await testDrive(p)
+    if((await p.textContent('#stage-label')).includes('ZIP'))await click('#switch-transfer')
     for(const [name,b] of Object.entries(installer))await put(name,b)
     await put('HACK.BIN',Buffer.alloc(10))
     await click('#verify-reader')

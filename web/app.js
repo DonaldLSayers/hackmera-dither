@@ -2,7 +2,7 @@ import {controls,cardId,colours,checksum,lookBytes,extraBytes,defaultLook,defaul
 import {$,icon,el,safe,action,button,tool,dialog,close,pick,download,blob,bytes,canvas,picture,hex,drawIcon,toast} from './ui.js'
 import {viewer} from './viewer.js'
 import {gallery} from './gallery.js'
-import {chooseCard,sensor,space,readDirectory} from './card.js'
+import {chooseCard,sensor,space,readDirectory,preferFileInput} from './card.js'
 import {camera} from './camera.js'
 import {manage} from './manage.js'
 import {linkedCard} from './linked-card.js'
@@ -76,6 +76,13 @@ function renderList(){
  }))
 }
 function builtins(){
+ $('builtins').hidden=!card?.installed
+ if(!card?.installed){
+  $('builtins').open=false
+  $('stock').replaceChildren()
+  $('stock-count').textContent=''
+  return
+ }
  $('stock-count').textContent=settings.stock.filter(Boolean).length+' / '+stock.length
  $('stock').replaceChildren(...stock.map((label,i)=>{
   const check=el('input',{type:'checkbox',checked:settings.stock[i],disabled:i===0,onchange:()=>{
@@ -306,6 +313,7 @@ action('manage-card',manageCamera)
 function attach(next,keepEdits=false,keepInstaller=false){
  card=next
  device.load(next,keepEdits,keepInstaller);photos(next)
+ if(!next?.config)builtins()
  connectionUI()
  $('connect').replaceChildren(icon(next?'Check':'Usb'),next?'Card':'Connect')
  $('card-strip').hidden=!next
@@ -333,13 +341,13 @@ function attach(next,keepEdits=false,keepInstaller=false){
   }
  }
 }
-async function connect(destination='auto',forceInput=false){
+async function connect(destination='auto',forceInput=card?!card.dir:preferFileInput()){
  let next
  const dir=card?.dir
  const refresh=!forceInput&&!!dir&&['gallery','stay'].includes(destination)
  try{next=refresh?await readDirectory(dir):await chooseCard(forceInput)}
  catch(e){
-  if(e.name==='AbortError'||forceInput||refresh)throw e
+  if(forceInput||refresh)throw e
   return new Promise((resolve,reject)=>{
    const cancel=()=>reject(new DOMException('Cancelled','AbortError'))
    const retry=button('Open read-only folder',async()=>{
@@ -347,7 +355,8 @@ async function connect(destination='auto',forceInput=false){
     close()
     try{resolve(await connect(destination,true))}catch(err){reject(err)}
    },'FolderOpen','primary')
-   dialog('Choose the camera folder',el('p',{},e.message),retry)
+   dialog('Open the card read-only?',el('p',{},'If Chrome says the folder contains system files, it may be blocking the location of the drive. You can still select the folder for reading and copy changes yourself.'),
+    el('p',{},'Chrome may call this “Upload”. Hackmera reads the files on this device.'),retry,button('Cancel',close,null,'muted'))
    $('modal').addEventListener('close',cancel,{once:true})
   })
  }
@@ -381,12 +390,16 @@ function details(){
  if(!$('remember-card').hidden)info.push(button('Remember this card for automatic reconnection',rememberCard,'Usb'))
  if(linking.saved)info.push(button('Forget saved card',async()=>{await linking.forget();close()}))
  info.push(button(card.dir?'Refresh card':'Reconnect card',async()=>{await connect('stay');close()},'FolderOpen'))
- info.push(button('Open read-only folder',async()=>{await connect('stay',true);close()}))
+ info.push(button(card.dir?'Open read-only folder':'Try direct access',async()=>{await connect('stay',!!card.dir);close()}))
  info.push(button(linking.saved?'Disconnect and forget card':'Disconnect',async()=>{await linking.forget();attach(null);close()},'X'))
  dialog('Camera card',...info)
 }
 action('connect',details)
 action('choose-card',()=>connect())
+if(preferFileInput())$('access-info').textContent='Chrome on Linux can block direct access to USB drives. Select the camera folder and confirm “Upload” to read it locally. Photos stay on this device. You’ll copy any changes yourself.'
+$('other-access').hidden=false
+$('other-access').textContent=preferFileInput()?'Try direct access instead':'Chrome blocked the folder? Open read-only'
+action('other-access',()=>connect('auto',!preferFileInput()))
 action('finish-card',()=>connect('finish'))
 builtins();refresh();connectionUI()
 
