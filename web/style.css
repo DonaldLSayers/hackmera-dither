@@ -62,7 +62,7 @@ nav a[aria-current]::after{content:'';position:absolute;bottom:-1px;left:2px;rig
 .library{border-right:1px solid var(--line)}
 .heading{justify-content:space-between;margin-bottom:19px;height:36px}
 #import span{display:none}
-@media(min-width:1240px){
+@media(min-width:1360px){
  #import{width:auto;padding:0 6px;gap:4px;font-size:12px}
  #import svg{width:15px}
  #import span{display:inline}
@@ -319,6 +319,9 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
 }
 @media(min-width:761px) and (max-width:980px){
  #page-films{grid-template-rows:auto minmax(0,1fr)}
+ .library{column-gap:9px}
+ .library .new,.library .secondary{font-size:12px;padding-inline:9px;gap:6px}
+ .library .heading{gap:6px;margin-bottom:0}
 }
 @media(max-width:980px){
  .library{max-height:34dvh;overflow-y:auto;scrollbar-width:thin;grid-auto-rows:max-content;scroll-padding-top:50px}

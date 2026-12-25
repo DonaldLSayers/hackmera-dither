@@ -152,7 +152,8 @@ try{
  assert.ok(await p.isDisabled('#package'))
  console.log('PASS preview, compare, editor, undo, icons, PNG round trip, settings, animation, card download, invalid installer')
  await p.reload({waitUntil:'networkidle'})
- for(const width of [320,375,390,540,761,830,980,1024,1180,1440,1920]){
+ const widths=[320,375,390,540,761,830,980,1024,1180,1280,1360,1440,1920]
+ for(const width of widths){
   const height=width===1024?600:width===1440?768:844
   await p.setViewportSize({width,height})
   for(const tab of ['films','gallery','camera','install']){
@@ -160,6 +161,7 @@ try{
    await p.waitForSelector('#page-'+tab+':visible')
    await fits()
    if(tab==='films'){
+    assert.ok(await p.locator('.heading h1').evaluate(node=>node.clientHeight<=38),'Library title wraps at '+width)
     if(width<=760)await p.locator('.film-workspace').evaluate(node=>node.scrollTop=node.scrollHeight)
     for(const id of ['#export','#sync']){
      assert.ok(await p.locator(id).evaluate(node=>{
@@ -172,7 +174,7 @@ try{
    if(process.env.SCREENSHOTS&&[390,1440].includes(width))await p.screenshot({path:'build/'+tab+width+'.png',fullPage:true})
   }
  }
- console.log('PASS four pages at eleven screen widths')
+ console.log('PASS four pages at',widths.length,'screen widths')
  if(process.env.REFERENCE&&process.env.PHOTO){
   await p.reload({waitUntil:'networkidle'})
   await click('#manual')
