@@ -1,7 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28" viewBox="0 0 18 14" shape-rendering="crispEdges">
-<path fill="#232520" d="M1 2h2V1h3v1h1V0h6v2h4v1h1v10h-1v1H1v-1H0V3h1z"/>
-<path fill="#ff6137" d="M1 4h16v8H1z"/>
-<path fill="#232520" d="M7 3h5v1h2v2h1v4h-1v2h-2v1H7v-1H5v-2H4V6h1V4h2z"/>
-<path fill="#f7f6ef" d="M8 5h3v1h1v1h1v2h-1v1h-1v1H8v-1H7V9H6V7h1V6h1zM2 5h2v1H2z"/>
-<path fill="#232520" d="M8 7h3v2H8z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="22" viewBox="0 0 48 22" shape-rendering="crispEdges">
+<title>Hackmera</title>
+<path fill="#2a2626" d="M13 0h6v2h-6zM23 0h4v2h-4z"/>
+<path fill="#bc7e17" fill-rule="evenodd" d="M2 9h2V3h1V2h1V1h40v1h1v1h1v17h-1v1h-1v1H6v-1H5v-1H4v-6H2v-1H0v-3h2zm0 2v1h2v-1z"/>
+<path fill="#ffca26" d="M6 2h40v1h1v17H5V3h1zM1 10h3v1H1zM2 12h2v1H2z"/>
+<path fill="#ffed85" d="M6 2h40v1H6z"/>
+<path fill="#292633" d="M7 4h6v2H7zM39 3h7v5h-7zM7 8h39v11H7z"/>
+<path fill="#fffdfa" d="M40 4h5v3h-5z"/>
+<path fill="#cf3c25" d="M15 4h8v2h-8z"/><path fill="#835b2f" d="M24 5h11v1H24z"/>
+<path fill="#3c3a84" d="M7 11h39v3H7z"/>
+<path fill="#da2852" d="M7 14h39v2H7z"/>
+<path fill="#fc6236" d="M7 16h39v2H7z"/>
+<path fill="#ffca26" d="M12 8h3v1h-1v1h-1v1h-1v1h-1v1h-1v1h1v1h1v1h1v1h1v1h1v1h-3v-1h-1v-2h-1v-1H9v-3h1v-1h1V9h1z"/>
+<path fill="#17161b" d="M26 9h5v1h1v1h1v5h-1v1h-1v1h-5v-1h-1v-1h-1v-5h1v-1h1z"/>
+<path fill="#514d52" d="M27 10h3v1h1v1h1v3h-1v1h-1v1h-3v-1h-1v-1h-1v-3h1v-1h1z"/>
+<path fill="#15151a" d="M27 12h3v3h-3z"/><path fill="#b6bfca" d="M27 12h1v1h-1z"/>
+<path fill="#fff" d="M34 9h1v4h-1zM36 9h2v4h-1v-2h-1zM39 9h3v4h-3zM43 9h2v2h-1v2h-1v-2h1v-1h-1z"/>
 </svg>

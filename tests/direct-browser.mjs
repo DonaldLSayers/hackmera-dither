@@ -1,0 +1,63 @@
+// Exercise Chromium's directory handles on its private, temporary file system.
+// No picker opens and no removable drive is used.
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import {resolve} from 'node:path'
+import assert from 'node:assert/strict'
+import {exercised} from './fixtures.mjs'
+import {cardId,defaultSettings,encodeConfig} from '../web/model.js'
+import {decodeConfig} from '../web/card.js'
+const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
+const base='http://127.0.0.1:'+service.httpServer.address().port
+const browser=await chromium.launch()
+try{
+ const page=await browser.newPage()
+ page.setDefaultTimeout(7500)
+ const errors=[]
+ page.on('pageerror',e=>errors.push(e.message))
+ const click=s=>page.locator(s).click()
+ await page.goto(base,{waitUntil:'networkidle'})
+ for(const target of ['v008','v012']){
+  const films=exercised(),settings={...defaultSettings(),target,active:cardId(films[1].id)}
+  const data=encodeConfig(films,settings)
+  await page.evaluate(async({data,target})=>{
+   const disk=await navigator.storage.getDirectory()
+   window.showDirectoryPicker=async()=>disk
+   await disk.getDirectoryHandle('DCIM',{create:true})
+   window.writeTestFile=async(name,bytes)=>{
+    const dest=await disk.getFileHandle(name,{create:true})
+    const stream=await dest.createWritable()
+    await stream.write(bytes)
+    await stream.close()
+   }
+   await writeTestFile('HACKMERA.DAT',new Uint8Array(data))
+   await writeTestFile('HACK.BIN',new Uint8Array(65536))
+   await writeTestFile('HACKLOG.TXT','Hackmera 0.2.2-dev '+target+' at 00120000\r\nReady. Films 4.')
+   window.readCard=async()=>Array.from(new Uint8Array(await (await (await disk.getFileHandle('HACKMERA.DAT')).getFile()).arrayBuffer()))
+  },{data:[...data],target})
+  await click('#choose-card')
+  await page.waitForSelector('#page-gallery:visible')
+  await click('nav a[href="#camera"]')
+  await click('#manage-card')
+  await click('[aria-label="Remove PINE 400"]')
+  await page.waitForSelector('.manage-status:has-text("Normal")')
+  const changed=encodeConfig(films,{...settings,flash:1})
+  await page.evaluate(b=>writeTestFile('HACKMERA.DAT',new Uint8Array(b)),[...changed])
+  await click('button:has-text("Apply removals")')
+  await page.waitForSelector('#toast:has-text("card changed")')
+  assert.deepEqual(await page.evaluate(()=>readCard()),[...changed])
+  await page.evaluate(b=>writeTestFile('HACKMERA.DAT',new Uint8Array(b)),[...data])
+  await click('button:has-text("Apply removals")')
+  await page.waitForSelector('#modal',{state:'hidden'})
+  const result=decodeConfig(new Uint8Array(await page.evaluate(()=>readCard())))
+  const before=decodeConfig(data)
+  assert.deepEqual(result.films,before.films.filter((_,i)=>i!==1))
+  assert.deepEqual(result.settings,before.settings)
+  assert.equal(result.active,0)
+  assert.equal(await page.locator('.card-look').count(),3)
+  await click('#connect');await click('#modal button:has-text("Disconnect")')
+  await click('nav a[href="#install"]')
+  console.log('PASS',target,'Chromium private drive, stale card write refused, verified single removal and active fallback')
+ }
+ assert.deepEqual(errors,[])
+}finally{await service.close();await browser.close()}

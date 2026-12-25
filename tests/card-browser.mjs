@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import {unzipSync} from 'fflate'
 import {syntheticDNG} from './dng.mjs'
 import {starters} from './fixtures.mjs'
-import {defaultSettings,encodeConfig,checksum} from '../web/model.js'
+import {defaultSettings,encodeConfig,checksum,extract} from '../web/model.js'
 import {decodeConfig} from '../web/card.js'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base='http://127.0.0.1:'+service.httpServer.address().port
@@ -93,6 +93,36 @@ try{
    assert.equal(result.films[3].name,'AFTER DARK')
    assert.equal(result.target,'v008')
    await click('#modal button:has-text("Done")')
+   if(!process.env.CARD){
+    const configPath=join(root,'HACKMERA.DAT')
+    const original=await readFile(configPath)
+    const cfg=decodeConfig(original)
+    await click('nav a[href="#films"]')
+    const [png]=await Promise.all([p.waitForEvent('download'),click('[aria-label="Export PINE 400 from camera as PNG"]')])
+    assert.equal(png.suggestedFilename(),'PINE 400.png')
+    assert.deepEqual(extract(await readFile(await png.path())),cfg.films[1])
+    await click('#on-card button:has-text("Manage")')
+    await click('[aria-label="Remove PINE 400"]')
+    await click('[aria-label="Undo removal of PINE 400"]')
+    assert.ok(await p.isDisabled('#modal button:has-text("Download updated")'))
+    await click('[aria-label="Remove SILVER 800"]')
+    if(process.env.SCREENSHOTS)await p.screenshot({path:'build/manager-'+browserType.name()+'.png'})
+    const [dl]=await Promise.all([p.waitForEvent('download'),click('#modal button:has-text("Download updated")')])
+    assert.equal(dl.suggestedFilename(),'HACKMERA.DAT')
+    const saved=await readFile(await dl.path())
+    const updated=decodeConfig(saved)
+    assert.deepEqual(updated.films,[cfg.films[0],cfg.films[1],cfg.films[3]])
+    assert.equal(updated.settings.raw,true)
+    await connect('#modal button:has-text("Verify updated card")')
+    await p.waitForSelector('#toast:has-text("does not match")')
+    assert.equal(await p.locator('.card-look').count(),4)
+    await writeFile(configPath,saved)
+    await connect('#modal button:has-text("Verify updated card")')
+    await p.waitForSelector('#modal',{state:'hidden'})
+    assert.equal(await p.locator('.card-look').count(),3)
+    assert.ok(!await p.isChecked('#raw'))
+    await writeFile(configPath,original)
+   }
    await click('#connect');await click('#modal button:has-text("Disconnect")')
    await click('nav a[href="#films"]')
    await click('#source');await connect('#modal button:has-text("Latest RAW")')

@@ -1,4 +1,4 @@
-import {checksum,controls,validate,defaultLook,stock} from './model.js'
+import {checksum,controls,validate,defaultLook,stock,cardId} from './model.js'
 import {shotInfo} from './engine.js'
 import {identifyJPEG} from './kit.js'
 
@@ -61,28 +61,38 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  const report=files.has('HACKLOG.TXT')?text(await read('HACKLOG.TXT',4096)):''
  const log=/^Hackmera ([\w.-]+) (v008|v012) at /.exec(report)
  const ready=!!log&&/\bReady\. Films \d+\./.test(report)
- let config=null,warning=''
+ let config=null,configData=null,warning=''
  if(files.has('HACKMERA.DAT')){
-  try{config=decodeConfig(await read('HACKMERA.DAT',9504),await Promise.all([0,1].map(i=>read('HMST'+i+'.DAT',28))))}
+  try{
+   configData=await read('HACKMERA.DAT',9504)
+   config=decodeConfig(configData,await Promise.all([0,1].map(i=>read('HMST'+i+'.DAT',28))))
+  }
   catch(e){warning=e.message}
  }
  const target=log?.[2]||config?.target||null
  const pending=[...files.keys()].some(p=>/^JH_/.test(p))
+ const staged=files.has('HMXFER.DAT')
  if(log&&config?.target&&log[2]!==config.target)warning='The boot log and the card target disagree. Check which camera this card belongs to.'
  if(!photos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
+ if(staged&&!warning)warning='An inactive installer is on this card. Leave HMXFER.DAT unchanged. To resume, choose an original JPEG, repeat the checks with the same settings, then select Verify again at Transfer.'
  const installed=!!(ready&&config&&files.get('HACK.BIN')?.size===65536&&!warning)
- const modified=!!(log||files.has('HACK.BIN')||files.has('HACKMERA.DAT')||pending)
+ const modified=!!(log||files.has('HACK.BIN')||files.has('HACKMERA.DAT')||pending||staged)
  if(modified&&!installed&&!warning)warning='Camera files are present, but a successful Hackmera startup could not be verified.'
  if(config){
   if(target==='v012')config.settings.raw=config.settings.detail=false
   const deferred=/Deferred power sound ([01])/.exec(report)
   if(deferred)config.settings.defer=deferred[1]==='1'
  }
- const sample=modified?null:photos.find(f=>/^PICT\d{4}\.jpe?g$/i.test(f.name))||photos[0]
+ // After a restore the most recent JPEG can still be a Hackmera capture.
+ // Skip pictures with a companion record or RAW file. If older pictures
+ // precede the marked shots, prefer one from the start of that sequence.
+ const jpgs=new Map(photos.map(f=>[stem(f),f])),dngs=new Map(raw.map(f=>[stem(f),f]))
+ const candidates=modified?[]:photos.filter(f=>!files.has('HMETA/'+stem(f)+'.HMR')&&!dngs.has(stem(f)))
+ if(candidates.length<photos.length)candidates.reverse()
+ const sample=candidates.find(f=>/^PICT\d{4}\.jpe?g$/i.test(f.name))||candidates[0]||null
  let family=null
  if(sample)try{family=await identifyJPEG(await bytes(sample,1424))}
  catch{warning='The selected JPEG could not be read. Try a different original camera file.'}
- const jpgs=new Map(photos.map(f=>[stem(f),f])),dngs=new Map(raw.map(f=>[stem(f),f]))
  const cache=new Map()
  async function metadata(f){
   if(cache.has(f))return cache.get(f)
@@ -110,8 +120,36 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   const {capacity,cluster}=JSON.parse(text(await read('HMVOL.TXT',200)))
   if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
  }catch{}
- return {dir,photos,raw,videos,config,warning,pending,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
+ return {dir,photos,raw,videos,config,configData,warning,pending,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
   sizes:entries.map(([,f])=>f.size),report}
+}
+// A removal edits only the existing card layout. Never merge browser drafts,
+// introduce a new module, or change the configuration format in this path.
+export function withoutSimulations(card,remove){
+ if(!card.installed||card.pending||!card.configData||!remove.size)throw Error('Connect a verified Hackmera card with no pending update.')
+ const {config,configData:src}=card
+ const ids=config.films.map(f=>cardId(f.id))
+ if(new Set(ids).size!==ids.length||[...remove].some(id=>!ids.includes(id)))throw Error('The simulation list changed. Reconnect the card.')
+ const data=new Uint8Array(src.length),d=view(data)
+ data.set(src.subarray(0,32))
+ // A changed file invalidates older HMST preference records. Carry the
+ // newest saved values forward before recalculating the configuration hash.
+ const s=config.settings
+ data.set([ids.length-remove.size,s.start,s.flash,+s.remember,+s.raw,s.sounds.reduce((m,v,i)=>m|(+v<<i),0)],8)
+ data[17]=+s.detail
+ data[21]=(config.generation+1)&255
+ d.setUint32(24,remove.has(config.active)?0:config.active,true)
+ let out=0
+ for(const [i,id] of ids.entries()){
+  if(remove.has(id))continue
+  const at=32+i*552
+  data.set(src.subarray(at,at+552),32+out*552)
+  if(src.length===9504)data.set(src.subarray(8864+i*40,8864+(i+1)*40),8864+out*40)
+  out++
+ }
+ d.setUint32(4,checksum(data.subarray(8)),true)
+ decodeConfig(data)
+ return data
 }
 export function space(card,raw){
  if(!card.volume)return null
@@ -169,7 +207,7 @@ export async function verificationFolder(){
    if(!entries.some(([path])=>path.toUpperCase().startsWith(name+'/')))throw Error('Missing folder.')
   },
   async getFileHandle(name){
-   const f=files.get(name)
+   const f=files.get(name.toUpperCase())
    if(!f)throw Error('Missing '+name+'.')
    return {getFile:async()=>f}
   }

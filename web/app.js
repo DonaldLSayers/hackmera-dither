@@ -1,12 +1,14 @@
 import '@fontsource-variable/inter/wght.css'
 import '@fontsource/ibm-plex-mono/latin-400.css'
 import './style.css'
+import './install.css'
 import {controls,cardId,colours,checksum,lookBytes,extraBytes,defaultLook,defaultSettings,starters,stock,art,palette,film,validate,embed,extract,parseRecipe,namesafe,encodeConfig} from './model.js'
 import {$,icon,el,safe,action,button,tool,dialog,close,pick,download,blob,bytes,canvas,picture,hex,drawIcon,toast} from './ui.js'
 import {viewer} from './viewer.js'
 import {gallery} from './gallery.js'
 import {chooseCard,sensor,space,readDirectory} from './card.js'
 import {camera} from './camera.js'
+import {manage} from './manage.js'
 
 const key='hackmera.1'
 function restore(){
@@ -244,12 +246,13 @@ action('more',()=>{
   button('Duplicate',()=>edit({...f,name:f.name.slice(0,34)+' copy',id:crypto.randomUUID()},true),'Copy'),
   button('Backup as JSON',()=>{download(JSON.stringify({schema:1,film:f},null,2),namesafe(f.name)+'.json','application/json');close()},'FileJson'),remove)
 })
-action('export',async()=>{
- const f=validate(current())
+async function exportFilm(simulation){
+ const f=validate(simulation)
  const b=await bytes(await blob(drawIcon(canvas(256,256),f.icon)))
  download(embed(b,f),namesafe(f.name)+'.png','image/png')
  toast('Saved the icon and all adjustments in one PNG.')
-})
+}
+action('export',()=>exportFilm(current()))
 async function importFilm(file){
  if(file.size>2e6)throw Error('Simulation files must be under 2 MB.')
  const f=/\.json$/i.test(file.name)?parseRecipe(await file.text()):extract(await bytes(file))
@@ -264,18 +267,31 @@ const photos=gallery(async(f,shot)=>{
  location.hash='films'
 },connect)
 const device=camera(state,save,builtins,attach)
-function attach(next){
+function manageCamera(){
+ const original=card
+ manage(original,exportFilm,(fresh,removed)=>{
+  if(card!==original)throw Error('The connected card changed. Reconnect to see the current list.')
+  for(const f of films)if(removed.has(cardId(f.id)))f.enabled=false
+  attach(fresh,true)
+  renderList();save()
+ })
+}
+action('manage-card',manageCamera)
+function attach(next,keepEdits=false){
  card=next
- device.load(next);photos(next)
+ device.load(next,keepEdits);photos(next)
  $('connect').replaceChildren(icon(next?'Check':'Usb'),next?'Card':'Connect')
  $('card-strip').hidden=!next
  $('on-card').hidden=!next?.config
+ $('manage-card').hidden=!next?.config?.films.length
  $('on-card').replaceChildren()
  if(!next)return
  headerRefresh()
  const c=next
  if(c.config){
-  $('on-card').append(el('h3',{},'On camera · '+c.config.films.length))
+  const heading=el('div',{className:'card-heading'},el('h3',{},'On camera · '+c.config.films.length))
+  if(c.config.films.length)heading.append(button('Manage',manageCamera,null,'muted'))
+  $('on-card').append(heading)
   const activeId=c.config.settings.remember?c.config.active:0
   for(const f of c.config.films){
    const b=button(f.name,()=>{
@@ -285,9 +301,9 @@ function attach(next){
     else dialog('Different local version',el('p',{},'You have an edited copy in this browser. You can keep both.'),
      button('Open local copy',()=>{choose(found);close()}),button('Import card version as a copy',()=>{addFilm({...structuredClone(f),id:crypto.randomUUID()});close()}))
    },null,'card-look')
-   b.prepend(drawIcon(canvas(16,16),f.icon))
+   b.replaceChildren(drawIcon(canvas(16,16),f.icon),el('span',{},f.name))
    if(cardId(f.id)===activeId){b.append(icon('Check'));b.title='Last selected on camera'}
-   $('on-card').append(b)
+   $('on-card').append(el('div',{className:'card-entry'},b,tool('Export '+f.name+' from camera as PNG','Download',()=>exportFilm(f))))
   }
  }
 }
@@ -307,8 +323,10 @@ async function connect(destination='auto',forceInput=false){
    $('modal').addEventListener('close',cancel,{once:true})
   })
  }
+ if(destination==='finish'&&!next.installed)throw Error('No successful Hackmera startup found. Check the card and the startup log before removing any files.')
  attach(next)
- if(destination==='auto')location.hash=next.installed?'gallery':'install'
+ if(destination==='auto')location.hash=next.installed&&!next.pending?'gallery':'install'
+ if(destination==='finish')location.hash='install'
  if(destination==='gallery')location.hash='gallery'
  if(next.warning)toast(next.warning)
  return next
@@ -337,6 +355,7 @@ function details(){
 }
 action('connect',details)
 action('choose-card',()=>connect())
+action('finish-card',()=>connect('finish'))
 builtins();refresh()
 
 function headerRefresh(){

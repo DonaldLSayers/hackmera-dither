@@ -2,11 +2,35 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync as file} from 'node:fs'
 import {defaultLook,defaultSettings,starters,encodeConfig,checksum,lookBytes,extraBytes,cardId} from '../web/model.js'
-import {decodeConfig,decodeRecord,inspectCard,space} from '../web/card.js'
+import {decodeConfig,decodeRecord,inspectCard,space,withoutSimulations} from '../web/card.js'
 import {makeEngine,shotInfo} from '../web/engine.js'
 import {exercised,starters as previous} from './fixtures.mjs'
 import {syntheticDNG} from './dng.mjs'
 const stamp=b=>{b.writeUInt32LE(checksum(b.subarray(8)),4);return b}
+test('Targeted removals preserve other recipes, format and camera preferences, independent of browser settings',()=>{
+ for(const films of [previous(),exercised()]){
+  const configData=encodeConfig(films,{...defaultSettings(),target:'v008',animation:true,defer:true,generation:255})
+  const prefs=Buffer.alloc(28);prefs.write('HMS1');prefs.set(configData.slice(4,8),8)
+  prefs.writeUInt32LE(4,12);prefs.writeUInt32LE(cardId(films[1].id),16);prefs.set([2,1,1,1,5,0,0],20)
+  const config=decodeConfig(configData,[stamp(prefs)])
+  const card={installed:true,configData,config}
+  const remove=new Set([config.active,cardId(films[3].id)])
+  const next=withoutSimulations(card,remove)
+  assert.equal(next.length,configData.length)
+  assert.equal(configData[8],4)
+  const actual=decodeConfig(next,[prefs])
+  assert.deepEqual(actual.films,[config.films[0],config.films[2]])
+  assert.deepEqual(actual.settings,config.settings)
+  assert.equal(actual.active,0)
+  assert.equal(actual.generation,0)
+  const remaining=decodeConfig(withoutSimulations(card,new Set([cardId(films[0].id)])))
+  assert.equal(remaining.active,config.active)
+  assert.equal(decodeConfig(withoutSimulations(card,new Set(films.map(f=>cardId(f.id))))).films.length,0)
+  assert.throws(()=>withoutSimulations({...card,pending:true},remove))
+  assert.throws(()=>withoutSimulations({...card,installed:false},remove))
+  assert.throws(()=>withoutSimulations(card,new Set([123])))
+ }
+})
 test('Both card layouts round-trip all controls, packed colours, IDs and sensor target',()=>{
  for(const films of [previous(),exercised(),starters()]){
   const opts={...defaultSettings(),target:'v008',active:cardId(films[0].id)}
@@ -69,6 +93,16 @@ test('An old DNG still describes its original grain algorithm',()=>{
  b.writeUInt32LE(70,k+4);b[at+8]=49;b[at+69]=0
  const info=shotInfo(b)
  assert.equal(info.legacy,true);assert.deepEqual(info.look,previous()[1].look)
+})
+test('Identification avoids JPEGs with Hackmera companions on restored cards',async()=>{
+ const entries=['DCIM/PICT0002.jpg','DCIM/PICT0001.jpg','HMETA/PICT0002.HMR'].map(path=>[path,new File([''],path.split('/')[1])])
+ assert.equal((await inspectCard(entries)).sample.name,'PICT0001.jpg')
+ entries.push(['RAW/PICT0001.DNG',new File([''],'PICT0001.DNG')])
+ assert.equal((await inspectCard(entries)).sample,null)
+ entries.push(['HMXFER.DAT',new File([''],'HMXFER.DAT')])
+ const card=await inspectCard(entries)
+ assert.equal(card.installed,false)
+ assert.match(card.warning,/inactive installer/)
 })
 test('Older JPEG metadata stays unknown. No firmware guess from missing EXIF or file names',async()=>{
  const entries=['DCIM/PICT0002.jpg','DCIM/PICT0001.jpg','DCIM/VID0003.AVI'].map(name=>[name,new File(['JPEG'],name.split('/')[1])])

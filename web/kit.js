@@ -143,9 +143,24 @@ export async function stageCard(dir,install,verifyOnly=false){
   if(names.includes('HACKLOG.TXT')||files.some(([name])=>names.includes(name)))throw Error('Existing Hackmera files found. Use Verify after reconnecting or back up this card before a new installation.')
   for(const [name,b] of files)await writeChecked(dir,name,b)
  }
+ await compareFiles(dir,files)
+ return verifyOnly?Object.keys(install).find(n=>/^JH_/.test(n)):null
+}
+async function compareFiles(dir,files){
  for(const [name,b] of files){
   const file=await (await dir.getFileHandle(name)).getFile()
-  if(file.size!==b.length||await hash(await file.arrayBuffer())!==await hash(b))throw Error('Copy mismatch in '+name+'. Leave HMXFER.DAT inactive. Try a reader.')
+  if(file.size!==b.length||await hash(await file.arrayBuffer())!==await hash(b))throw Error('Copy mismatch in '+name+'.')
  }
- return verifyOnly?Object.keys(install).find(n=>/^JH_/.test(n)):null
+}
+export async function verifyReader(dir,install){
+ inactiveFiles(install) // check bundle shape and the exact update size
+ const expected=Object.keys(install).find(n=>/^JH_/.test(n))
+ const names=[]
+ for await(const n of dir.keys())names.push(n.toUpperCase())
+ const updates=names.filter(n=>n.startsWith('JH_'))
+ if(updates.length!==1||updates[0]!==expected.toUpperCase()||names.includes('HMXFER.DAT'))
+  throw Error('Use exactly one update from the installation ZIP, with no inactive copy.')
+ await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Select the card’s top folder containing DCIM.')})
+ await compareFiles(dir,Object.entries(install))
+ return expected
 }

@@ -2,31 +2,39 @@
 
 [Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
 
-Hackmera extends the Kodak Charmera’s factory menus and photo processing. Connect a camera or choose **Skip for now** to edit film simulations locally. The app reads files in your browser. Photos and firmware stay on your computer.
+Hackmera extends the Kodak Charmera’s factory menus and photo processing. Connect a camera or choose **Skip for now** to edit film simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
 
 **New v008 defaults.** Detail 960 is on for Normal and film simulations. RAW saving is off. To opt into DNG files, turn on **RAW + JPG**. The two settings are independent. Existing saved choices take priority.
 
-**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, switching simulations, five RAW + JPEG pairs and five JPEG-only captures. On 0.2.2, two consecutive high-detail shots used a 960 × 720 source, saved 1440 × 1080 JPEGs with their simulation records and left the RAW folder unchanged. The card capacity matched the host’s measurement. The later camera family still needs hardware testing.
+**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, recovery to the public v008 firmware, switching simulations, five RAW + JPEG pairs and five JPEG-only captures. On 0.2.2, two consecutive high-detail shots used a 960 × 720 source, saved 1440 × 1080 JPEGs with their simulation records and left the RAW folder unchanged. The card capacity matched the host’s measurement. The later camera family still needs hardware testing.
 
 ## Compatibility
 
 | Factory reference | Sensor family | Status |
 | --- | --- | --- |
 | [v008_test](https://github.com/the-dumping-grounds/charmera-firmware-v008_test) | SP140A | Extension and experimental RAW + JPEG |
-| [v012](https://github.com/the-dumping-grounds/charmera-firmware-v012) | OV9732 | Extension, factory JPEG and video. RAW capture disabled |
+| [v012](https://github.com/the-dumping-grounds/charmera-firmware-v012) | OV9732 | Simulation only. Standard JPEG, film simulations and controls. RAW, extra detail and the USB shot disabled |
 | [v006](https://github.com/the-dumping-grounds/charmera-firmware-v006) | SP140A | Recognised as a file. No exact patch for this build |
 
 Use an original, unedited JPEG for a sensor family hint. A positive match cannot distinguish the two early builds. Missing metadata, a logo, a USB name or the printed firmware version cannot establish that the camera uses the later sensor. Stop if uncertain. Opening a known reference confirms the file you selected, not the contents of the camera.
 
 ## Installation and recovery
 
-1. Back up all media, including internal photos. Fully charge the camera. A complete chip backup is the only way to preserve the **exact** original image. Stock files are not included here. Installing a standard build changes special-edition artwork and resets camera settings.
-2. In **Install**, identify the sensor, choose your own matching firmware and save the recovery ZIP off the card. The browser verifies the reference program by SHA-256 (a file fingerprint). It builds a separate installation package. **Never send a complete 2 MiB backup to the SD updater.** Each generated update must be exactly 1,478,656 bytes.
-3. For USB-C, use **Prepare connected card** with a clean FAT32 card. A browser with direct write access can stage the files. In Zen and Firefox, download the **inactive ZIP**, extract it and copy its contents to the drive. The folder picker needs at least one original picture in DCIM to see that folder. Keep the tab open. Eject, disconnect and reconnect. Verify the files and only then rename HMXFER.DAT in your file manager using the exact filename shown. For a reader, extract the installation archive and verify the copies. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional.
-4. Eject and disconnect. Power on. Leave the camera undisturbed through 100%. Hold power for about two seconds to turn off and start it again. Look for “Ready” in HACKLOG.TXT. Remove the installation JH_ file after success. Keep the module and settings on the card.
-5. For subsequent changes, back up your card and connect it before using **Sync to card**. Review the list of simulations. Unchecked simulations will be omitted. In browsers with direct access the app checks the boot log, refuses a pending update and reads the files back. In read-only browsers, extract the card ZIP and copy the files manually. After the next startup, reconnect to check the saved settings.
+1. **Identify the camera.** Insert a microSD card and connect by USB-C. Choose the top folder of its drive, one level above DCIM. With no installation record, the app checks one JPEG locally. Confirm that the photo came from this camera running its factory software. The wrong sensor driver can freeze Photo or Video. Choose a different original JPEG if needed. Only select a sensor manually if you have identified it independently.
+2. **Get the Kodak firmware.** Hackmera needs a clean base to build both the installer and the recovery ZIP. A personal chip backup is optional. Choose **Get v008 from GitHub** or **Get v012 from GitHub** as appropriate, or open a matching local .bin. Only the download button requests the public file from GitHub. It uses a fixed revision and checks the full file by SHA-256 (a file fingerprint). Both paths check the program separately. Camera files stay on your computer. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
+3. **Save a way back.** Back up all media including internal photos. Fully charge the camera. Save the recovery ZIP on your computer. It restores the selected public Kodak build, resets settings and replaces special-edition artwork. A complete copy of your own chip is the only way to preserve your exact original image.
+4. **Transfer the installer.** Use a backed-up FAT32 card with a photo in DCIM and no previous Hackmera files or JH_ updates. The app builds everything locally.
+   - Over USB-C, allow the browser to copy the files or, in Zen and Firefox, extract the inactive ZIP on your computer and copy the files next to DCIM. Keep the name HMXFER.DAT so an incomplete transfer cannot start an update. Eject safely, disconnect and reconnect, then verify the saved files in the app. If you have to close the tab, repeat the checks with the same settings and choose **Verify again**.
+   - With a microSD reader, use the separate reader option. Extract the installation ZIP and copy its contents to the top of the card. The update is already active. Eject and reinsert the card in the reader to verify the copy before putting it into the camera.
+5. **Start the update.** For USB-C, only after verification, rename HMXFER.DAT to the exact name shown. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional. Eject safely and unplug. With the card inside, power on and leave the camera untouched through 100%. Hold Power for about two seconds to turn off and restart. Reconnect and use **Check installation**. Once startup is confirmed, remove the installation JH_ file. Keep the module and settings on the card.
 
-Starting without the card skips the extension. The small loader stays in internal memory and replaces the normal update check. Use only a trusted card, since the loader executes HACK.BIN. To restore, use a separate card with just the matching recovery ZIP contents, including HACK.BIN and exactly one JH_ file. Repeat the charged installation sequence. The restore module accepts the specific original reference for its build. A restore ZIP does not rescue a camera that cannot reach the updater.
+### Going back to Kodak software
+
+Starting without the card skips the extension for that session. The small loader stays in internal memory and replaces the normal update check. Use only a trusted card, since the loader executes HACK.BIN.
+
+For full removal, back up media, charge completely and use the matching recovery ZIP. A separate FAT32 card keeps your working card intact. If reusing a card, back it up and remove old Hackmera files and updates first. Extract the recovery ZIP on your computer. Copy its HACK.BIN and its single JH_ update to the top of the card. Verify both copies before starting. Over USB-C, keep the update under the temporary name HMXFER.DAT until it survives a safe eject, reconnect and comparison. Restore its exact name from the ZIP before ejecting again.
+
+Repeat the startup sequence in step 5. Once the original menu is back, remove both recovery files. Clear previous Hackmera software, preferences and startup logs from any card you reuse. Preserve DCIM, RAW and HMETA. A recovery ZIP requires a camera that can still reach its updater. A failed flash may require hardware repair.
 
 ## Controls
 
@@ -43,6 +51,8 @@ Starting without the card skips the extension. The small loader stays in interna
 **Camera** loads preferences from the newest intact HMST0.DAT or HMST1.DAT that matches HACKMERA.DAT. A changed configuration carries forward the selected simulation and starts a new preference history. The app marks pending changes until a write or a fresh card read. It does not poll USB continuously. The battery indicator, when present, is a capture-time sample. The card module reports capacity from the mounted card at startup when available. Otherwise, enter capacity through **Card**. Free space and remaining shots are estimates based on visible files, recent JPEG sizes, allocation units and RAW settings.
 
 ## Film simulations
+
+**On camera → Manage** exports any single stored simulation as a PNG or removes a selection. You can undo removal marks before applying them. This path changes only HACKMERA.DAT, preserving other simulations and the most recent saved camera preferences. Removing the active simulation selects Normal. In Zen and Firefox, download the revised file, replace the copy on the drive and verify it by reselecting the card. The browser library is retained. A verified removal disables automatic inclusion of matching local copies. **Sync to card** separately lets you review additions, replacements and removals together with the other settings.
 
 Try-X 400 is the single example. Use the eye button for inclusion in sync, the pixel editor for artwork, and PNG export to share an icon and recipe in one file. Drop the PNG back into the editor to reload it. Hold Space to compare. Double-click a slider to reset it.
 
@@ -98,6 +108,7 @@ npm run build
 npx playwright install chromium firefox
 npm run test:browser
 npm run test:card
+node tests/direct-browser.mjs
 ```
 
 To rebuild the camera files, use Python 3 and the Arm GNU embedded toolchain (tested with GCC 12.2 and binutils 2.40). For the browser engine, use Zig with its C frontend or Clang with a wasm32 linker.
@@ -119,6 +130,7 @@ python3 tests/detail.py
 python3 tests/configuration.py
 node tests/pack-local.mjs
 node tests/staged-install.mjs
+node tests/install-browser.mjs
 python3 tests/detail.py --direct
 ```
 

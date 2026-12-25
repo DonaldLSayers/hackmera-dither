@@ -8,7 +8,7 @@
 </head>
 <body>
 <header>
- <a class="brand" href="#films"><img src="/mark.svg" alt="" width="34" height="27">Hackmera</a>
+ <a class="brand" href="#films"><img src="/mark.svg" alt="" width="48" height="22">Hackmera</a>
  <nav aria-label="Workspace"><a href="#install">Install</a><a href="#gallery">Gallery</a><a href="#films">Film simulations</a><a href="#camera">Camera</a></nav>
  <div class="toplinks"><button id="connect" class="secondary"><i data-i="Usb"></i>Connect</button><a href="https://github.com/ctrlaltjakub/hackmera" aria-label="GitHub" title="Source on GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.32.7-4.02-1.42-4.02-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.08-.75.09-.73.09-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.82 2.8 1.3 3.48.99.11-.78.42-1.3.76-1.6-2.65-.3-5.45-1.34-5.45-5.96 0-1.33.46-2.41 1.23-3.26-.12-.31-.53-1.53.12-3.2 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.22 3.3-1.22.65 1.66.24 2.88.12 3.19.76.85 1.23 1.93 1.23 3.26 0 4.63-2.8 5.65-5.47 5.95.43.38.81 1.11.81 2.24v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg></a>
  <a href="https://ko-fi.com/G2G4104TZU" title="Ko-fi" aria-label="Support on Ko-fi" target="_blank" rel="noopener"><i data-i="Heart"></i><span>Ko-fi</span></a></div>
@@ -55,7 +55,7 @@
 </section>
 <section id="page-camera" class="page" hidden>
  <div class="pagehead"><h1>Camera settings</h1><button class="primary" id="send"><i data-i="FolderSync"></i>Sync to card</button></div>
- <div id="mirror" class="row"><span id="mirror-text"></span><button class="muted" id="reset-camera" hidden>Reload settings</button></div>
+  <div id="mirror" class="row"><span id="mirror-text"></span><button class="muted" id="reset-camera" hidden>Reload settings</button><button class="secondary" id="manage-card" hidden>Manage film simulations</button></div>
  <div class="cols"><div>
   <h2>Controls</h2>
   <label>Start in<select id="start"><option>Menu</option><option>Photo</option><option>Video</option></select></label>
@@ -87,58 +87,148 @@
 </section>
 <section id="page-install" class="page" hidden>
  <div id="wizard">
-  <div class="row" id="step-nav" hidden><button id="back" class="muted">← Back</button><span class="spacer"></span><small id="step-count"></small></div>
-  <div id="progress" hidden><span></span></div>
+  <div id="step-nav" hidden>
+   <div class="row"><button id="back" class="muted">← Back</button><span class="spacer"></span><small id="step-count"></small></div>
+   <ol id="progress" aria-label="Installation steps"><li>Camera</li><li>Firmware</li><li>Recovery</li><li>Transfer</li><li>Startup</li></ol>
+  </div>
   <div class="step" id="step-0">
-   <div class="usb-art" aria-hidden="true"><img src="/mark.svg" alt=""><span></span><i data-i="Usb"></i></div>
-   <h1>Connect your Charmera</h1>
-   <p>Insert the microSD card and plug in the camera with USB-C. Choose the top folder of its drive.</p>
-   <button id="choose-card" class="primary"><i data-i="Usb"></i>Connect camera</button>
-   <p class="fineprint">The app checks for Hackmera and reads your gallery locally. If there’s no installation record, it checks the header of one JPEG. Your files stay on this device.</p>
-   <a class="skip" href="#films">Skip for now · Edit film simulations →</a>
-   <button class="muted" id="manual">Identify camera without a card</button>
+   <div class="connection">
+    <img src="/charmera.svg" width="288" height="120" alt="Yellow 1987 Charmera in pixel art">
+    <h1>Connect your Charmera</h1>
+    <p>Insert the microSD card and plug in the camera with USB-C. Choose the camera drive in the folder picker, one level above <code>DCIM</code>.</p>
+    <button id="choose-card" class="primary"><i data-i="Usb"></i>Connect camera</button>
+    <a class="skip" href="#films">Skip for now · Edit film simulations →</a>
+    <p class="fineprint">The camera appears as a drive. Hackmera checks the card for a previous installation and can read one JPEG to identify the camera. Your photos stay on this device.</p>
+    <button class="muted" id="manual">Identify camera without a card</button>
+   </div>
+   <div class="features">
+    <h2>What Hackmera adds</h2>
+    <h3>On the camera</h3>
+    <ul>
+     <li><i data-i="Image"></i><div><strong>Film simulations.</strong> Add up to 16 alongside the original filters, hide unwanted filters and remember the last selection.</div></li>
+     <li><i data-i="Camera"></i><div><strong>Photo controls.</strong> Switch flash between Auto, On and Off. Change settings in Date &amp; Time and start directly in Photo or Video.</div></li>
+     <li><i data-i="Scan"></i><div><strong>More detail and optional RAW.</strong> <span class="edition">v008 only</span> Use a 960 × 720 source for Normal and simulations. Save a RAW file (DNG) and JPEG from one exposure, or try a single USB shot.</div></li>
+     <li><i data-i="Play"></i><div><strong>Custom startup and sounds.</strong> Choose an image or short animation. Mute or replace five sounds, including the shutter.</div></li>
+    </ul>
+    <h3>In the web app</h3>
+    <ul>
+     <li><i data-i="Pencil"></i><div><strong>Simulation editor.</strong> Shape colour, tone and grain with 56 controls. Draw or import a pixel icon and share it with the settings in one PNG.</div></li>
+     <li><i data-i="SquareSplitHorizontal"></i><div><strong>Live comparison.</strong> Preview a photo, RAW file or webcam feed. Freeze a frame, compare before and after, check the histogram and save a JPEG.</div></li>
+     <li><i data-i="ZoomIn"></i><div><strong>JPEG and RAW gallery.</strong> Zoom, switch between paired shots, see recorded filters and settings, reuse a simulation or download the original.</div></li>
+     <li><i data-i="FolderSync"></i><div><strong>Card management.</strong> Sync settings, export or remove individual simulations, and see file counts, estimated space and the last recorded battery level when available.</div></li>
+    </ul>
+   </div>
   </div>
   <div class="step" id="step-1" hidden>
    <h1>Identify your camera</h1>
-   <output id="family">Choose an unedited Charmera JPEG taken with the original software.</output>
-   <label class="agree" id="original-label" hidden><input type="checkbox" id="original-photo">I took this photo on this camera with the original firmware.</label>
-   <button id="next-family" class="primary" disabled>Continue</button>
-   <div class="row actions"><button class="secondary" id="check-jpeg"><i data-i="FileImage"></i>Check another JPEG</button><button id="manual-sensor" class="muted">I know my sensor</button></div>
+   <p>Charmeras can look identical and use different image sensors. Each sensor needs its own camera software (firmware). The wrong one can make Photo and Video freeze.</p>
+   <div class="task">
+    <h2>Check an original photo</h2>
+    <p>Choose an unedited JPEG taken on this camera with Kodak software. USB only shows us the card, so we look at how the camera wrote the first part of the photo file (its header).</p>
+    <output id="family"></output>
+    <label class="agree" id="original-label" hidden><input type="checkbox" id="original-photo">I took this photo on this camera with the original Kodak software.</label>
+    <div class="row actions"><button class="secondary" id="check-jpeg"><i data-i="FileImage"></i>Choose another JPEG</button><button id="manual-sensor" class="muted">I know my sensor</button></div>
+   </div>
+   <p class="safety">Unsure? Stop here. The logo, version screen and a missing photo header cannot identify the sensor reliably.</p>
+   <button id="next-family" class="primary" disabled>Continue to firmware →</button>
   </div>
   <div class="step" id="step-2" hidden>
-   <h1>Check the factory file</h1>
-   <p id="build-help"></p>
-   <a id="reference" target="_blank" rel="noopener">Get the matching file from GitHub ↗</a>
-   <button class="secondary" id="base"><i data-i="FolderOpen"></i>Open .bin file</button>
-   <output id="build-id">No file selected</output>
-   <button class="primary" id="next-base" disabled>Continue</button>
+   <h1>Get the Kodak firmware</h1>
+   <p>Hackmera adds features to Kodak’s software. We need a clean copy to build your installer and a separate recovery file. <strong>You don’t need a personal firmware backup.</strong></p>
+   <div class="task">
+    <h2 id="build-title"></h2>
+    <p id="build-help"></p>
+    <button id="get-reference" class="primary"><i data-i="Download"></i><span id="fetch-label"></span></button>
+    <p class="fineprint">This downloads a public copy into this tab. The app checks it against a known file before use. Nothing is written to the camera. <a id="reference" target="_blank" rel="noopener noreferrer">View source ↗</a></p>
+    <div class="alternative"><span>Already have the file?</span><button class="secondary" id="base"><i data-i="FolderOpen"></i>Open .bin file</button></div>
+    <output id="build-id" hidden></output>
+   </div>
+   <p class="safety">Never copy the original .bin directly to the card. Only use the installation files made here.</p>
+   <button class="primary" id="next-base" disabled>Continue to recovery →</button>
   </div>
   <div class="step" id="step-3" hidden>
-   <h1>Save your recovery copy</h1>
-   <p>Keep this ZIP on your computer. It restores the selected factory build. Only a backup of your own chip preserves your exact original version.</p>
-   <p class="warning">Experimental firmware resets settings and replaces special-edition graphics. An incompatible build or interrupted update can leave the camera unable to start.</p>
-   <label class="agree"><input id="confirm" type="checkbox">I verified the sensor and build, backed up my media including internal storage, fully charged the camera and understand the risks.</label>
-   <button class="primary" id="recovery" disabled><i data-i="Download"></i>Download recovery</button>
-   <button class="secondary" id="next-recovery" disabled>My recovery ZIP is saved →</button>
+   <h1>Save a way back</h1>
+   <p id="restore-explainer"></p>
+   <p>USB cannot read the camera’s internal chip. Only a separate copy of that chip preserves the exact factory build and special-edition artwork.</p>
+   <ol class="instructions">
+    <li><strong>Back up your photos and videos.</strong> Include any stored inside the camera. The recovery ZIP contains software only.</li>
+    <li><strong>Fully charge the camera.</strong> An interruption during installation can leave it unable to start. Settings reset and special-edition graphics are replaced.</li>
+    <li><strong>Keep the recovery ZIP on your computer.</strong> You’ll only need it if you want to go back to Kodak software.</li>
+   </ol>
+   <label class="agree"><input id="confirm" type="checkbox">I checked the sensor, backed up my media, fully charged the camera and understand the risks of experimental firmware.</label>
+   <button class="primary" id="recovery" disabled><i data-i="Download"></i>Download recovery ZIP</button>
+   <output id="package-status" hidden></output>
+   <button class="secondary" id="next-recovery" disabled>I saved the ZIP · Continue to transfer →</button>
   </div>
   <div class="step" id="step-4" hidden>
-   <h1>Install Hackmera</h1>
-   <p id="install-method"></p>
-   <button class="primary" id="stage" disabled hidden><i data-i="Usb"></i>Prepare connected card</button>
-   <button class="secondary" id="package" disabled><i data-i="Download"></i>Download installation ZIP</button>
-   <details id="copy-steps"><summary>Copy and restart<i data-i="ChevronDown"></i></summary>
-    <ol><li>Keep recovery off the card. Extract the installation ZIP on your computer.</li><li>Copy the extracted files to the top level of a FAT32 card with no other JH_ update. Verify the copy before startup. Use a reader if the copy is incomplete.</li><li>Eject, disconnect and power on. Leave the camera untouched until Upgrade reaches 100%. Hold power to switch off, then restart.</li><li>Reconnect. Check for “Ready” in HACKLOG.TXT and remove the installation JH_ file. Keep HACK.BIN and HACKMERA.DAT.</li></ol>
+   <h1>Transfer the installer</h1>
+   <p>Use a backed-up microSD card in the camera’s FAT32 format. Keep at least one photo in <code>DCIM</code> so the browser can see the folder. Start with no old Hackmera files or <code>JH_</code> updates. Keep the recovery ZIP on your computer.</p>
+   <div id="usb-transfer" class="task">
+    <h2>USB-C</h2>
+    <p id="install-method"></p>
+    <button class="primary" id="stage" disabled><i data-i="Usb"></i><span id="stage-label"></span></button>
+    <div id="transfer-guide" hidden>
+     <ol class="instructions">
+      <li id="transfer-copy"></li>
+      <li><strong>Keep this tab open.</strong> Eject the drive safely, unplug and reconnect USB-C. Wait for the drive to return. This lets us check the saved copy.</li>
+      <li><strong>Choose the camera drive again.</strong> We’ll compare every installer file before revealing the name that starts the update.</li>
+     </ol>
+     <p class="fineprint">If the computer says the drive is busy, leave it plugged in. Close any files open from the camera and try ejecting again. If you have to close this tab, repeat the checks with the same settings, then choose Verify again.</p>
+    </div>
+    <button class="secondary" id="verify-stage"><i data-i="Check"></i><span id="verify-label">Already copied the files? Verify again</span></button>
+    <output id="transfer-status" hidden></output>
+   </div>
+   <details id="reader-guide"><summary>Using a microSD reader instead?<i data-i="ChevronDown"></i></summary>
+    <p>This ZIP contains an active update. Only use it with a reader. Leave the card out of the camera until you’ve checked the copy.</p>
+    <button class="secondary" id="package" disabled><i data-i="Download"></i>Download installation ZIP</button>
+    <div id="copy-steps" hidden>
+     <ol class="instructions">
+      <li><strong>Extract the installation ZIP on your computer.</strong> Copy the files themselves next to <code>DCIM</code>, outside any folder.</li>
+      <li><strong>Check the copy before startup.</strong> Eject and reinsert the card in the reader, then select its top folder to compare the files.</li>
+     </ol>
+     <button class="primary" id="verify-reader"><i data-i="Check"></i>Verify card in reader</button>
+     <output id="reader-status" hidden></output>
+    </div>
    </details>
   </div>
   <div class="step" id="step-5" hidden>
+   <h1>Start the update</h1>
+   <output class="success" id="transfer-ok"></output>
+   <div id="activate-update" class="task">
+    <h2>Activate the verified file</h2>
+    <p>In your file manager, rename <code>HMXFER.DAT</code> on the card to the exact name below, including <code>.bin</code>. This tells the camera to install it at startup.</p>
+    <code class="filename" id="update-name"></code>
+    <button id="copy-name" class="secondary"><i data-i="Copy"></i>Copy filename</button>
+   </div>
+   <ol class="instructions">
+    <li id="start-source"></li>
+    <li><strong>Power on and wait for Upgrade to finish at 100%.</strong> Leave the camera untouched while it writes the software. If it stalls, keep it powered.</li>
+    <li><strong>Hold Power for about two seconds to turn off, then restart.</strong> This loads Hackmera from the card.</li>
+    <li><strong>Reconnect USB-C and choose the drive below.</strong> We’ll check the startup log before you remove the installer.</li>
+   </ol>
+   <button id="finish-card" class="primary"><i data-i="FolderOpen"></i>Check installation</button>
+  </div>
+  <div class="step" id="step-6" hidden>
    <h1>Hackmera detected</h1><p id="installed-info"></p>
+   <p class="safety" id="cleanup" hidden>After a successful startup, remove only the installation file beginning with <code>JH_</code> from the drive. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files. Reconnect to enable syncing.</p>
    <button class="primary" id="update-card"><i data-i="FolderSync"></i>Sync camera files</button>
    <a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a>
-   <button id="reinstall" class="muted">Start a fresh installation</button>
+   <button id="reinstall" class="muted">How to reinstall</button>
   </div>
-  <output id="package-status" hidden></output>
-  <details id="restore-guide"><summary>Disable or restore Hackmera<i data-i="ChevronDown"></i></summary>
-   <p>Starting without the card skips the optional module. To restore the original build, use a separate card with just the extracted recovery files, including HACK.BIN and exactly one JH_ file. Charge fully, eject and disconnect. Power on, wait for 100%, then switch off and restart. A camera that cannot boot may need hardware recovery.</p>
+  <details id="compatibility"><summary>Which Charmeras work with Hackmera?<i data-i="ChevronDown"></i></summary>
+   <p><strong>SP140A · v008</strong> — Installation and recovery tested on one physical camera. The two early firmware versions (v006 and v008) have the same photo header. The installer uses v008 for both.</p>
+   <p><strong>OV9732 · v012</strong> — The app can build the installer and read the card. Hackmera has only been tested in simulation for this sensor. Standard JPEG capture, film simulations and controls are included. RAW capture, extra detail and the USB shot are unavailable.</p>
+   <p>You can edit simulations and browse photos without installing anything. If a photo check is inconclusive, don’t guess the sensor.</p>
+  </details>
+  <details id="restore-guide"><summary>How to go back to Kodak software<i data-i="ChevronDown"></i></summary>
+   <p>To skip the extra features for one session, turn off the camera and start it without the card. The internal loader stays installed. To remove it completely, follow these steps.</p>
+   <ol class="instructions">
+    <li><strong>Check your recovery ZIP.</strong> Use the <code>Hackmera-v008-restore.zip</code> or <code>Hackmera-v012-restore.zip</code> saved for this camera. It restores that Kodak version and resets settings. A camera that cannot start may need hardware repair.</li>
+    <li><strong>Back up your media and fully charge the camera.</strong> Use a separate FAT32 card if available to keep your working card intact. If reusing the same card, back it up and remove old Hackmera files and updates before copying.</li>
+    <li><strong>Extract the recovery ZIP on your computer.</strong> Copy its <code>HACK.BIN</code> and single <code>JH_…bin</code> file to the top of the card. The first file starts recovery and the second contains the Kodak software. Check both copies against the originals before powering on. If copying over USB-C, use the temporary name <code>HMXFER.DAT</code> for the JH_ file until you’ve ejected, reconnected and verified it. Then restore its exact name from the ZIP.</li>
+    <li><strong>Eject safely and unplug.</strong> With the recovery card inserted, power on and leave the camera untouched until Upgrade finishes at 100%. Hold Power for about two seconds to switch off, then restart.</li>
+    <li><strong>Check for the original settings menu.</strong> After a successful restore, remove the two recovery files. From the old installation, remove <code>HACK.BIN</code>, <code>HACKMERA.DAT</code>, <code>HACKLOG.TXT</code>, <code>HMST0.DAT</code>, <code>HMST1.DAT</code> and <code>HMINTRO.DAT</code> if present. This clears the old installation record. Keep <code>DCIM</code>, <code>RAW</code> and <code>HMETA</code> for your photos and their settings.</li>
+   </ol>
   </details>
  </div>
 </section>
