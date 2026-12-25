@@ -1,0 +1,13 @@
+import {readFileSync as file} from 'node:fs'
+import {starters,lookBytes} from '../web/model.js'
+export function syntheticDNG(){
+ const header=file('firmware/mods/dng_header.h','utf8').split('{')[1].match(/[0-9]+/g).map(Number)
+ const data=Buffer.alloc(header.length+1843200)
+ data.set(header)
+ const at=data.indexOf('Hackmera1/')
+ const f=starters()[1]
+ const meta='Hackmera1/960/13/'+f.name.toUpperCase().padEnd(19,' ')+'/'+Buffer.from(lookBytes(f.look)).toString('hex')
+ data.write(meta,at,'ascii')
+ for(let i=0;i<921600;i++)data.writeUint16LE(i%1024,header.length+2*i)
+ return data
+}

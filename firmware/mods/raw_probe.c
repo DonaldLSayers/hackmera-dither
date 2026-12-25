@@ -31,16 +31,21 @@ void raw_probe_set(int on) { raw_on = on != 0; }
 #define CARD_ABSENT (*(volatile unsigned char *)(FW_CARD_STATE + 4) == 0xFF)
 #define CTX FW_EDGE_CTX_PTR
 
-enum { STALE_TICKS = 1500, LOG_LINES = 12, LINE = 72, SAMPLE_STRIDE = 1024 };
+enum { STALE_TICKS = 1500, LOG_LINES = 12, LINE = 112, SAMPLE_STRIDE = 1024 };
 
 static Shot shot;
 static void *raw_alloc;
 static volatile B *raw_block;
 static U raw_sample, t_press, t_raw, t_jpeg;
 static int pending, quarantined, developed;
+static int exposure_mode, exposure_width;
 static U shots, pairs, skips;
 static char lines[LOG_LINES][LINE];
 static int line_next, line_count;
+int raw_headroom(u32 bytes){
+    u32 nodes;
+    return pending && largest_gap(&nodes)>=bytes;
+}
 
 static void note(const char *fmt, U a, U b, U c, U d)
 {
@@ -258,6 +263,20 @@ static int save_raw(int number) {
     B *head=fw_malloc(20480);
     if(!head)return 0;
     for(U i=0;i<DNG_HEADER_LEN;i++)head[i]=dng_header[i];
+    /* TIFF ImageDescription records the actual source geometry and recipe.
+       Names are camera-safe ASCII. Never bake film processing into the DNG strip. */
+    B *label=head+DNG_FILM_OFF;
+    if(exposure_width==960){label[10]='9';label[11]='6';}
+    label[14]='0'+exposure_mode/10;label[15]='0'+exposure_mode%10;
+    if(exposure_mode>=12 && exposure_mode<12+config.count){
+        const Film *film=&config.list[exposure_mode-12];
+        for(int i=0;i<19 && film->name[i];i++)label[17+i]=film->name[i];
+        const char digits[]="0123456789abcdef";
+        for(int i=0;i<16;i++){
+            B n=((const B *)&film->look)[i];
+            label[37+2*i]=digits[n>>4];label[38+2*i]=digits[n&15];
+        }
+    }
     const B *pixels=(const B*)raw_block+GUARD;
     U r=0,g=0,b=0;
     for(int y=0;y<720;y+=16) for(int x=0;x<1280;x+=16) {
@@ -293,12 +312,13 @@ static int save_raw(int number) {
 int raw_develop(u8 *buf,int w,int h) {
     if(!pending)return 0;
     t_jpeg=fw_ticks();
-    if(w!=800||h!=600||!buf||verify()) {notice=90;return 0;}
+    if(!((w==800 && h==600)||(w==960 && h==720))||!buf||verify()) {notice=90;return 0;}
     Scratch *s=fw_malloc(sizeof(Scratch));
     if(!s){notice=90;return 0;}
+    exposure_mode=active;exposure_width=w;
     developed=hm_raw((const u8*)raw_block+GUARD,buf,w,s);
     fw_free(s);
-    note("shot %d: develop %dms ok %d\r\n",shots,(fw_ticks()-t_jpeg)*10,developed,0);
+    note("shot %d: width %d develop %dms ok %d\r\n",shots,w,(fw_ticks()-t_jpeg)*10,developed);
     return developed;
 }
 void raw_probe_finish(u32 status) {

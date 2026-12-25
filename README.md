@@ -4,7 +4,7 @@
 
 Hackmera extends the Kodak Charmera’s factory menus and photo pipeline. The editor runs locally in the browser. Try a film, edit an icon and export it as a PNG without touching a camera. Drop that PNG back into the editor to recover the recipe. A messaging app that re-encodes pictures may strip the recipe, so send it as a file.
 
-**Experimental hardware support.** The software has passed simulation tests. The complete workflow on physical hardware is still under test. An interrupted or incorrect installation can leave a camera unable to start. Recovery may require opening it and programming the flash chip directly.
+**Experimental hardware support.** The v008 loader, four-film configuration, film cycling and a JPEG capture have been exercised on an early camera over USB-C. The newer features below are still under test. v012 has only been simulated here. An interrupted or incorrect installation can leave a camera unable to start. Recovery may require opening it and programming the flash chip directly.
 
 ## Compatibility
 
@@ -30,7 +30,7 @@ Starting without the card skips the extension. The small loader stays in interna
 
 - **Hold Play on the main menu** or **hold Up in Photo** to open extra settings. Short Play advances. Arrows change a value. Shutter saves. Date and time remain in their original menu.
 - Choose Menu, Photo or Video at startup. Set sound switches, RAW and film memory. Power-on audio can be switched on the camera only if the installer deferred it until card loading. The startup image and replacement sounds require a new installation. A short animation can live on the card.
-- In Photo, cycle through the enabled original filters and up to 16 films with the arrows. Hold Play for Auto, On or Off flash. Short Play opens the gallery. The stock video mode is retained. Continuous video lighting is disabled pending thermal and power testing.
+- In Photo, cycle through the enabled original filters and up to 16 films with the arrows. Hold Play for Auto, On or Off flash. A lightning bolt with A means Auto, a plain bolt means On and a crossed bolt means Off. The extension searches for free rows after the camera draws its own icons. Short Play opens the gallery. The stock video mode is retained. Continuous video lighting is disabled pending thermal and power testing.
 - In Films, hold Space over the workspace or use Compare. The preview, histogram and colour samples update locally. A double-click resets a slider. Grain strength and grain size are independent. The button for each film with an eye controls inclusion on the card.
 
 ## RAW and preview
@@ -39,7 +39,9 @@ The v008 module captures a packed 10-bit sensor frame, keeps the full 1280 × 72
 
 **USB** in the RAW + JPG row arms a single tethered exposure. Set it before connecting. Save, connect with the card inside and take a photo within 90 seconds. Hackmera delays the normal USB disk handoff until saving finishes. Choose **Films → Camera → Latest RAW from card**. This path is experimental and needs a real cable test. For a normal capture, choose ON and connect after saving. The cardless webcam is an approximate processed video preview. There is no continuous RAW stream.
 
-The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom films. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The original modes use stock processing when RAW is off. Some native effects are approximated when RAW is on. The 960 × 720 development path is tested in software only and remains outside the camera JPEG path.
+A Hackmera DNG can carry its development width, camera film name and all 16 adjustments in the TIFF ImageDescription field. Choose **Use recipe** to recover the settings even when a film was later changed or deleted. Names in the camera are abbreviated. Export a PNG to retain the full name and icon.
+
+The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom films. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The original modes use stock processing when RAW is off. Some native effects are approximated when RAW is on. The 960 × 720 development path is opt-in for bench tests only. It needs an additional contiguous buffer and falls back to 800 × 600 when memory is tight. The public editor keeps camera capture at 800 × 600 by default.
 
 ## Development
 
@@ -67,6 +69,7 @@ Optional instruction-level tests require Python Unicorn 2.1.4 and local checkout
 npm run firmware
 python3 tests/camera.py --flash-model
 python3 tests/parity.py
+python3 tests/detail.py
 ```
 
 These tests exercise the real compiled ARM extension, firmware routines and browser engine. A simulator supplies storage, sensor data, display buffers and timing. It checks fallback, keys, settings, flash decisions, a complete DNG strip, cable detection, install and recovery. Synthetic test pixels have no optical or colour calibration significance.

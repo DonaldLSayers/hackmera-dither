@@ -55,8 +55,13 @@ def run(work):
     assert bytes(m.mem_read(gp,720000))==(work/'film800').read_bytes()
     c.run('raw_probe_finish',0,budget=300000000)
     dng=c.card['RAW\\PICT0091.DNG']
-    if dng[576:]!=samples.tobytes():print('DNG',len(dng),list(c.card.keys()),next(((i,x,y) for i,(x,y) in enumerate(zip(dng[576:], samples.tobytes())) if x!=y),None),dng[:8])
-    assert len(dng)==1843776 and dng[576:]==samples.tobytes()
+    header=struct.unpack_from('<H',dng,8)[0]
+    tags={struct.unpack_from('<H',dng,10+i*12)[0]:struct.unpack_from('<I',dng,18+i*12)[0] for i in range(header)}
+    desc=dng[tags[270]:tags[270]+70].decode('ascii')
+    assert desc.startswith('Hackmera1/800/12/SUNSET 200') and desc[37:69]==card['HACKMERA.DAT'][56:72].hex()
+    assert len(dng)==tags[273]+1843200 and dng[tags[273]:]==samples.tobytes()
+    (work/'test.dng').write_bytes(dng)
+    subprocess.run(['node','tests/parity.mjs',work,'--dng'],check=True)
     assert c.word('pending')==0 and c.word('busy')==0
     stats['dng_unchanged_samples']=len(samples)
     stats['physical_sensor']=False

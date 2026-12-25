@@ -1,9 +1,9 @@
 import {defaultLook,namesafe} from './model.js'
-import {makeEngine,decodeRaw} from './engine.js'
+import {makeEngine,decodeRaw,shotInfo} from './engine.js'
 import {latest} from './kit.js'
 import {$,el,safe,action,button,dialog,close,pick,folder,download,blob,bytes,canvas,drawCover,picture,hex,icon,toast} from './ui.js'
 
-export function viewer(current,importFilm){
+export function viewer(current,importFilm,useRecipe){
  const output=$('output'),ctx=output.getContext('2d')
  const sample=canvas(800,600),video=el('video',{muted:true,playsInline:true})
  let engine,loaded=false,compare=false,hold=false,frame=0,lastStats=-1000,playID=0,stamp=0
@@ -44,7 +44,7 @@ export function viewer(current,importFilm){
   frame=0
   if(!loaded)return
   const plain=hold||compare,rgba=engine.render(plain?defaultLook():current().look)
-  ctx.putImageData(new ImageData(rgba,800,600),0,0)
+  ctx.putImageData(new ImageData(rgba,output.width,output.height),0,0)
   $('original').hidden=!plain;$('before').setAttribute('aria-pressed',String(plain))
   if(!video.srcObject||performance.now()-lastStats>350){stats(rgba);lastStats=performance.now()}
  }
@@ -61,17 +61,28 @@ export function viewer(current,importFilm){
   }
   $('stream-tools').hidden=true
  }
+ function dimensions(width,shot){
+  if(output.width!==width){output.width=width;output.height=width*3/4}
+  output.style.setProperty('--native-width',width+'px')
+  $('as-shot').hidden=!shot?.look
+  if(shot?.look){
+   $('as-name').textContent='Captured with '+shot.name
+   action('use-shot',()=>useRecipe(shot))
+  }
+ }
  async function loadPhoto(f){
   const id=++stamp
   if(f?.size>30000000)throw Error('Choose a photo under 30 MB.')
   if(!engine)engine=await makeEngine(await (await fetch('/kit/film.wasm')).arrayBuffer())
   const raw=f&&/\.(dng|r10|bin|rf16|raw)$/i.test(f.name)
-  const data=raw?decodeRaw(await bytes(f)):await picture(f||await (await fetch('/sunset.jpg')).blob(),800,600)
+  const packed=raw?await bytes(f):null,shot=raw?shotInfo(packed):null,width=shot?.width||800
+  const data=raw?decodeRaw(packed):await picture(f||await (await fetch('/sunset.jpg')).blob(),800,600)
   if(stamp!==id)return
   stop()
-  if(raw)engine.raw(data)
+  dimensions(width,shot)
+  if(raw)engine.raw(data,width)
   else engine.rgba(data.getContext('2d').getImageData(0,0,800,600).data)
-  label(f?.name||'Sunset.jpg',raw?'RAW · 800 × 600':f?'Reference · 4:3':'Sample · 4:3',!f)
+  label(f?.name||'Sunset.jpg',raw?'RAW · '+width+' × '+width*3/4:f?'Reference · 4:3':'Sample · 4:3',!f)
  }
  const open=()=>pick('.dng,.r10,.rf16,.bin,.jpg,.jpeg,.png,.webp',loadPhoto)
  async function live(){
@@ -94,7 +105,8 @@ export function viewer(current,importFilm){
    close();$('stream-tools').hidden=false
    const t=stream.getVideoTracks()[0]
    t.onended=()=>{if(id===playID)stop()}
-   label(t.label,'MJPEG preview · approximate')
+   stamp++;dimensions(800)
+   label(t.label,'Video · approximate')
    function tick(){
     if(playID!==id)return
     if(video.readyState>=2){

@@ -8,3 +8,14 @@ for(const width of [800,960]){
  write(path+'/base'+width,engine.render(undefined,true))
  write(path+'/film'+width,engine.render(starters()[0].look,true))
 }
+if(process.argv.includes('--dng')){
+ const {shotInfo,decodeRaw}=await import('../web/engine.js')
+ const {default:assert}=await import('node:assert/strict')
+ const bytes=file(path+'/test.dng'),shot=shotInfo(bytes)
+ assert.deepEqual(shot,{width:800,mode:12,name:'SUNSET 200',look:starters()[0].look})
+ const raw=decodeRaw(bytes)
+ assert.deepEqual(Buffer.from(raw),file(path+'/raw'))
+ engine.raw(raw,shot.width)
+ assert.deepEqual(Buffer.from(engine.render(shot.look,true)),file(path+'/film800'))
+ console.log('PASS camera DNG → browser → same processed frame and all 16 controls')
+}

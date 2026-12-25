@@ -19,6 +19,7 @@ static void enter(void){
     select_film(active);
 }
 static void move(int direction){
+    if(busy)return;
     int n=active,end=12+config.count;
     do{
         n+=direction;
@@ -37,13 +38,17 @@ int hm_flash(const volatile u8 *dark) {
 static int decide(const volatile u8 *dark) {return busy?0:hm_flash(dark);}
 static void finish(u32 status,u32 file){
     ((void(*)(u32,u32))FW_PHOTO_FINISH)(status,file);
+    detail_release(status);
     raw_probe_finish(status);
     usb_saved();
 }
 static int capture(u8 *buf,int w,int h){
     int n=active;
     if(w==800 && h==600 && buf){
-        int from_raw=raw_develop(buf,w,h);
+        u8 *larger=detail_buffer(buf);
+        int from_raw=larger!=0;
+        if(larger){buf=larger;w=960;h=720;}
+        else from_raw=raw_develop(buf,w,h);
         if(n>=12 && n<12+config.count) hm_apply(buf,w,h,&config.list[n-12].look);
         else if(from_raw){
             if(n>=1&&n<=3){
@@ -146,6 +151,7 @@ static int install(int apply){
     CALL(FW_PHOTO_FINISH_CALL,FW_WORD_PHOTO_FINISH_CALL,finish);
     CALL(FW_FLASH_READ_1,0xe5d00000,decide);
     CALL(FW_FLASH_READ_2,0xe5d00000,decide);
+    CALL(0x162f8,0xebfff851,hm_hud);
     CALL(FW_PREVIEW_DRAW_CALL,FW_WORD_PREVIEW_DRAW_CALL,hm_screen);
     CALL(FW_RECEIVE_CALL,FW_WORD_RECEIVE_CALL,receive);
     CALL(0x2511c,0xeb000248,receive);
@@ -166,6 +172,7 @@ int main(u32 base){
         hm_load();
         install(1);
         raw_probe_apply();
+        detail_install();
         hm_boot();
         log_printf("Ready. Films %d. RAW support %d. Startup %d.\r\n",config.count,raw_probe_hooked(),state.start);
     }

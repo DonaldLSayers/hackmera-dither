@@ -1,4 +1,4 @@
-import {checksum,lookBytes,defaultLook} from './model.js'
+import {checksum,lookBytes,defaultLook,controls} from './model.js'
 
 const samples=1280*720
 export function decodeRaw(buf){
@@ -71,4 +71,31 @@ export async function makeEngine(binary){
    return new Uint8ClampedArray(mem.buffer,rgba,4*w*h)
   }
  }
+}
+
+// Optional metadata for a matching development. The sensor strip remains usable
+// when a third-party DNG editor has removed or changed this field.
+export function shotInfo(bytes){
+ try{
+  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  if(v.getUint32(0,true)!==0x002a4949)return null
+  const p=v.getUint32(4,true),n=v.getUint16(p,true)
+  if(n>128)return null
+  for(let i=0;i<n;i++){
+   const k=p+2+12*i
+   if(v.getUint16(k,true)!==270||v.getUint16(k+2,true)!==2||v.getUint32(k+4,true)!==70)continue
+   const start=v.getUint32(k+8,true)
+   const desc=String.fromCharCode(...bytes.slice(start,start+70))
+   const m=/^Hackmera1\/(800|960)\/(\d\d)\/([ A-Z0-9.\-?]{19})\/([a-f0-9]{32})\0$/.exec(desc)
+   if(!m)return null
+   const width=+m[1],mode=+m[2],name=m[3].trim()
+   if(mode<12)return {width,mode}
+   if(mode>27||!name)return null
+   const data=Int8Array.from(m[4].match(/../g),s=>parseInt(s,16))
+   const look=Object.fromEntries(Object.keys(defaultLook()).map((k,i)=>[k,data[i]]))
+   if(!Object.entries(look).every(([k,n])=>n>=controls[k][1]&&n<=controls[k][2]))return null
+   return {width,mode,name,look}
+  }
+ }catch{return null}
+ return null
 }

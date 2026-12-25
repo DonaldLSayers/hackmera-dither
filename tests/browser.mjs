@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {extract} from '../web/model.js'
 import {hash} from '../web/kit.js'
+import {syntheticDNG} from './dng.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base='http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
@@ -65,6 +66,16 @@ try{
  await click('#more');await click('#modal .danger');await click('#modal .danger')
  await click('#library > :first-child .icon')
  await click('#builtins summary');await click('#stock label:nth-child(2) input')
+ await pickFile('#open',{name:'PICT0001.DNG',mimeType:'image/x-adobe-dng',buffer:syntheticDNG()})
+ await p.waitForSelector('#use-shot:visible')
+ await click('#use-shot')
+ assert.equal(await text('#name'),'Pine 400')
+ assert.equal(await p.locator('#output').evaluate(c=>c.width),960)
+ await nextFrame()
+ assert.ok(await pixels())
+ await click('#source');await click('#modal button:has-text("Use sample photo")')
+ await p.waitForSelector('#credit:visible')
+ assert.equal(await p.locator('#output').evaluate(c=>c.width),800)
  await click('a[href="#camera"]')
  await p.selectOption('#start',{index:1});await click('#raw');await click('#sounds .toggle >> nth=0')
  assert.equal(await p.isChecked('#defer'),true)

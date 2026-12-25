@@ -52,18 +52,74 @@ void hm_screen(u16 *f,u32 a,u32 b,u32 c,u32 d){
     Film *film=custom?config.list+n-12:0;
     if(custom)preview(f,&film->look);
     ((void(*)(void *,u32,u32,u32,u32))FW_PREVIEW_DRAW)(f,a,b,c,d);
-    int row=menu;
-    if(photo && row>=0 && row<=8){settings(f,row);return;}
-    if(!photo && screen!=0x101)return;
+    if(screen==0x101 && notice>0){
+        notice--;fill(f,24,29,112,18,0);text(f,31,34,"VIDEO LIGHT OFF",YELLOW);
+    }
+}
+/* The native 0x14444 pass composites the remaining stock icons after preview
+   processing. Only add pixels to free rows of the left gutter after that pass. */
+static int slot(u16 *f,int height,int prefer){
+    int best=-1,best_dist=81,span=0;
+    for(int y=0;y<80;y++){
+        int free=1;
+        for(int x=1;x<23;x++)if(f[y*160+x]){free=0;break;}
+        span=free?span+1:0;
+        if(span>=height+2){
+            int start=y-height,dist=start-prefer;
+            if(dist<0)dist=-dist;
+            if(dist<best_dist){best=start;best_dist=dist;}
+        }
+    }
+    return best;
+}
+static void lamp(u16 *f,int y){
+    static const u8 bolt[11]={0x0e,0x1c,0x38,0x70,0xfe,0x7e,0x0c,0x18,0x30,0x60,0x40};
+    int x=state.flash?8:4;
+    for(int j=0;j<11;j++)for(int i=0;i<8;i++)
+        if(bolt[j]&(128>>i))f[(y+j)*160+x+i]=state.flash==2?0xbdf7:YELLOW;
+    if(!state.flash)text(f,14,y+2,"A",0xffff);
+    if(state.flash==2)for(int j=0;j<11;j++){
+        f[(y+j)*160+6+j]=0;
+        f[(y+j)*160+7+j]=0xffff;
+    }
+}
+static int previous=-1,previous_flash=-1;
+static u32 changed,flash_changed;
+void hm_hud(u16 *f){
+    ((void(*)(u16 *))0x14444)(f);
+    if(SCREEN!=0x102){previous=-1;return;}
+    int row=menu,n=active;
+    if(row>=0 && row<=8){settings(f,row);previous=-1;return;}
+    u32 now=NOW();
+    int custom=n>=12&&n<12+config.count;
+    if(n!=previous){changed=now;previous=n;}
+    if(previous_flash!=(int)state.flash){
+        flash_changed=previous_flash<0?now-150:now;
+        previous_flash=state.flash;
+    }
+    int y=slot(f,11,15);
+    if(y>=0)lamp(f,y);
+    if(state.raw){
+        int pos=slot(f,7,53);
+        if(pos>=0)text(f,3,pos,usb_waiting()?"USB":"RAW",0xffff);
+    }
     if(custom){
-        for(int i=0;i<256;i++)if(film->icon[i])f[(28+i/16)*160+4+(i&15)]=film->icon[i];
-        fill(f,24,69,114,11,0);text(f,25,71,film->name,0xffff);
+        Film *film=config.list+n-12;
+        int pos=slot(f,16,31);
+        if(pos>=0)for(int i=0;i<256;i++)if(film->icon[i])f[(pos+i/16)*160+4+(i&15)]=film->icon[i];
+        if(now-changed<160){
+            int len=0;
+            while(len<18 && film->name[len])len++;
+            int x=80-3*len;
+            fill(f,x-2,68,6*len+4,11,0);
+            char label[19];
+            for(int i=0;i<len;i++)label[i]=film->name[i];
+            label[len]=0;text(f,x,70,label,0xffff);
+        }
     }
-    if(photo){
-        fill(f,136,35,24,12,0);
-        text(f,136,37,flashes[state.flash],YELLOW);
-        if(state.raw){fill(f,0,48,23,11,0);text(f,2,50,usb_waiting()?"USB":"RAW",0xffff);}
-        if(busy){fill(f,53,35,54,12,0);text(f,62,37,"SAVING",YELLOW);}
+    if(now-flash_changed<100){
+        fill(f,45,2,70,11,0);text(f,49,4,"FLASH",0xffff);text(f,86,4,flashes[state.flash],YELLOW);
     }
-    if(notice>0){notice--;fill(f,20,29,120,18,0);text(f,31,34,photo?"CHECK CARD / RAW":"VIDEO LIGHT OFF",YELLOW);}
+    if(busy){fill(f,53,35,54,12,0);text(f,62,37,"SAVING",YELLOW);}
+    if(notice>0){notice--;fill(f,24,29,112,18,0);text(f,31,34,"CHECK CARD / RAW",YELLOW);}
 }

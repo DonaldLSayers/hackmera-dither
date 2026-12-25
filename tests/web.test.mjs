@@ -85,14 +85,14 @@ test('Both packed formats and DNG preserve the same 10-bit values',()=>{
  rf.set(raw,544)
  assert.deepEqual(decodeRaw(rf),raw);rf[512]=0;assert.throws(()=>decodeRaw(rf),/guard/)
  const header=read('firmware/mods/dng_header.h','utf8').split('{')[1].match(/[0-9]+/g)
- const dng=new Uint8Array(576+1843200),view=new DataView(dng.buffer)
+ const dng=new Uint8Array(header.length+1843200),view=new DataView(dng.buffer)
  dng.set(header.map(Number))
  for(let i=0;i<921600;i++){
   const j=i*10>>3
-  view.setUint16(576+i*2,((raw[j]|raw[j+1]<<8)>>(i*10&7))&1023,true)
+  view.setUint16(header.length+i*2,((raw[j]|raw[j+1]<<8)>>(i*10&7))&1023,true)
  }
  assert.deepEqual(decodeRaw(dng),raw)
- dng[577]=255;assert.throws(()=>decodeRaw(dng),/10-bit/)
+ dng[header.length+1]=255;assert.throws(()=>decodeRaw(dng),/10-bit/)
  assert.throws(()=>decodeRaw(new Uint8Array(64)))
 })
 test('Compiled image engine is deterministic and covers both 4:3 modes',async()=>{

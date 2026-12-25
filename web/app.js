@@ -25,7 +25,12 @@ function save(){
  try{localStorage.setItem(key,JSON.stringify(state))}
  catch{toast('This browser blocked storage. Export a film before closing.')}
 }
-const view=viewer(current,importFilm)
+const view=viewer(current,importFilm,shot=>{
+ const found=films.findIndex(f=>JSON.stringify(f.look)===JSON.stringify(shot.look))
+ if(found!==-1)choose(found)
+ else addFilm(film(shot.name,4,shot.look))
+ toast('Using the exact film settings from the DNG.')
+})
 const past=[],future=[]
 let advanced=false
 function route(){
@@ -182,7 +187,7 @@ function edit(f,isNew=false){
   close()
  },'Check','primary')
  name.onkeydown=e=>{if(e.key==='Enter')accept.click()}
- dialog(isNew?'New film':'Edit film',name,el('p',{},'The camera displays the first 19 characters in uppercase.'),el('div',{className:'pixel'},pad,paints),
+ dialog(isNew?'New film':'Edit film',name,el('p',{},'The camera displays the first 18 characters in uppercase.'),el('div',{className:'pixel'},pad,paints),
   el('div',{className:'row'},upload,button('Clear',()=>{pixels.fill(null);redraw()},null,'muted'),el('span',{className:'spacer'}),accept))
  name.select()
 }

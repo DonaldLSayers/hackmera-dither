@@ -95,7 +95,7 @@ details[open] summary svg{transform:rotate(180deg)}
 #source svg:last-child{width:13px}
 #photo{border-radius:9px;position:relative;overflow:hidden;width:100%;aspect-ratio:4/3;flex:none;background:#dadbd2;box-shadow:0 1px 3px #34322213}
 #photo.zoom{overflow:auto}
-#photo.zoom #output{min-width:800px}
+#photo.zoom #output{min-width:var(--native-width,800px)}
 #output{display:block;width:100%}
 #original,#drop{position:absolute;background:#22251fea;color:white;border-radius:6px;font-size:13px;pointer-events:none}
 #original{top:12px;left:12px;padding:5px 10px}
@@ -270,3 +270,5 @@ code{overflow-wrap:anywhere}
  .caption{margin-top:11px}
 }
 .filename{padding:10px;background:var(--soft);font-size:13px;border-radius:6px;user-select:all;color:var(--ink)}
+
+#as-shot{font-size:13px;gap:8px}#as-name{overflow-wrap:anywhere}

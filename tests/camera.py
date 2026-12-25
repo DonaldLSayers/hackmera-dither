@@ -35,6 +35,7 @@ class Camera:
         for a,k in [(0x25990,'SEND'),(0x60690 if target=='v008' else 0x60a10,'BLOCKED'),(0x1e850,'AUDIO'),(0x8f308 if target=='v008' else 0x8f730,'POST')]:
             self.stub(a,k)
         for off in (4,6,8,12,14):m.mem_write(f['SOUND_TABLE']+off,bytes([off,0]))
+        self.stub(0x14444,'STOCK_ICONS')
         self.alloc=BASE
     def stub(self,a,k):
         self.io[a]=k
@@ -186,8 +187,22 @@ def exercise(target,reference,work,exercise):
         cam.put(cam.symbols['menu'],k&0xffffffff)
         m.mem_write(0x300000-4,b'HEAD'+bytes(25600)+b'TAIL')
         cam.run('hm_screen',0x300000,1,2,3)
+        cam.run('hm_hud',0x300000)
         assert m.mem_read(0x300000-4,4)==b'HEAD' and m.mem_read(0x300000+25600,4)==b'TAIL'
         assert any(m.mem_read(0x300000,25600))
+    # Protect every stock pixel in the right gutter, occupied rows in the
+    # left gutter and all of the viewfinder once the transient label fades.
+    cam.put(cam.symbols['menu'],0xffffffff)
+    cam.ticks+=300
+    for flash in range(3):
+        m.mem_write(cam.symbols['state']+21,bytes([flash]))
+        cam.run('hm_hud',0x300000)
+        cam.ticks+=300
+        gutter=b''.join((b'X'*48 if y<13 or y>=65 else bytes(48))+b'P'*224+b'R'*48 for y in range(80))
+        m.mem_write(0x300000,gutter);cam.run('hm_hud',0x300000)
+        final=m.mem_read(0x300000,25600)
+        assert all(final[i]==v for i,v in enumerate(gutter) if v)
+        assert final!=gutter
     restore,=(output/'restore').glob('JH*')
     for test in ('missing','truncated','corrupt','bad-config','wrong-id','damaged-restore','wrong-restore','short-restore','restore'):
         tmp=dict(card)
