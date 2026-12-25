@@ -1,7 +1,7 @@
 """Simulate the complete native frame finish and actual scaler programming at both sizes."""
-import tempfile,struct,subprocess
+import tempfile,struct,subprocess,sys,os
 from pathlib import Path
-from camera import Camera,LAB
+from camera import Camera,LAB,ROOT
 from chart import synthetic
 
 def fnv(data):
@@ -20,8 +20,19 @@ def run(work):
     data[17]=1
     struct.pack_into('<I',data,4,fnv(data[8:]))
     card['HACKMERA.DAT']=bytes(data)
+    direct='--direct' in sys.argv
+    symbols=None
+    if direct:
+        env=os.environ.copy()
+        local=LAB/'cross/usr'
+        if local.is_dir():
+            env['PATH']=str(local/'bin')+':'+env['PATH']
+            env['LD_LIBRARY_PATH']=str(local/'lib/x86_64-linux-gnu')+':'+env.get('LD_LIBRARY_PATH','')
+        subprocess.run([sys.executable,ROOT/'firmware/build_payload.py','--fw','v008','--bench-direct','-o',work/'direct.lab'],env=env,check=True)
+        symbols=work/'direct.map'
+        card['HACK.BIN']=(work/'direct.lab').read_bytes()
     for enough in [True,False]:
-        c=Camera('v008',next((work/'install').glob('JH*')).read_bytes(),dict(card))
+        c=Camera('v008',next((work/'install').glob('JH*')).read_bytes(),dict(card),symbols)
         m=c.mu;c.run(0x21624)
         assert c.get(0x6e128)!=0xeafff76f
         inp,gp,dst,mmio,ctx=0x200000,0x540000,0x710000,0xd1300000,0x14ac30
@@ -44,7 +55,26 @@ def run(work):
         geom=struct.pack('<9I',800,600,1440,1080,gp,dst,32,0x22,0x6db18)
         m.mem_write(ctx,geom)
         m.mem_write(gp,bytes([99])*720000+b'END!')
-        c.run(0x6e0a0,0,budget=350000000)
+        if direct:
+            from unicorn import UC_HOOK_CODE
+            calls=[]
+            def trace(m,pc,size,user):calls.append(pc)
+            for address in (0x6c204,0x6e0a0,0x6beec):
+                m.hook_add(UC_HOOK_CODE,trace,begin=address,end=address)
+            for address in (0xefa10,0xefa30):c.stub(address,'NOOP')
+            assert c.get(0x6df60)!=0xeafe8218
+            c.put(0x10726c,7);c.put(0x149368,0)
+            # If no RAW is pending, the original code must still issue its request.
+            c.put(c.symbols['pending'],0)
+            c.run(0x6df60,ctx-4)
+            assert calls==[0x6c204] and c.get(0x149368,1)==8
+            calls.clear();c.put(0x149368,0);c.put(c.symbols['pending'],1)
+            c.run(0x6df60,ctx-4,budget=350000000)
+            assert calls==[0x6e0a0,0x6beec] and c.get(0x149368,2)==0,calls
+            print('PASS native request for JPEG only, zero second sensor requests for a valid RAW')
+        else:
+            assert c.get(0x6df60)==0xeafe8218
+            c.run(0x6e0a0,0,budget=350000000)
         width=960 if enough else 800
         frame=c.get(mmio+0x48)
         assert (frame!=gp)==enough

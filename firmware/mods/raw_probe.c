@@ -333,11 +333,17 @@ void raw_probe_finish(u32 status) {
     release();busy=0;
     write_log();
 }
+#ifdef HM_DIRECT_BENCH
+#include "direct.h"
+#endif
 void raw_probe_apply(void) {
     if(WORD(0x107260)!=0x149338 || WORD(0xde760)!=0xda8e5)return;
     u32 site=FW_PHOTO_SHUTTER_CALL;
     enabled=patch32(site,FW_WORD_PHOTO_SHUTTER_CALL,branch(site,(u32)pair_shutter));
     raw_on=state.raw;
+#ifdef HM_DIRECT_BENCH
+    if(enabled)direct_install();
+#endif
 }
 #else
 int raw_develop(u8 *buf,int w,int h){(void)buf;(void)w;(void)h;return 0;}

@@ -51,10 +51,15 @@ def seal(path):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--listing", action="store_true")
+    ap.add_argument("--bench-direct",action="store_true",help="simulator only, no hardware qualification")
     ap.add_argument("--fw", choices=sorted(fwaddrs.BUILDS), default="v008",
                     help="firmware build to target (default v008)")
     ap.add_argument("-o", "--output")
     args = ap.parse_args()
+    if args.bench_direct:
+        if args.fw!="v008" or not args.output or not args.output.endswith("/direct.lab"):
+            ap.error("The direct experiment requires v008 and a separate direct.lab output")
+        CFLAGS.append("-DHM_DIRECT_BENCH")
     if not args.output:
         args.output = os.path.join(HERE, "HACK.BIN") if args.fw == "v008" else \
             os.path.join(HERE, "build", args.fw, "HACK.BIN")

@@ -70,9 +70,14 @@ npm run firmware
 python3 tests/camera.py --flash-model
 python3 tests/parity.py
 python3 tests/detail.py
+python3 tests/configuration.py
+node tests/pack-local.mjs
+python3 tests/detail.py --direct
 ```
 
 These tests exercise the real compiled ARM extension, firmware routines and browser engine. A simulator supplies storage, sensor data, display buffers and timing. It checks fallback, keys, settings, flash decisions, a complete DNG strip, cable detection, install and recovery. Synthetic test pixels have no optical or colour calibration significance.
+
+The last test builds a temporary simulator-only variant. On v008, the task at 0x6df60 normally sets a second capture request through 0x6c204 after the native JPEG setup. For an eligible RAW frame the experiment enters frame completion directly. It counts calls to the request routine, compares the entire scaler input against the browser and checks that JPEG-only mode still requests its sensor frame. The distributed card modules exclude this experiment. Real sensor timing, interrupts and gallery completion still require physical validation.
 
 ## Credits and licensing
 

@@ -80,10 +80,17 @@ test('Both packed formats and DNG preserve the same 10-bit values',()=>{
  assert.deepEqual(decodeRaw(b),raw)
  b[33]^=1;assert.throws(()=>decodeRaw(b),/integrity/)
  const rf=new Uint8Array(1165376),r=new DataView(rf.buffer)
- rf.set(Buffer.from('RF16'));[1,512,rf.length,0,0,1280,720,1600,728,544,1164800].forEach((x,i)=>r.setUint32(4+4*i,x,true))
+ rf.set(Buffer.from('RF16'));[1,512,rf.length,0,31,1280,720,1600,728,544,1164800,512,1165344].forEach((x,i)=>r.setUint32(4+4*i,x,true))
  for(const off of [512,544+1164800])for(let i=0;i<32;i+=4)r.setUint32(off+i,0xa516a516,true)
+ r.setUint32(0x6c,1,true);r.setUint32(0x184,1,true);r.setUint32(0x188,0xa0,true)
+ for(let i=544+1152000;i<1165344;i+=4)r.setUint32(i,0xa516a516,true)
  rf.set(raw,544)
- assert.deepEqual(decodeRaw(rf),raw);rf[512]=0;assert.throws(()=>decodeRaw(rf),/guard/)
+ assert.deepEqual(decodeRaw(rf),raw)
+ for(const [offset,error] of [[16,/complete/],[512,/guard/],[1165200,/padding/]]){
+  rf[offset]^=1;assert.throws(()=>decodeRaw(rf),error);rf[offset]^=1
+ }
+ for(let i=544;i<544+1600;i+=4)r.setUint32(i,0xa516a516,true)
+ assert.throws(()=>decodeRaw(rf),/Unwritten/)
  const header=read('firmware/mods/dng_header.h','utf8').split('{')[1].match(/[0-9]+/g)
  const dng=new Uint8Array(header.length+1843200),view=new DataView(dng.buffer)
  dng.set(header.map(Number))

@@ -17,7 +17,16 @@ export function decodeRaw(buf){
  if(word(0)==='RF16'){
   demand(bytes.length===1165376 && at(4)===1 && at(8)===512 && at(12)===bytes.length &&
          at(24)===1280 && at(28)===720 && at(32)===1600 && at(36)===728 && at(40)===544 && at(44)===1164800)
-  for(const off of [512,544+1164800]) for(let i=0;i<32;i+=4)demand(at(off+i)===0xa516a516,'RF16 guard check failed.')
+  demand(at(16)===0&&at(20)===31&&at(48)===512&&at(52)===1165344&&
+    at(0x64)===0&&at(0x68)===0&&at(0x6c)===1&&at(0x70)===0&&at(0x74)===0&&at(0x78)===0&&
+    at(0x184)===1&&at(0x188)===0xa0,'The RF16 capture did not complete successfully.')
+  const intact=(off,n)=>{
+   for(let p=off;p<off+n;p+=4)if(at(p)!==0xa516a516)return false
+   return true
+  }
+  demand(intact(512,32)&&intact(1165344,32),'RF16 guard check failed.')
+  demand(intact(544+1152000,12800),'RF16 padding changed.')
+  for(let y=0;y<720;y++)demand(!intact(544+y*1600,1600),'Unwritten RF16 row.')
   return bytes.slice(544,544+1152000)
  }
  demand(half(0)===0x4949 && half(2)===42,'Choose a Charmera DNG, R10, RF16 or a JPEG / PNG reference.')

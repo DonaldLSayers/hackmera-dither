@@ -6,6 +6,12 @@ export const builds={
  v008:'5b352e46f1f52175cb4da2278be8db32ecc36be4943424d58cfd8e2cc9c4386f',
  v012:'5c08c0e1ac6a6c458c7d071e39dbc667867310f6c9611f91919ae2ab8fc12a6f'
 }
+// Separate fingerprints keep a stale, damaged or cross-build manifest from
+// silently producing a different program in the factory update slot.
+const loaderHashes={
+ v008:'e7fc1eaa9dd1c6a9b44d4f17b9a89545b2fb381715ffc3f9ceb53e733d411810',
+ v012:'438a4309759a0d0c2f8020d5fdd7bb9a8f98c614a7b2e9c98fa7cf6ce78c9357'
+}
 const end=0x169000, original='202505201029', update='202612250101'
 export const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('')
 export async function classify(raw){
@@ -45,7 +51,7 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
  const image=new Uint8Array(base.subarray(0,end))
  const restore={...updateFile(image.slice(),original),'HACK.BIN':module}
  const loader=Uint8Array.from(manifest[target].loader.match(/../g),b=>parseInt(b,16))
- if(loader.length!==172)throw Error('Unexpected loader length.')
+ if(loader.length!==172||await hash(loader)!==loaderHashes[target])throw Error('This loader does not match the selected firmware. Reload the page before trying again.')
  image.set(loader,0x21824)
  // If selected, acknowledge the early call and play the sound after loading SD settings instead.
  if(settings.defer || !settings.sounds[0])new DataView(image.buffer).setUint32(0x61bc+512,0xe3a00001,true)
@@ -53,8 +59,20 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
   if(!bytes||!bytes.length||bytes.length>size)throw Error('Replacement resource exceeds its slot.')
   image.fill(0,at,at+size);image.set(bytes,at)
  }
- if(assets.logo)replace(assets.logo,0x161600,3584)
- soundSlots.forEach(([,at,size],i)=>{if(assets[i])replace(assets[i],at,size)})
+ if(assets.logo){
+  if(assets.logo[0]!==255||assets.logo[1]!==216||assets.logo.at(-2)!==255||assets.logo.at(-1)!==217)throw Error('Invalid startup picture.')
+  replace(assets.logo,0x161600,3584)
+ }
+ soundSlots.forEach(([,at,size,rate,bits],i)=>{
+  const audio=assets[i]
+  if(!audio)return
+  const dv=new DataView(audio.buffer,audio.byteOffset,audio.byteLength)
+  if(audio.length<=44||dv.getUint32(0)!==0x52494646||dv.getUint32(4,true)!==audio.length-8||
+     dv.getUint32(8)!==0x57415645||dv.getUint16(20,true)!==1||dv.getUint16(22,true)!==1||
+     dv.getUint32(24,true)!==rate||dv.getUint16(34,true)!==bits||dv.getUint32(40,true)!==audio.length-44)
+   throw Error('Invalid replacement sound.')
+  replace(audio,at,size)
+ })
  const install={...files,...updateFile(image,update)}
  validBundle(install);validBundle(restore)
  return {files,install,restore}

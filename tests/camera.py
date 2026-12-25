@@ -15,10 +15,10 @@ def u32(v):return struct.pack('<I',v)
 def check(test,label):
     if not test:raise AssertionError(label)
 class Camera:
-    def __init__(self,target,stock,card):
+    def __init__(self,target,stock,card,symbol_file=None):
         self.target=target;self.dc=0;self.ticks=100
         self.fw=f=fwaddrs.BUILDS[target]['addr']
-        self.symbols={name:BASE+int(k,16) for k,_,name in (row.split() for row in (ROOT/f'build/{target}.map').read_text().splitlines())}
+        self.symbols={name:BASE+int(k,16) for k,_,name in (row.split() for row in (symbol_file or ROOT/f'build/{target}.map').read_text().splitlines())}
         self.mu=m=Uc(UC_ARCH_ARM,UC_MODE_ARM)
         m.mem_map(0,0x800000)
         m.mem_write(0,stock[512:0x120000])
@@ -89,6 +89,7 @@ class Camera:
             m.mem_write(a,text.encode()+b'\0');value=len(text)
         elif kind=='TICKS':value=self.ticks
         elif kind=='DC':value=self.dc
+        elif kind=='FRAME_SLOT':value=0x250000+16*sum(k=='POST' for k,a,b in self.events)
         else:self.events.append((kind,a,b))
         m.reg_write(UC_ARM_REG_R0,value&0xffffffff)
         m.reg_write(UC_ARM_REG_PC,m.reg_read(UC_ARM_REG_LR))
