@@ -154,13 +154,12 @@ export function withoutSimulations(card,remove){
 export function space(card,raw){
  if(!card.volume)return null
  const {capacity,cluster}=card.volume,round=n=>Math.ceil(n/cluster)*cluster
- const free=card.volume.free??Math.max(0,capacity-card.sizes.reduce((a,n)=>a+round(n),0)-5*cluster)
+ const free=Math.max(0,capacity-card.sizes.reduce((a,n)=>a+round(n),0)-5*cluster)
  const recent=card.photos.slice(0,20)
  const mean=recent.length?recent.reduce((a,f)=>a+round(f.size),0)/recent.length:0
  return {free,shots:mean?Math.floor(free/(mean+cluster+(raw?round(1845000):0))):null}
 }
 export async function readDirectory(dir){
- if(dir.remote)return dir.scan()
  const found=[]
  let hasDCIM=false
  async function scan(d,prefix=''){
@@ -177,7 +176,7 @@ export async function readDirectory(dir){
  return inspectCard(files,dir,hasDCIM)
 }
 export async function chooseCard(forceInput=false){
- if(!forceInput&&window.showDirectoryPicker){
+ if(!forceInput){
   const dir=await window.showDirectoryPicker({mode:'read',id:'charmera'})
   return readDirectory(dir)
  }
@@ -195,22 +194,4 @@ export function folderFiles(){
   }
   input.click()
  })
-}
-
-// Expose only read operations to the same byte-verification path used after a
-// direct copy. The folder picker cannot include empty directories.
-export async function verificationFolder(){
- const entries=await folderFiles()
- const files=new Map(entries.map(([name,f])=>[name.toUpperCase(),f]))
- return {
-  keys:()=>files.keys(),
-  async getDirectoryHandle(name){
-   if(!entries.some(([path])=>path.toUpperCase().startsWith(name+'/')))throw Error('Missing folder.')
-  },
-  async getFileHandle(name){
-   const f=files.get(name.toUpperCase())
-   if(!f)throw Error('Missing '+name+'.')
-   return {getFile:async()=>f}
-  }
- }
 }

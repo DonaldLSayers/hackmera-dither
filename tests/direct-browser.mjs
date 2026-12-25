@@ -8,7 +8,7 @@ import {exercised} from './fixtures.mjs'
 import {cardId,defaultSettings,encodeConfig} from '../web/model.js'
 import {decodeConfig} from '../web/card.js'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
-const base='http://127.0.0.1:'+service.httpServer.address().port
+const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
 try{
  const page=await browser.newPage()
@@ -16,7 +16,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  const click=s=>page.locator(s).click()
- await page.goto(base,{waitUntil:'networkidle'})
+ await page.goto(base,{waitUntil:'networkidle',timeout:30000})
  for(const target of ['v008','v012']){
   const films=exercised(),settings={...defaultSettings(),target,active:cardId(films[1].id)}
   const data=encodeConfig(films,settings)
@@ -58,18 +58,34 @@ try{
   await click('#connect');await click('#modal button:has-text("Remember this card")')
   await page.waitForSelector('#modal',{state:'hidden'})
   await page.selectOption('#start',{index:2})
-  await page.reload({waitUntil:'networkidle'})
+  await page.reload({waitUntil:'networkidle',timeout:30000})
   await page.waitForSelector('#card-strip:visible')
   assert.match(await page.textContent('#card-strip'),new RegExp(target))
   assert.equal(await page.locator('.card-look').count(),3)
   assert.equal(await page.inputValue('#start'),'Video')
   await click('#reset-camera')
   assert.equal(await page.inputValue('#start'),'Menu')
+  await page.selectOption('#start',{index:1})
+  await click('#send')
+  await click('#modal button:has-text("Write and verify")')
+  await page.waitForSelector('#modal',{state:'hidden'})
+  const saved=await page.evaluate(async()=>{
+   const disk=await navigator.storage.getDirectory()
+   const file=async name=>(await disk.getFileHandle(name)).getFile()
+   return {config:[...new Uint8Array(await (await file('HACKMERA.DAT')).arrayBuffer())],module:(await file('HACK.BIN')).size}
+  })
+  const synced=decodeConfig(new Uint8Array(saved.config))
+  assert.equal(synced.settings.start,1)
+  assert.equal(synced.target,target)
+  assert.equal(saved.module,65536)
+  assert.equal(synced.films.length,4)
+  assert.ok(synced.films.some(f=>f.name==='TRY-X 400'))
+  assert.ok(!synced.films.some(f=>f.name==='PINE 400'))
   await click('#connect');await click('#modal button:has-text("Disconnect")')
   await click('nav a[href="#install"]')
-  await page.reload({waitUntil:'networkidle'})
+  await page.reload({waitUntil:'networkidle',timeout:30000})
   assert.ok(await page.isHidden('#card-strip')&&await page.isHidden('#saved-card'))
-  console.log('PASS',target,'Chromium private drive, stale card write refused, verified single removal, automatic reconnect and forget')
+  console.log('PASS',target,'Chromium private drive, stale card write refused, removal, automatic reconnect, sync, verification and forget')
  }
  assert.deepEqual(errors,[])
 }finally{await service.close();await browser.close()}

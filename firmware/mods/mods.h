@@ -30,7 +30,6 @@ void detail_release(u32 status);
 int raw_headroom(u32 bytes);
 int raw_develop(u8 *,int,int);
 void usb_arm(int requested);
-void usb_identify(void);
 int usb_waiting(void);
 int usb_detect(void);
 void usb_saved(void);

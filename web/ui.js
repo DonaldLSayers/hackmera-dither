@@ -53,7 +53,6 @@ export function pick(accept,callback,multiple=false){
  input.click()
 }
 export async function folder(mode='read'){
- if(!window.showDirectoryPicker)throw Error('Use desktop Chrome or Edge for direct card access, or open individual files.')
  return window.showDirectoryPicker({mode,id:'charmera'})
 }
 export function download(data,name,type){
@@ -74,7 +73,7 @@ export function drawCover(c,src){
 }
 export async function picture(file,w,h){
  if(file.size>30000000)throw Error('Choose a picture smaller than 30 MB.')
- const img=await createImageBitmap(file.materialize?await file.materialize():file)
+ const img=await createImageBitmap(file)
  const c=canvas(w,h)
  drawCover(c,img);img.close()
  return c

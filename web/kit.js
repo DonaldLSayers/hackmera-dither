@@ -79,11 +79,10 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
 }
 export async function writeCard(dir,files,expected){
  validBundle(files)
- if(Object.keys(files).some(n=>/^jh_/i.test(n)))throw Error('Use the separate first-install procedure.')
- if(dir.remote)return dir.write(files,expected)
  const report=await readText(dir,'HACKLOG.TXT')
  if(!report?.startsWith('Hackmera ')||!report.includes(' '+expected+' '))throw Error('Open the root of a card with a matching Hackmera log. For a first install, use the install package.')
  for await(const name of dir.keys())if(/^jh_/i.test(name))throw Error('There is already an update on this card. Remove it before syncing.')
+ if(Object.keys(files).some(n=>/^jh_/i.test(n)))throw Error('Use the separate first-install procedure.')
  for(const [name,bytes] of Object.entries(files))await writeChecked(dir,name,bytes)
 }
 async function writeChecked(dir,name,bytes){

@@ -1,5 +1,4 @@
 import {installer} from './install.js'
-import {linux,connectionHelp} from './connect.js'
 import {zipSync} from 'fflate'
 import {readDirectory} from './card.js'
 import {soundSlots,rgb565,cardId} from './model.js'
@@ -168,8 +167,6 @@ export function camera(state,save,onRestore,onWritten){
   update()
   actions.push(count,el('div',{className:'sync-list'},...choices.map(x=>x.row)),select)
   if(assets.logo||soundSlots.some((_,i)=>assets[i])||settings.defer!==(card?.config?.settings.defer||false))actions.push(el('p',{className:'warning'},'The startup picture, replacement sounds and early power-on behaviour only change during installation.'))
-  if(connected&&!card.dir&&linux&&!card.usb)actions.push(button('Set up direct USB sync',connectionHelp,'Usb'))
-  if(card?.usb&&card.warning)actions.push(el('p',{className:'warning'},card.warning))
   if(connected&&card.dir)actions.push(button('Write and verify',async e=>{
    const btn=e.currentTarget
    btn.disabled=true

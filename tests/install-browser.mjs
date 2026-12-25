@@ -1,11 +1,11 @@
 // Optional integration test. Serve the built app, load independent references
 // into an isolated tab and use only temporary directories, never a camera.
 // LIVE_REFERENCE=1 exercises the two fixed GitHub URLs instead of local fixtures.
-import {chromium,firefox} from 'playwright'
+import {chromium} from 'playwright'
+import {testDrive} from './browser-drive.mjs'
 import {preview} from 'vite'
 import {resolve,join} from 'node:path'
-import {readFile,mkdtemp,mkdir,copyFile,writeFile,rm} from 'node:fs/promises'
-import {tmpdir} from 'node:os'
+import {readFile} from 'node:fs/promises'
 import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {references} from '../web/reference.js'
@@ -13,12 +13,9 @@ import {decodeConfig} from '../web/card.js'
 const headers=JSON.parse(await readFile('vercel.json')).headers[0].headers
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0,headers:Object.fromEntries(headers.map(({key,value})=>[key,value]))}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
-const root=await mkdtemp(join(tmpdir(),'hackmera-reader-'))
 const fixture=r=>join('.research/repos',r.repo,r.file)
 try{
- await mkdir(join(root,'DCIM'))
- await copyFile('web/public/sunset.jpg',join(root,'DCIM/PICT0001.jpg'))
- for(const [engine,ref] of [[chromium,references.early],[firefox,references.late]]){
+ for(const [engine,ref] of [[chromium,references.early],[chromium,references.late]]){
   const browser=await engine.launch()
   try{
    const p=await browser.newPage({viewport:{width:1150,height:840}})
@@ -53,7 +50,7 @@ try{
     if(process.env.LIVE_REFERENCE)return r.continue()
     return r.fulfill({body:data,headers:{'access-control-allow-origin':'*'}})
    })
-   await p.goto(base+'/',{waitUntil:'networkidle'})
+   await p.goto(base+'/',{waitUntil:'networkidle',timeout:30000})
    await inspect('intro')
    await click('#manual')
    await click('#manual-sensor')
@@ -95,20 +92,21 @@ try{
    assert.equal(config.settings.raw,false)
    assert.equal(config.settings.detail,ref===references.early)
    await inspect('transfer')
-   if(engine===firefox){
-    for(const [name,b] of Object.entries(installer))await writeFile(join(root,name),b)
-    await writeFile(join(root,'HACK.BIN'),Buffer.alloc(10))
-    await pick('#verify-reader',root)
+   {
+    const put=await testDrive(p)
+    for(const [name,b] of Object.entries(installer))await put(name,b)
+    await put('HACK.BIN',Buffer.alloc(10))
+    await click('#verify-reader')
     await p.waitForSelector('#reader-status:has-text("Copy mismatch")')
     assert.ok(await p.isHidden('#step-5'))
-    await writeFile(join(root,'HACK.BIN'),installer['HACK.BIN'])
-    await pick('#verify-reader',root)
+    await put('HACK.BIN',installer['HACK.BIN'])
+    await click('#verify-reader')
     await p.waitForSelector('#step-5:visible')
     assert.ok(await p.isHidden('#activate-update'))
     await inspect('startup')
    }
    assert.deepEqual(errors,[])
-   console.log('PASS',engine.name(),ref.target,process.env.LIVE_REFERENCE?'live GitHub':'local references','CSP, corrupt/mismatched firmware, recovery and install',engine===firefox?'and microSD verification':'')
+   console.log('PASS',engine.name(),ref.target,process.env.LIVE_REFERENCE?'live GitHub':'local references','CSP, corrupt/mismatched firmware, recovery and install','and microSD verification')
   }finally{await browser.close()}
  }
-}finally{await service.close();await rm(root,{recursive:true,force:true})}
+}finally{await service.close()}

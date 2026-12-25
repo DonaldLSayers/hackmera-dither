@@ -1,4 +1,4 @@
-import {chromium,firefox} from 'playwright'
+import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {readFile,mkdir,mkdtemp,writeFile,rm} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
@@ -29,7 +29,7 @@ try{
    'DCIM/PICT0001.JPG':jpg,'DCIM/PICT0002.JPG':jpg,'RAW/PICT0002.DNG':raw,'HMVOL.TXT':'{"capacity":32000000000,"cluster":32768}'}
   for(const [name,data] of Object.entries(files))await writeFile(join(root,name),data)
  }
- for(const browserType of [chromium,firefox]){
+ for(const browserType of [chromium]){
   const browser=await browserType.launch()
   try{
    const p=await browser.newPage({viewport:{width:1360,height:820}})
@@ -37,10 +37,15 @@ try{
    const errors=[]
    p.on('pageerror',e=>errors.push(e.message))
    p.on('request',req=>{if(!req.url().startsWith(base)&&!req.url().startsWith('blob:'))errors.push('non-local request')})
-   await p.addInitScript(()=>{delete window.showDirectoryPicker})
+   // Exercise the read-only fallback for directories blocked by Chromium.
+   await p.addInitScript(()=>{window.showDirectoryPicker=async()=>{throw Error('Directory restricted')}})
    await p.goto(base+'/',{waitUntil:'networkidle'})
    const click=s=>p.locator(s).click(),text=s=>p.locator(s).textContent()
    async function connect(selector){
+    if(!selector.includes('Verify updated')){
+     await click(selector)
+     selector='#modal button:has-text("Open read-only folder")'
+    }
     const [chooser]=await Promise.all([p.waitForEvent('filechooser'),click(selector)])
     await chooser.setFiles(card)
    }

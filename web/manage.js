@@ -72,7 +72,7 @@ export function manage(original,exportFilm,onVerified){
    el('ol',{},el('li',{},'Keep a copy of the old HACKMERA.DAT on your computer.'),
     el('li',{},'Replace only HACKMERA.DAT next to DCIM with the downloaded file. Keep its exact name, even if your browser added a number.'),
     el('li',{},'Choose this card again below to verify the change.')),
-   button('Verify updated card',async()=>finish(await chooseCard(),data,ids),'FolderOpen','primary'),
+   button('Verify updated card',async()=>finish(await chooseCard(!original.dir),data,ids),'FolderOpen','primary'),
    button('Back to selection',show))
  },'Download',original.dir?'secondary':'primary')
  function show(){

@@ -10,10 +10,6 @@ const files='web/public/kit/'
 const module=read(files+'v008.arm'),manifest=JSON.parse(read(files+'manifest.json'))
 const films=starters(),settings=defaultSettings()
 const req={target:'v008',module,manifest,films,settings}
-test('Linux connector only accepts the corresponding published modules',()=>{
- const app=read('web/public/hackmera-connect.py','utf8')
- for(const [target,info] of Object.entries(manifest))assert.ok(app.includes("'"+target+"': '"+info.sha256+"'"))
-})
 test('New v008 cards keep high detail and JPEG only, with independent overrides',async()=>{
  for(const [opts,detail,raw] of [[{},1,0],[{detail:false},0,0],[{raw:true},1,1],[{detail:false,raw:true},0,1]]){
   const {files}=await pack({...req,settings:{...defaultSettings(),...opts}})

@@ -2,7 +2,7 @@
 
 [Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
 
-Hackmera extends the Kodak Charmera’s factory menus and photo processing. Connect a camera or choose **Skip for now** to edit film simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
+Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Direct folder access is required. Connect a camera or choose **Skip for now** to edit film simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
 
 **New v008 defaults.** Detail 960 is on for Normal and film simulations. RAW saving is off. To opt into DNG files, turn on **RAW + JPG**. The two settings are independent. Existing saved choices take priority.
 
@@ -23,8 +23,8 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 1. **Identify the camera.** Insert a microSD card and connect by USB-C. Choose the top folder of its drive, one level above DCIM. With no installation record, the app checks one JPEG locally. Confirm that the photo came from this camera running its factory software. The wrong sensor driver can freeze Photo or Video. Choose a different original JPEG if needed. Only select a sensor manually if you have identified it independently.
 2. **Download the Kodak firmware to hack it.** Hackmera needs a clean base to build both the installer and the recovery ZIP. A personal chip backup is optional. Choose **Get v008 from GitHub** or **Get v012 from GitHub** as appropriate, or open a matching local .bin. Only the download button requests the public file from GitHub. It uses a fixed revision and checks the full file by SHA-256 (a file fingerprint). Both paths check the program separately. Camera files stay on your computer. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
 3. **Save a way back.** Back up all media including internal photos. Fully charge the camera. Save the recovery ZIP on your computer. It restores the selected public Kodak build, resets settings and replaces special-edition artwork. A complete copy of your own chip is the only way to preserve your exact original image.
-4. **Transfer the installer.** Use a backed-up FAT32 card with a photo in DCIM and no previous Hackmera files or JH_ updates. The app builds everything locally.
-   - Over USB-C, allow the browser to copy the files or, in Zen and Firefox, extract the inactive ZIP on your computer and copy the files next to DCIM. Keep the name HMXFER.DAT so an incomplete transfer cannot start an update. Eject safely, disconnect and reconnect, then verify the saved files in the app. If you have to close the tab, repeat the checks with the same settings and choose **Verify again**.
+4. **Transfer the installer.** Use a backed-up FAT32 card with a DCIM folder and no previous Hackmera files or JH_ updates. The app builds everything locally.
+   - Over USB-C, select the camera drive and allow Chromium to copy the files. Keep the name HMXFER.DAT so an incomplete transfer cannot start an update. Eject safely, disconnect and reconnect, then verify the saved files in the app. If you have to close the tab, repeat the checks with the same settings and choose **Verify again**.
    - With a microSD reader, use the separate reader option. Extract the installation ZIP and copy its contents to the top of the card. The update is already active. Eject and reinsert the card in the reader to verify the copy before putting it into the camera.
 5. **Start the update.** For USB-C, only after verification, rename HMXFER.DAT to the exact name shown. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional. Eject safely and unplug. With the card inside, power on and leave the camera untouched through 100%. Hold Power for about two seconds to turn off and restart. Reconnect and use **Check installation**. Once startup is confirmed, remove the installation JH_ file. Keep the module and settings on the card.
 
@@ -46,13 +46,9 @@ Repeat the startup sequence in step 5. Once the original menu is back, remove bo
 
 Turn on the camera with the card inside, wait for the menu and plug in USB-C. With the drive open, you can browse photos, read settings and review the simulations on the camera. **Sync to card → Write and verify** applies your selection, camera preferences, optional animation and card module. Eject safely before unplugging. Restart the camera to use the new settings. Reconnecting alone never writes to the card.
 
-- **Browsers with direct folder access** can remember a previously verified installation. Choose **Card → Remember this card**. While the app is visible it checks the saved folder for a matching startup record. The browser may ask for permission again. Use **Disconnect and forget card** to clear the saved connection.
-- **Zen and Firefox on Linux** can use [Hackmera Connect](https://charmera.jakub.computer/hackmera-connect.py). Download it, open a terminal in the download folder and run `python3 -I hackmera-connect.py` as your normal user. Use the tab it opens or paste the private session link into Zen. Allow local access if prompted. Open the drive in Files if it does not appear automatically. Press Ctrl+C in the terminal to stop. The program also exits after 15 minutes without requests.
-- **Manual transfer** remains available. Download the card files, extract the ZIP, copy its contents next to DCIM and eject the card. Use this method to update the card module on an older Hackmera installation. The existing loader can stay in place.
+Choose **Card → Remember this card** to let Chromium reconnect to a previously verified installation. While the app is visible it checks the saved folder for a matching startup record. The browser may ask for permission again. Use **Disconnect and forget card** to clear the saved connection.
 
-Hackmera Connect listens on this computer only. It accepts the production site’s origin and a random session key. It checks Linux for a single mounted Charmera FAT drive. The stock camera is read-only through this connection. Sync requires the 0.2.3 or later USB build label, a matching successful boot log and a valid configuration. Any pending or staged installer blocks writes. The connector can replace only HACKMERA.DAT, HMINTRO.DAT and the matching published HACK.BIN. Download a fresh connector when the app offers a newer module. The connector cannot flash the internal firmware.
-
-The new USB label and battery sample have been tested in simulation. The Linux detector has recognised a physical camera running Kodak software. Direct sync on physical Hackmera hardware still needs a test.
+If the folder is restricted, use the read-only picker to view pictures. For an existing installation you can also download the card files, extract the ZIP, copy its contents next to DCIM and eject the card.
 
 ## Gallery and settings
 
@@ -62,7 +58,7 @@ The new USB label and battery sample have been tested in simulation. The Linux d
 
 **Camera** loads preferences from the newest intact HMST0.DAT or HMST1.DAT that matches HACKMERA.DAT. Reconnecting keeps local edits and reads the remaining values from the camera. Choose **Reload settings** to discard those edits. A changed configuration carries forward the selected simulation and starts a new preference history.
 
-With Hackmera Connect, Linux supplies free space and the camera can report battery bars at USB connection. If that reading is unavailable, the app labels the most recent recorded battery sample with its photo. Folder access estimates free space using visible files and the capacity recorded at startup or entered through **Card**. Remaining shots are always estimates based on recent JPEG sizes and the RAW setting.
+The app labels the most recent recorded battery sample with its photo. It estimates free space using visible files and the capacity recorded at startup or entered through **Card**. Remaining shots are always estimates based on recent JPEG sizes and the RAW setting.
 
 ## Film simulations
 
@@ -125,8 +121,7 @@ npx playwright install chromium firefox
 npm run test:browser
 npm run test:card
 node tests/direct-browser.mjs
-# Linux with Python 3, using temporary simulated cards
-node tests/connect-browser.mjs
+node tests/browser-support.mjs
 ```
 
 To rebuild the camera files, use Python 3 and the Arm GNU embedded toolchain (tested with GCC 12.2 and binutils 2.40). For the browser engine, use Zig with its C frontend or Clang with a wasm32 linker.

@@ -1,14 +1,10 @@
-import {verificationFolder} from './card.js'
-import {identifyJPEG,classify,stageCard,inactiveFiles,verifyReader} from './kit.js'
+import {identifyJPEG,classify,stageCard,verifyReader} from './kit.js'
 import {references,source,fetchReference} from './reference.js'
-import {linux} from './connect.js'
 import {$,el,action,button,dialog,close,pick,folder,bytes,toast} from './ui.js'
 
 export function installer(kit,zip){
  let card=null,step=0,family=null,manual=false,base=null,target=null,recovered=false
  let request=null,revision=0,staged=null,reader=null
- const direct=!!window.showDirectoryPicker
- const canChoose=direct||'webkitdirectory' in document.createElement('input')
  const confirmed=()=>family&&(manual||$('original-photo').checked)
  const compatible=()=>confirmed()&&base&&references[family].target===target
  const ready=()=>compatible()&&$('confirm').checked&&recovered
@@ -43,7 +39,6 @@ export function installer(kit,zip){
    $('reference').href=source(ref)
   }
   if(n===3)$('restore-explainer').textContent='This ZIP restores Kodak '+target+' for '+references[family].sensor+' cameras. It may differ from the version your camera shipped with.'
-  if(n===4&&!canChoose)$('reader-guide').open=true
   if(!$('page-install').hidden){
    const title=$('step-'+n).querySelector('h1')
    title.tabIndex=-1
@@ -188,26 +183,17 @@ export function installer(kit,zip){
    note('package-status','Check your Downloads folder for Hackmera-'+target+'-restore.zip. Keep it separate from the installer.','success')
   }finally{gate()}
  })
- $('usb-transfer').hidden=!canChoose
- $('install-method').textContent=direct?
-  'Select the drive and allow writing. We’ll use a temporary name so an incomplete copy cannot start an update.':
-  'During the first installation, this browser has read-only access. Download the ZIP and copy its contents to the drive. The temporary name keeps the update inactive until we verify it. '+(linux?'Once Hackmera is running, use Hackmera Connect for direct USB sync in this browser.':'After installation, use Chrome or Edge for direct sync or keep copying files manually.')
- $('stage-label').textContent=direct?'Copy inactive files':'Download inactive ZIP'
- $('transfer-copy').textContent=direct?
-  'The first copy check passed. The file HMXFER.DAT is still inactive. Leave its name unchanged for now.':
-  'Extract the inactive ZIP on your computer. Copy its contents next to DCIM, outside any folder. Keep the name HMXFER.DAT for now.'
  async function transfer(isReader){
   if(!ready()||step!==4)return
   const id=revision,output=isReader?'reader-status':'transfer-status'
-  const picker=!isReader&&direct
   // Ask for the directory during the button press, before asynchronous
   // package creation can consume the browser’s user activation.
-  const destination=picker?await folder('readwrite'):null
+  const destination=isReader?null:await folder('readwrite')
   if(id!==revision||step!==4)return
   $('stage').disabled=$('package').disabled=$('verify-stage').disabled=$('verify-reader').disabled=true
   if(isReader){reader=null;$('copy-steps').hidden=true}
   else{staged=null;$('transfer-guide').hidden=true}
-  note(output,picker?'Writing and checking the inactive files. Keep the cable connected.':'Building the ZIP on this device…')
+  note(output,!isReader?'Writing and checking the inactive files. Keep the cable connected.':'Building the ZIP on this device…')
   try{
    const {install}=await kit(target,base)
    if(id!==revision||step!==4)return
@@ -216,8 +202,7 @@ export function installer(kit,zip){
     reader=install
     $('copy-steps').hidden=false
    }else{
-    if(picker)await stageCard(destination,install)
-    else zip(inactiveFiles(install),target+'-inactive')
+    await stageCard(destination,install)
     if(id!==revision||step!==4)return
     staged=install
     $('transfer-guide').hidden=false
@@ -238,7 +223,7 @@ export function installer(kit,zip){
  async function verify(isReader){
   if(!ready()||step!==4||(isReader&&!reader))return
   const output=isReader?'reader-status':'transfer-status',id=revision
-  const dir=direct?await folder():await verificationFolder()
+  const dir=await folder()
   if(id!==revision||step!==4)return
   $('verify-stage').disabled=$('verify-reader').disabled=$('stage').disabled=$('package').disabled=true
   note(output,'Comparing the saved files with your installer…')

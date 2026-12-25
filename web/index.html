@@ -97,15 +97,13 @@
     <h1>Connect your Charmera</h1>
     <p>Insert the microSD card and plug in the camera with USB-C. Choose the camera drive in the folder picker, one level above <code>DCIM</code>.</p>
     <button id="choose-card" class="primary"><i data-i="Usb"></i>Connect camera</button>
-    <p id="usb-status" hidden role="status"></p>
     <div id="saved-card" hidden>
      <p id="saved-status" role="status"></p>
      <button class="secondary" id="saved-reconnect">Reconnect saved card</button>
      <button class="muted" id="forget-card">Forget card</button>
     </div>
     <a class="skip" href="#films">Skip for now · Edit film simulations →</a>
-    <button class="muted" id="direct-usb" hidden>Already installed? Direct USB sync on Linux</button>
-    <p class="fineprint">The camera appears as a drive. Hackmera checks the card for a previous installation and can read one JPEG to identify the camera. Your photos stay on this device.</p>
+    <p class="fineprint">Connecting gives Hackmera read access. It checks for a previous installation and can read one JPEG to identify your camera. Writing requires your permission. Photos stay on this device.</p>
     <button class="muted" id="manual">Identify camera without a card</button>
    </div>
    <div class="features">
@@ -168,14 +166,14 @@
   </div>
   <div class="step" id="step-4" hidden>
    <h1>Transfer the installer</h1>
-   <p>Use a backed-up microSD card in the camera’s FAT32 format. Keep at least one photo in <code>DCIM</code> so the browser can see the folder. Start with no old Hackmera files or <code>JH_</code> updates. Keep the recovery ZIP on your computer.</p>
+   <p>Use a backed-up microSD card in the camera’s FAT32 format. Make sure the card has a <code>DCIM</code> folder. Start with no old Hackmera files or <code>JH_</code> updates. Keep the recovery ZIP on your computer.</p>
    <div id="usb-transfer" class="task">
     <h2>USB-C</h2>
-    <p id="install-method"></p>
-    <button class="primary" id="stage" disabled><i data-i="Usb"></i><span id="stage-label"></span></button>
+    <p id="install-method">Hackmera starts with read-only access. Choose the camera drive and allow writing to copy the installer. The temporary filename keeps the update inactive until you verify the copy and rename it.</p>
+    <button class="primary" id="stage" disabled><i data-i="Usb"></i><span id="stage-label">Copy inactive files</span></button>
     <div id="transfer-guide" hidden>
      <ol class="instructions">
-      <li id="transfer-copy"></li>
+      <li id="transfer-copy">The first copy check passed. Leave <code>HMXFER.DAT</code> under its temporary name for now.</li>
       <li><strong>Keep this tab open.</strong> Eject the drive safely, unplug and reconnect USB-C. Wait for the drive to return. This lets us check the saved copy.</li>
       <li><strong>Choose the camera drive again.</strong> We’ll compare every installer file before revealing the name that starts the update.</li>
      </ol>
@@ -219,7 +217,6 @@
    <p class="safety" id="cleanup" hidden>After a successful startup, remove only the installation file beginning with <code>JH_</code> from the drive. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files. Reconnect to enable syncing.</p>
    <button class="primary" id="update-card"><i data-i="FolderSync"></i>Sync camera files</button>
    <button class="secondary" id="remember-card" hidden>Remember this card for automatic reconnection</button>
-   <button class="secondary" id="installed-usb" hidden>Set up direct USB sync on Linux</button>
    <a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a>
    <button id="reinstall" class="muted">How to reinstall</button>
   </div>
@@ -245,5 +242,5 @@
 <dialog id="modal"><div class="row"><h2 id="modal-title"></h2><button class="icon" id="dismiss" aria-label="Close dialog"><i data-i="X"></i></button></div><div id="dialog-content"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Enable JavaScript to edit film simulations locally.</noscript>
-<script type="module" src="/app.js"></script>
+<script type="module" src="/start.js"></script>
 </body></html>

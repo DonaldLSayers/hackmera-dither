@@ -1,6 +1,6 @@
 {
   "name": "hackmera",
-  "version": "0.2.3-dev",
+  "version": "0.2.2-dev",
   "license": "0BSD",
   "private": true,
   "type": "module",

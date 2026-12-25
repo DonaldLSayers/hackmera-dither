@@ -1,0 +1,49 @@
+import '@fontsource-variable/inter/wght.css'
+import '@fontsource/ibm-plex-mono/latin-400.css'
+import './style.css'
+import './install.css'
+import {$,el,button,dialog,close,icon} from './ui.js'
+
+// Check the actual folder picker as well as the browser family. Mobile and
+// embedded versions can advertise Chromium without access to a USB drive.
+const chromium=navigator.userAgentData?.brands?.some(b=>b.brand==='Chromium')||
+ /\b(?:Chromium|Chrome|HeadlessChrome)\//.test(navigator.userAgent)
+const supported=chromium&&window.isSecureContext&&typeof window.showDirectoryPicker==='function'
+if(supported){
+ import('./app.js').catch(()=>{
+  dialog('Hackmera could not load',el('p',{},'Check your internet connection and reload the app.'),
+   button('Reload',()=>location.reload(),null,'primary'))
+ })
+}else{
+ // Keep the feature list and recovery instructions readable. The editor,
+ // storage, drive access and firmware builder are never started here.
+ document.title='Chromium required · Hackmera'
+ $('page-install').hidden=false
+ $('wizard').classList.add('welcome')
+ $('manual').hidden=document.querySelector('.skip').hidden=true
+ document.querySelector('.connection h1').textContent='Chromium required'
+ document.querySelector('.connection p').textContent='Use desktop Chromium or Google Chrome to open Hackmera.'
+ document.querySelector('.connection .fineprint').textContent='You can still read the features and recovery instructions here.'
+ $('choose-card').replaceChildren(icon('Copy'),'Get the link for Chromium')
+ const show=()=>{
+  const link=el('input',{type:'text',readOnly:true,ariaLabel:'Hackmera link',value:location.origin+location.pathname})
+  link.onclick=()=>link.select()
+  const copy=button('Copy link',async()=>{
+   try{
+    await navigator.clipboard.writeText(link.value)
+    copy.replaceChildren(icon('Check'),'Link copied')
+   }catch{
+    link.focus()
+    link.select()
+    copy.textContent='Copy the selected link'
+   }
+  },'Copy','primary')
+  dialog('Open Hackmera in Chromium',
+   el('p',{},'Hackmera needs direct access to the camera drive to verify the installer and sync settings and film simulations.'),
+   el('p',{},'Copy this link and open it in desktop Chromium or Google Chrome.'),
+   link,copy,button('View features',close,null,'muted'))
+ }
+ $('connect').onclick=$('choose-card').onclick=show
+ for(const a of document.querySelectorAll('header a[href^="#"]'))a.onclick=e=>{e.preventDefault();show()}
+ show()
+}

@@ -20,16 +20,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; connect-src 'self' http://127.0.0.1:* https://raw.githubusercontent.com/the-dumping-grounds/charmera-firmware-v008_test/57f517e959d6147ec636202bce99e03175fa8ef9/charmera-v008_test-2025-11-19.bin https://raw.githubusercontent.com/the-dumping-grounds/charmera-firmware-v012/39150fbc584e4cb7c5bf091f56b9888f07379578/charmera-v012-2026-01-12-clean.bin; frame-ancestors 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'"
-        }
-      ]
-    },
-    {
-      "source": "/hackmera-connect.py",
-      "headers": [
-        {
-          "key": "Content-Disposition",
-          "value": "attachment; filename=hackmera-connect.py"
+          "value": "default-src 'self'; connect-src 'self' https://raw.githubusercontent.com/the-dumping-grounds/charmera-firmware-v008_test/57f517e959d6147ec636202bce99e03175fa8ef9/charmera-v008_test-2025-11-19.bin https://raw.githubusercontent.com/the-dumping-grounds/charmera-firmware-v012/39150fbc584e4cb7c5bf091f56b9888f07379578/charmera-v012-2026-01-12-clean.bin; frame-ancestors 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; base-uri 'none'; form-action 'none'"
         }
       ]
     }

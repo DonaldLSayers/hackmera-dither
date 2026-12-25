@@ -24,7 +24,7 @@ export function linkedCard(current,connected,lost,render,canOpen){
  let savedCard=null,running=false,seq=0,misses=0,blocked=false
  const available=!!window.showDirectoryPicker&&!!window.indexedDB
  async function remember(card){
-  if(!available||!card?.installed||card.pending||!card.dir||card.dir.remote)return
+  if(!available||!card?.installed||card.pending||!card.dir)return
   const value={dir:card.dir,target:card.target}
   await saved('put',value)
   savedCard=value;seq++;misses=0;blocked=false
