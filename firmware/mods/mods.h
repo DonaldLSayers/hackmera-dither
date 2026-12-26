@@ -38,6 +38,7 @@ int usb_detect(void);
 void usb_saved(void);
 int hm_flash(const volatile u8 *);
 void hm_hud(u16 *);
+void hm_playback(u16 *,u16 *,u32,u32);
 void hm_screen(u16*,u32,u32,u32,u32);
 void hm_store(void);
 void hm_commit(void);

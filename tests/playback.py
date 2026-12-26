@@ -3,7 +3,7 @@ Only virtual files are used. Emulate media I/O and the subsequent directory resc
 """
 from pathlib import Path
 import tempfile, subprocess
-from camera import Camera, LAB, UC_ARM_REG_R0, UC_ARM_REG_PC, UC_ARM_REG_LR
+from camera import Camera, LAB, u32, UC_ARM_REG_R0, UC_ARM_REG_PC, UC_ARM_REG_LR
 from dng_header import build
 
 class Playback(Camera):
@@ -24,6 +24,74 @@ class Playback(Camera):
         m.reg_write(UC_ARM_REG_R0,value&0xffffffff)
         m.reg_write(UC_ARM_REG_PC,m.reg_read(UC_ARM_REG_LR))
 
+def check_display(c):
+    # Start at the native post of the decoded still/AVI thumbnail. Follow its
+    # actual display message through the stock jump table, frame copy and
+    # compositing code. Only simulate LCD dimensions, frame pool and panel.
+    browser=c.get(0x91a4)
+    assert browser+10==c.get(0xb9ac) and browser+1==c.get(0xb984)
+    buf,frame,dest,slot=0x300000,0x310000,0x320000,0x240000
+    c.stub(0x144b0,'FRAME_SLOT')
+    offset=0 if c.target=='v008' else 0x444
+    for pc,value in [(0xf0a24,160),(0xf0a60,80),(0xf0a9c,1)]:
+        c.mu.mem_write(pc+offset,u32(0xe3a00000+value)+u32(0xe12fff1e))
+    c.put(c.get(0xa780),buf)
+    c.put(c.get(0x15c04)+24,slot)
+    c.put(slot,dest)
+    c.put(slot+4,0)
+    # Use the actual positions of the battery, card, playback and movie
+    # icons from each build. Fill the icons with distinctive test pixels.
+    table=c.get(0x147a8)
+    flags=c.get(0x147a0)
+    def draw(media=1,flag=0,count=1,ready=1,screen=0x104,shade=0):
+        c.put(c.get(0x7be4),screen)
+        c.mu.mem_write(browser+1,bytes([ready]))
+        c.mu.mem_write(browser+4,bytes([flag]))
+        c.mu.mem_write(browser+10,bytes([count,0]))
+        c.mu.mem_write(c.get(0x9b74)+8,bytes([media]))
+        pixels=bytearray(shade.to_bytes(2,'little')*12800)
+        for y in range(80):pixels[y*320+48:y*320+272]=b'AB'*112
+        c.mu.mem_write(buf,bytes(pixels))
+        c.mu.mem_write(frame-4,b'HEAD'+bytes(25600)+b'TAIL')
+        # 0x15b70 skips these icons in the live photo and video modes.
+        icons=[] if screen in (0x101,0x102,0x10d) else [1,8,0x18]+([0x3a] if media==3 else [])
+        c.mu.mem_write(flags,bytes(16))
+        for i in icons:
+            p=c.get(0x147ac)+12*i
+            w,h,x,y=[c.get(p+j,2) for j in (0,2,8,10)]
+            c.put(table+4*i,0x340000)
+            c.mu.mem_write(0x340000,b'XY'*(w*h))
+            pos=flags+4*(i//32)
+            c.put(pos,c.get(pos)|(1<<(i%32)))
+            for row in range(y,y+h):
+                start=320*row+2*x
+                pixels[start:start+2*w]=b'XY'*w
+        c.events.clear()
+        c.run(0xa584,0,0,0,0,0,c.get(0xa780),0,0,0,0,0,c.get(0x94a4),end=0xa5a0)
+        [(kind,_,msg)]=c.events
+        assert kind=='POST' and msg==0x27000000+buf
+        c.events.clear()
+        c.put(0x250000,frame)
+        c.run(0x16c2c,msg,end=0x153cc)
+        assert [c.reg(i) for i in range(4)]==[frame,dest,1,0]
+        assert c.mu.mem_read(frame-4,4)==b'HEAD' and c.mu.mem_read(frame+25600,4)==b'TAIL'
+        after=c.mu.mem_read(frame,25600)
+        assert all(after[y*320+48:y*320+320]==pixels[y*320+48:y*320+320] for y in range(80)), 'picture or right icons changed'
+        assert after[:320*32]==pixels[:320*32], 'top icons changed'
+        return after if after!=pixels else None
+    baseline=None
+    for media in [1,3]:
+        for shade in [0,0x0841,0xffff]:
+            out=draw(media,shade=shade)
+            assert out is not None, 'no hint reached the playback LCD'
+            hint=[int.from_bytes(out[320*y+x*2:320*y+x*2+2],'little') for y in range(40,76) for x in range(24)]
+            assert hint.count(0xf609)>30 and hint.count(0xffff)>40
+            if baseline is None:baseline=hint
+            assert hint==baseline, 'hint must remain legible on non-black margins'
+    assert not draw(media=8)
+    assert not draw(flag=4) and not draw(flag=8) and not draw(count=0) and not draw(ready=0)
+    assert not draw(screen=0x105) and not draw(screen=0x102)
+
 def exercise(target,base,out):
     subprocess.run(['node','tests/generate.mjs',target,base,out],check=True)
     image=next((out/'install').glob('JH*')).read_bytes()
@@ -33,24 +101,7 @@ def exercise(target,base,out):
     c.run(0x220d8,2)
     assert c.key(0x104,48)==[0x7008]
     assert c.key(0x104,4)!=[0x7008]
-    browser=c.get(0x91a4)
-    assert browser+10==c.get(0xb9ac) and browser+1==c.get(0xb984)
-    screen=0x300000
-    def draw(flag,count,ready=1,used=False):
-        frame=bytearray(25600)
-        for y in range(80):
-            frame[y*320+48:y*320+272]=b'AB'*112
-            if y<20 or y>64 or used:frame[y*320+272:y*320+320]=b'XY'*24
-        c.mu.mem_write(screen,bytes(frame))
-        c.mu.mem_write(browser+1,bytes([ready]))
-        c.mu.mem_write(browser+4,bytes([flag]))
-        c.mu.mem_write(browser+10,bytes([count,0]))
-        c.run('hm_hud',screen)
-        after=c.mu.mem_read(screen,25600)
-        assert all(not a or a==b for a,b in zip(frame,after))
-        return {i//2%160 for i,(a,b) in enumerate(zip(frame,after)) if a!=b}
-    assert draw(0,1) and min(draw(0,1))>=136 and max(draw(0,1,used=True))<24
-    assert not draw(4,1) and not draw(8,1) and not draw(0,0) and not draw(0,1,0)
+    check_display(c)
     assert c.fw['PHOTO_PATH']==c.get(0x2ba8)
     c.stub(c.fw['UNLINK'],'UNLINK')
     c.stub(0xe2ff0 if target=='v008' else 0xe3418,'STAT')

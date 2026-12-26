@@ -4,11 +4,15 @@
 
 Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or open the **Film simulations** tab to edit simulations locally. The app processes camera files in your browser. Photos, videos and local firmware files stay on your computer.
 
-## What’s new in 0.2.6
+## What’s new in 0.2.7
+
+The playback hint now appears in the lower-left margin of saved photos and stopped video previews. The previous build drew it in the live viewfinder routine, which these screens skip. Existing Hackmera installations can update from **Overview** without reinstalling Kodak software.
+
+### Also in 0.2.6
 
 - **[Videos in Gallery](https://charmera.jakub.computer/#gallery).** Play Charmera clips with sound, jump to any point, switch to fullscreen and download the original AVI. No conversion or upload is needed.
 - **[Original filters in Settings](https://charmera.jakub.computer/#camera).** Choose the filters you want beside your film simulations. Both tabs show the same choices. Use **Sync to card** to send them to the camera.
-- **[Delete a photo or video in playback](#delete-a-photo-or-video).** A trash icon shows how to open Kodak’s delete menu. Deleting the current JPEG also removes its verified Hackmera RAW partner.
+- **[Delete a photo or video in playback](#delete-a-photo-or-video).** Hold Play to open Kodak’s delete menu. Deleting the current JPEG also removes its verified Hackmera RAW partner.
 - **Clearer camera menus.** The controls below Date & Time are grouped into Camera Settings and Sound Settings. The installer keeps the Kodak startup picture.
 
 [Link your camera](https://charmera.jakub.computer/#install) once to sync settings and film simulations, browse media and reconnect on future visits. Choose a separate folder on your computer to enable backups before automatic updates. [See the test checklist](TESTING.md).
@@ -71,12 +75,12 @@ Both methods download the matching public Kodak software from GitHub and verify 
 ### Delete a photo or video
 
 1. In Photo, tap **Play** to open playback. Use the arrows to find the photo or video. Stop video playback first.
-2. Hold **Play** for about two seconds. Look for the trash icon with **HOLD ▶ 2S** in a free side margin.
+2. Look for the trash icon with **HOLD ▶ 2S** at the lower left. Hold **Play** for about two seconds.
 3. Choose the **current file** and confirm. Check the choice before confirming. **Delete All** is a separate Kodak command that affects the gallery.
 
 For one photo, Hackmera first lets Kodak delete the selected JPEG. If that succeeds, it checks the saved capture record against the JPEG size and the matching DNG’s header and settings. It removes the verified DNG and the matching capture record. If the DNG is already gone, the JPEG still deletes. If the pair cannot be verified, the DNG stays on the card. Deleting a video leaves photos with the same number alone. This pairing applies only to **Delete Current**. Deleting a JPEG on a computer or using **Delete All** does not run this check.
 
-The [Kodak manual](https://petapixel.com/assets/uploads/manuals/kodak/kodak-charmera-manual.pdf#page=5) describes the original Play gesture. The hint and paired deletion run from the updated Hackmera card module. Both builds have passed simulated deletion tests. Physical confirmation is still pending.
+The [Kodak manual](https://petapixel.com/assets/uploads/manuals/kodak/kodak-charmera-manual.pdf#page=5) describes the original Play gesture. Paired deletion requires the 0.2.6 or newer card module. The on-screen hint requires 0.2.7 or newer. Tests on both builds follow the camera’s playback display path and use disposable files to check paired deletion.
 
 ## Connecting after installation
 

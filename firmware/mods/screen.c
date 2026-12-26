@@ -132,35 +132,32 @@ static void lamp(u16 *f,int y){
         f[(y+j)*160+7+j]=0xffff;
     }
 }
-/* Playback uses the same final icon pass as Photo. The stock 7008 handler
-   checks that the browser is ready (+1) and has an item (+10). Bits 2/3
-   gate file navigation while a movie is playing or paused. Keep the 112px
-   picture intact and skip occupied rows in both 24px side gutters. */
-static void delete_hint(u16 *f){
-    volatile u8 *browser=(volatile u8 *)RAM32(0x91a4);
-    if(!browser[1] || !*(volatile u16 *)(browser+10) || (browser[4]&12) || CARD_OUT)return;
-    for(int x=136;x>=0;x-=136){
-        int span=0;
-        for(int y=78;y>=1;y--){
-            int i=0;
-            while(i<24 && !f[y*160+x+i])i++;
-            span=i==24?span+1:0;
-            if(span<29)continue;
-            const u8 bin[]={28,127,0,65,85,85,85,65,127};
-            for(i=0;i<9;i++)for(int j=0;j<7;j++)
-                if(bin[i]&(1<<j))f[(y+i)*160+x+8+j]=YELLOW;
-            text(f,x,y+12,"HOLD",0xffff);
-            for(i=0;i<7;i++)fill(f,x+1,y+21+i,1+2*(i<4?i:6-i),1,YELLOW);
-            text(f,x+10,y+21,"2S",0xffff);
-            return;
+/* Playback posts 0x27, which goes through 0x15b30 instead of the live
+   viewfinder. Draw on the disposable LCD copy after Kodak's icons and
+   before its panel transfer. Never change the decoded image or its file.
+   The card indicator ends at y=23 on the left. The battery, file type and
+   video controls use the right margin or the centre of the frame. */
+void hm_playback(u16 *f,u16 *dest,u32 wait,u32 flags){
+    if(SCREEN==0x104 && !CARD_OUT){
+        volatile u8 *browser=(volatile u8 *)RAM32(0x91a4);
+        int type=*(volatile u8 *)(RAM32(0x9b74)+8);
+        if((type==1 || type==3) && browser[1] && *(volatile u16 *)(browser+10) && !(browser[4]&12)){
+            static const u16 bin[]={0x038,0x1ff,0,0x082,0x0aa,0x0aa,0x0aa,0x0aa,0x082,0x0fe};
+            fill(f,0,40,24,36,0);
+            for(int j=0;j<10;j++)for(int i=0;i<9;i++)
+                if(bin[j]&(1<<i))f[(42+j)*160+8+i]=YELLOW;
+            text(f,1,55,"HOLD",0xffff);
+            for(int i=0;i<7;i++)fill(f,2,65+i,1+2*(i<4?i:6-i),1,YELLOW);
+            text(f,11,65,"2S",0xffff);
         }
     }
+    ((void(*)(u16 *,u16 *,u32,u32))0x153cc)(f,dest,wait,flags);
 }
 static int previous=-1,previous_flash=-1;
 static u32 changed,flash_changed;
 void hm_hud(u16 *f){
     ((void(*)(u16 *))0x14444)(f);
-    if(SCREEN!=0x102){previous=-1;if(SCREEN==0x104)delete_hint(f);return;}
+    if(SCREEN!=0x102){previous=-1;return;}
     int row=menu,n=active;
     if(row>=0 && row<=9){settings(f,row,0);previous=-1;return;}
     u32 now=NOW();

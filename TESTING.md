@@ -1,4 +1,4 @@
-# Hackmera 0.2.6 test checklist
+# Hackmera 0.2.7 test checklist
 
 Start with the gallery. You can finish sections 1 and 2 in desktop Chrome or Chromium without changing your camera. For a camera already running Hackmera, go straight to section 3 to test linking, verified backups and automatic updates.
 
@@ -89,7 +89,7 @@ The photo timeline uses the clock recorded at capture. An incorrect clock can pu
 ### Original filters and playback
 
 - [ ] Open **Settings → Original filters** with Hackmera connected. Turn off Warm. In **Film simulations → Original filters** check Warm is off. Change it in either tab and check the other. Normal must stay on. Sync and restart to check the list on the camera.
-- [ ] Tap Play in Photo. Check for the trash icon and **HOLD ▶ 2S** beside a photo and a stopped video. Open the menu by holding Play for two seconds. Cancel without deleting anything.
+- [ ] Tap Play in Photo. Check for a yellow trash icon and **HOLD ▶ 2S** at the lower left of a saved photo and a stopped video. Check the first preview and subsequent files. The hint should disappear during video playback and in the delete menu. Open the menu by holding Play for two seconds. Cancel without deleting anything.
 - [ ] For deletion tests use only disposable captures on a backed-up card. Choose the current file each time. **Never select Delete All.** Delete a JPEG-only photo, a RAW + JPEG pair and a short video. Reconnect and verify that the selected files and the paired DNG are gone and that other files are intact.
 - [ ] For a second disposable RAW + JPEG pair, remove just its DNG on the computer. Delete the JPEG on the camera, then reconnect and check that the JPEG is gone.
 

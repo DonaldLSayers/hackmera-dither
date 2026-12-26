@@ -204,6 +204,8 @@ static int install(int apply){
     CALL(FW_PHOTO_FINISH_CALL,FW_WORD_PHOTO_FINISH_CALL,finish);
     CALL(FW_FLASH_READ_1,0xe5d00000,decide);
     CALL(FW_FLASH_READ_2,0xe5d00000,decide);
+    if(RAM32(0x9b74)!=(FW_ID_WORD==0xda8e5?0x10d100:0x10ce00))return 0;
+    CALL(0x15bc0,branch(0x15bc0,0x153cc),hm_playback);
     CALL(0x162f8,0xebfff851,hm_hud);
     CALL(FW_PREVIEW_DRAW_CALL,FW_WORD_PREVIEW_DRAW_CALL,hm_screen);
     CALL(FW_RECEIVE_CALL,FW_WORD_RECEIVE_CALL,receive);
