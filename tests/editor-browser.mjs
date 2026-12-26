@@ -4,6 +4,7 @@ import {resolve} from 'node:path'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {controls,defaultLook,colours,extract} from '../web/model.js'
+import {syntheticDNG} from './dng.mjs'
 
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
@@ -14,8 +15,9 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.setDefaultTimeout(5000)
  await page.goto(base+'/#films',{waitUntil:'networkidle',timeout:30000})
- const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.click('#preview-picker button:has-text("Open photo")')])
- await picker.setFiles('web/public/sunset.jpg')
+ const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.click('#preview-picker button:has-text("Choose RAW file")')])
+ assert.equal(await picker.element().getAttribute('accept'),'.dng,.r10,.rf16,.raw,.bin')
+ await picker.setFiles({name:'TEST.DNG',mimeType:'image/x-adobe-dng',buffer:syntheticDNG()})
  await page.waitForSelector('#photo-name:not(:empty)')
  assert.ok(await page.isHidden('#credit'))
  assert.ok(await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>r.name.endsWith('/sunset.jpg'))))

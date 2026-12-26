@@ -29,7 +29,7 @@ export function decodeRaw(buf){
   for(let y=0;y<720;y++)demand(!intact(544+y*1600,1600),'Unwritten RF16 row.')
   return bytes.slice(544,544+1152000)
  }
- demand(half(0)===0x4949 && half(2)===42,'Choose a Charmera DNG, R10, RF16 or a JPEG / PNG reference.')
+ demand(half(0)===0x4949 && half(2)===42,'Choose a Charmera RAW file (DNG, R10 or RF16).')
  const offset=at(4),fields={}
  demand(offset>=8&&offset+2<=bytes.length&&half(offset)<=128)
  for(let i=0;i<half(offset);i++){

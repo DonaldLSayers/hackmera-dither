@@ -397,7 +397,7 @@ function attach(next,keepEdits=false,keepInstaller=false){
  if(!next||!linking.matches(next))care.reset()
  card=next
  renderList()
- device.load(next,keepEdits,keepInstaller);photos(next)
+ device.load(next,keepEdits,keepInstaller);photos(next);view.setCard(next)
  if(!next?.config)builtins()
  connectionUI()
  if(next)$('connect').replaceChildren(icon('Check'),'Card')
@@ -457,7 +457,7 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
 async function latestRaw(){
  const dir=card?.dir
  const selected=dir?await readDirectory(dir):card?.raw.length?card:await connect('stay')
- if(!selected.raw.length)throw Error('No Charmera RAW files found. Choose the top folder of the card, its RAW folder, or a single DNG.')
+ if(!selected.raw.length)throw Error(selected.target==='v012'?'This camera shoots JPEG only. Choose a RAW file from a supported Charmera.':'No RAW photos found. Turn on RAW + JPG in Date & Time and take a photo before connecting.')
  return selected.raw[0]
 }
 async function disconnect(forget=false){

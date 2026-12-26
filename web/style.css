@@ -579,6 +579,10 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
 #preview-picker .source-options{margin-top:16px}
 #preview-picker .secondary{background:#fffefa}
 #preview-picker .secondary:hover{background:#fff}
+.raw-help{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.raw-help h3{margin-bottom:6px}
+.raw-instructions p+p{margin:6px 0 0}
+.raw-instructions strong{color:var(--ink);font-weight:600}
 @container (height < 395px){
  #preview-picker img{display:none}
  #preview-picker .source-options{margin-top:10px;gap:7px}
@@ -591,6 +595,6 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
  .preview-space:has(#preview-picker:not([hidden])){display:grid;place-items:center}
  #photo:has(#preview-picker:not([hidden])){width:min(100%,460px)}
 }
-@media(max-width:380px){
- .toolbar #open svg{display:none}
+@media(max-width:760px) and (min-height:690px){
+ #preview-help{margin-inline:15px}
 }

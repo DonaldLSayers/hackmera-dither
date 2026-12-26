@@ -2,6 +2,8 @@ import {defaultLook,namesafe} from './model.js'
 import {makeEngine,decodeRaw,shotInfo} from './engine.js'
 import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,picture,hex,icon,toast} from './ui.js'
 
+const rawFormats=['.dng','.r10','.rf16','.raw','.bin']
+
 export function viewer(current,importFilm,useRecipe,latestRaw,settings){
  const output=$('output'),ctx=output.getContext('2d')
  const detail=$('raw-detail')
@@ -53,7 +55,7 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
  function edit(){compare=false;render()}
  function label(name,type,credit=false){
   $('photo-name').textContent=name;$('photo-type').textContent=type;$('credit').hidden=!credit
-  $('preview-picker').hidden=true
+  $('preview-picker').hidden=$('preview-help').hidden=true
   for(const id of ['output','preview-tools','preview-caption','preview-stats'])$(id).hidden=false
   loaded=true;render()
  }
@@ -84,8 +86,9 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   render()
  })
  async function loadPhoto(f){
+  if(f&&!rawFormats.some(ext=>f.name.toLowerCase().endsWith(ext)))throw Error('Choose a Charmera RAW file (.DNG). You can view JPEGs in Gallery.')
+  if(f?.size>30000000)throw Error('Choose a RAW file under 30 MB.')
   const id=++stamp
-  if(f?.size>30000000)throw Error('Choose a photo under 30 MB.')
   if(!engine){
    const response=await fetch('/kit/film.wasm')
    if(!response.ok)throw Error('Couldn’t load the preview. Check your connection and try again.')
@@ -93,36 +96,45 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
    if(stamp!==id)return
    engine=next
   }
-  const raw=f&&/\.(dng|r10|bin|rf16|raw)$/i.test(f.name)
-  const packed=raw?await bytes(f):null,shot=raw?shotInfo(packed):null
-  const width=shot?.width||(raw&&settings.detail?960:800)
-  const data=raw?decodeRaw(packed):await picture(f||await (await fetch('/sunset.jpg')).blob(),800,600)
+  // Only the built-in demo uses an already processed image.
+  const packed=f?await bytes(f):null,shot=f?shotInfo(packed):null
+  const width=shot?.width||(f&&settings.detail?960:800)
+  const data=f?decodeRaw(packed):await picture(await (await fetch('/sunset.jpg')).blob(),800,600)
   if(stamp!==id)return
   hold=compare=false
-  source=raw?{data,shot}:null
+  source=f?{data,shot}:null
   dimensions(width,shot)
-  if(raw)engine.raw(data,width)
+  if(f)engine.raw(data,width)
   else engine.rgba(data.getContext('2d').getImageData(0,0,800,600).data)
-  label(f?.name||'Sunset.jpg',raw?'RAW preview':f?'Reference · 4:3':'Sample · 4:3',!f)
+  label(f?.name||'Sunset.jpg',f?'RAW preview':'Sample JPEG · 4:3',!f)
  }
- const formats='.dng,.r10,.rf16,.raw,.bin,.jpg,.jpeg,.png,.webp'
  function sourceOptions(modal=false){
   const show=async file=>{
    await loadPhoto(file)
    if(modal&&choices.isConnected)close()
   }
   const choices=el('div',{className:'source-options'},
-   button('Open photo',()=>pick(formats,show),'ImagePlus','primary'),
-   button('Latest RAW from card',async()=>show(await latestRaw()),'Usb'),
-   button('Choose one RAW file',()=>pick('.dng,.r10,.rf16,.raw,.bin',show),'FileImage'),
-   button('Use sample photo',()=>show(),'Image'))
+   button('Choose RAW file',()=>pick(rawFormats.join(','),show),'FileImage','primary'),
+   button('Latest RAW from card',async()=>show(await latestRaw()),'HardDrive'),
+   button('Try sample JPEG',()=>show(),'Image','muted'))
   return choices
  }
+ function setCard(card){
+  const guide=$('raw-guide'),unsupported=card?.target==='v012'
+  for(const help of document.querySelectorAll('.raw-help')){
+   const title=unsupported?'This camera shoots JPEG only':guide.querySelector('summary').textContent
+   const instructions=unsupported?el('p',{},'You can try the sample or choose a RAW file from a supported Charmera.'):guide.querySelector('.raw-instructions').cloneNode(true)
+   help.replaceChildren(el('h3',{},title),instructions)
+  }
+ }
+ setCard(null)
  $('preview-picker').append(sourceOptions())
- action('open',()=>pick(formats,loadPhoto))
- action('source',()=>dialog('Preview source',sourceOptions(true),
-  el('p',{},'For a new USB shot, set RAW + JPG to USB on the camera. Plug in, take a photo within 90 seconds and wait for the drive to appear.'),
-  el('p',{},'If you opened a folder once, choose Card → Reconnect card to see newer photos.')))
+ action('source',()=>{
+  const help=$('preview-help').cloneNode(true)
+  help.removeAttribute('id')
+  help.hidden=false
+  dialog('Preview source',sourceOptions(true),help)
+ })
  action('save-photo',async()=>{
   if(!loaded)return
   const b=await blob(output,'image/jpeg',.95)
@@ -155,5 +167,5 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
    await loadPhoto(file)
   }
  }))
- return {render,edit,loadPhoto}
+ return {render,edit,loadPhoto,setCard}
 }

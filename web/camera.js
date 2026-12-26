@@ -138,7 +138,7 @@ export function camera(state,save,onRestore,onWritten,connect,restoreAccess,firs
   $('settings-connect').hidden=!!card
   $('quality-info').hidden=!!cfg
   $('quality-unavailable').hidden=!(cfg&&card.target==='v012')
-  $('usb-guide').hidden=!$('quality-unavailable').hidden
+  $('raw-guide').hidden=!$('quality-unavailable').hidden
   if(cfg&&settings.defer!==cfg.settings.defer)$('mirror-text').textContent='Power-on sound changes require a fresh installation. Other controls can sync to the card.'
   $('reset-camera').hidden=!cfg||!changed
  }

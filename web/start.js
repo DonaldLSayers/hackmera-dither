@@ -5,8 +5,8 @@ import './install.css'
 import {$,el,button,dialog,close,icon} from './ui.js'
 
 $('hardware-info').onclick=()=>dialog('Does my Charmera support RAW?',
- el('p',{},'Charmeras can look identical but use different image sensors. Extra detail, RAW and the single USB shot all need the original image from the sensor.'),
- el('p',{},el('strong',{},'Earlier cameras (SP140A)'),' support all three features. Hackmera uses v008 for these cameras, even if they came with v006.'),
+ el('p',{},'Charmeras can look identical but use different image sensors. Extra detail and RAW both need the original image from the sensor.'),
+ el('p',{},el('strong',{},'Earlier cameras (SP140A)'),' support both features. Hackmera uses v008 for these cameras, even if they came with v006.'),
  el('p',{},el('strong',{},'Later cameras (OV9732)'),' use the experimental v012 build. It uses standard JPEG capture and can’t yet read the raw image from this sensor.'),
  el('p',{},'To check yours, choose ',el('strong',{},'Connect camera'),' in Chromium. Hackmera can recognise the earlier sensor from an unedited JPEG taken with the original Kodak software. If the check is inconclusive, don’t guess the version.'),
  button('Got it',close,null,'primary'))

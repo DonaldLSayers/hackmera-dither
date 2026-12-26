@@ -19,7 +19,8 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 ## 2. Film simulation editor
 
 - [ ] Open [Film simulations](https://charmera.jakub.computer/#films) with the camera disconnected. You should be able to edit locally. The original filter checkboxes should be hidden.
-- [ ] **Preview source** should appear in the photo area, with no popup or automatic sample. Choose a local photo or drop it on the canvas. Click **Preview source** above the photo. Cancel the popup and check that the photo stays open. Reopen it and try a RAW file or **Use sample photo**. No webcam option or camera permission prompt should appear.
+- [ ] **Preview source** should appear in the photo area, with no popup or automatic sample. Check the instructions for **Date & Time → RAW + JPG**. Choose a Charmera DNG or drop one on the canvas. Dropping a JPEG should leave the RAW preview unchanged and explain which file to use.
+- [ ] Click **Preview source** above the image. Cancel the popup and check that the photo stays open. Reopen it and try **Latest RAW from card** or **Try sample JPEG**. The sample should be clearly labeled. No USB shooting instructions, webcam option or camera permission prompt should appear.
 - [ ] Adjust two sliders. Reset one with its curved arrow. Only that value should change. Use Undo and Redo. Repeat on an Advanced colour channel. Resetting grain size should select Fine.
 - [ ] Try **Reset all**, then Undo. Slider defaults are zero. Reset all produces a neutral image, so Undo is how you return to your previous look.
 - [ ] Toggle the original preview, then edit a value. The edited preview should return. Resize the window and open Advanced. **Export this simulation** and **Sync to card** should remain reachable without scrolling the whole page.

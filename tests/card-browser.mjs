@@ -73,7 +73,11 @@ try{
     await click('#lightbox button:has-text("View JPEG")')
     await p.waitForSelector('.frame canvas')
     assert.equal(await text('.photo-bar strong'),'PICT0002.JPG')
-    await p.keyboard.press('Escape')
+    await click('#lightbox button:has-text("Edit simulation")')
+    await p.waitForSelector('#page-films:visible')
+    assert.equal(await text('#photo-name'),'PICT0002.DNG')
+    await click('nav a[href="#gallery"]')
+    await p.waitForSelector('#grid .tile:first-child canvas')
     assert.equal(await p.locator('#grid .tile').count(),2)
    }
    // The newest JPEG has no battery record. Identify the older reading.
@@ -88,7 +92,10 @@ try{
    await p.keyboard.press('ArrowRight')
    await p.waitForSelector('#lightbox .frame canvas')
    assert.equal(await text('.metadata h2'),process.env.CARD?'AFTER DARK':'Monochrome')
-   if(!process.env.CARD)assert.match(await text('.metadata'),/Shutter to JPEG\s*1\.29 s/)
+   if(!process.env.CARD){
+    assert.match(await text('.metadata'),/Shutter to JPEG\s*1\.29 s/)
+    assert.doesNotMatch(await text('#lightbox'),/Open in editor|Open RAW in editor|Open JPEG as reference|Edit simulation/)
+   }
    const second=await text('.photo-bar strong')
    await p.keyboard.press('ArrowLeft')
    await p.waitForSelector('#lightbox .frame canvas')
@@ -105,6 +112,7 @@ try{
    await click('#lightbox button:has-text("Edit simulation")')
    await p.waitForSelector('#page-films:visible')
    assert.equal(await text('#name'),label)
+   assert.match(await text('#photo-name'),/\.DNG$/i)
    await click('#source');await click('#modal button:has-text("Latest RAW")')
    await p.waitForSelector('#modal',{state:'hidden'})
    assert.match(await text('#photo-name'),/\.DNG$/i)

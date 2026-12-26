@@ -278,7 +278,7 @@ export async function verificationFolder(){
 }
 export function folderFiles(){
  const input=document.createElement('input')
- if(!('webkitdirectory' in input))throw Error('Folder access is unavailable. Use Open photo to select a single RAW file.')
+ if(!('webkitdirectory' in input))throw Error('Folder access is unavailable. Use Choose RAW file to select a single DNG.')
  input.type='file';input.multiple=true;input.webkitdirectory=true
  return new Promise((resolve,reject)=>{
   input.oncancel=()=>reject(new DOMException('Cancelled','AbortError'))

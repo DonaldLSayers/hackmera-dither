@@ -241,16 +241,13 @@ export function gallery(openInEditor,connect){
     if(!files.includes(meta.paired)){day.value='';await display()}
     if(token===request&&box.open&&files.includes(meta.paired))show(files.indexOf(meta.paired))
    },'FileImage'))
-   const baked=!raw&&!meta.paired&&shot?.look
-   tools.prepend(button(baked?'Use settings on sample':shot?.look?'Edit simulation':'Open in editor',async()=>{
-    // A JPEG-only shot already has its simulation baked in. Applying it
-    // again gives a misleading preview, so open that recipe on the sample.
-    await openInEditor(baked?null:raw?f:meta.paired||f,shot)
+   const negative=raw?f:meta.paired
+   // A JPEG has already been processed. Use its matching RAW or offer
+   // to apply just the recorded settings to the demo.
+   if(negative||shot?.look)tools.prepend(button(!negative?'Use settings on sample':shot?.look?'Edit simulation':'Open RAW in editor',async()=>{
+    await openInEditor(negative||null,shot)
     box.close()
    },'Pencil','primary'))
-   if(baked)tools.prepend(button('Open JPEG as reference',async()=>{
-    await openInEditor(f,null);box.close()
-   },'FileImage'))
    img=await render(f,meta)
    if(request!==token)return
    frame.replaceChildren(img)
