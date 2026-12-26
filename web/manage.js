@@ -16,7 +16,7 @@ export function manage(original,exportFilm,onVerified){
   summary.textContent=n?n+' pending removal'+(n>1?'s':'')+' · '+(films.length-n)+' will remain.'+
    (settings.remember&&remove.has(active)?' The camera will start with Normal.':''):
    editable?'Select Remove to mark a simulation. Nothing changes until you apply the selection.':
-   original.pending?'Remove the completed installer from the card and reconnect before editing.':'The last startup could not be verified. You can still export individual simulations.'
+   original.installed&&original.pending?'Remove the completed installer, then choose Refresh card in Install before editing.':'The last startup could not be verified. You can still export individual simulations.'
   apply.disabled=!n
   saveFile.disabled=!n
  }

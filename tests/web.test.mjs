@@ -126,18 +126,14 @@ test('Compiled image engine is deterministic and covers both 4:3 modes',async()=
   for(const limit of [1,2])assert.equal(engine.render(Object.fromEntries(Object.entries(controls).map(([k,v])=>[k,v[limit]]))).length,width*width*3)
  }
 })
-test('Staged installation never writes a trigger and only discloses its name after a clean read-back',async()=>{
- const {verifyInstaller,inactiveFiles}=await import('../web/kit.js')
- const install=(await pack(req)).files
- const name='JH_5408202612250101_00000000.bin'
- install[name]=new Uint8Array(0x169000)
- const store=structuredClone(inactiveFiles(install))
- const dir={getDirectoryHandle:async()=>({}),keys:async function*(){yield* Object.keys(store)},
-  getFileHandle:async n=>({getFile:async()=>new Blob([store[n]])})}
- assert.ok('HMXFER.DAT' in store&&!(name in store))
- assert.equal(await verifyInstaller(dir,install),name)
- store['HMXFER.DAT'][0]^=1
- await assert.rejects(verifyInstaller(dir,install),/mismatch/)
- store[name]=new Uint8Array()
- await assert.rejects(verifyInstaller(dir,install),/Remove existing/)
+test('A ready-to-copy update can never be written through settings sync',async()=>{
+ const {files}=await pack(req)
+ const update='JH_5408202612250101_00000000.bin'
+ const dir={keys:async function*(){},getFileHandle:async name=>{
+  assert.equal(name,'HACKLOG.TXT')
+  return {getFile:async()=>new Blob(['Hackmera test v008 ready'])}
+ }}
+ const bundle={...files,[update]:new Uint8Array(0x169000)}
+ await assert.rejects(writeCard(dir,bundle,'v008'),/first-install/)
+ await assert.rejects(writeCard(dir,{...bundle,'JH_5408202612250101_00000001.bin':bundle[update]},'v008'),/Invalid card bundle/)
 })

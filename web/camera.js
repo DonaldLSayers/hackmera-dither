@@ -157,8 +157,8 @@ export function camera(state,save,onRestore,onWritten,connect){
  action('reset-camera',()=>reload())
  const installLink=()=>el('a',{href:'#install',onclick:close},'Go to installation →')
  function sync(){
-  if(card?.pending){dialog('Remove the update first',el('p',{},'An update file is still present. Back it up and remove it, then reconnect before changing the card.'),button('Close',close));return}
   if(card?.modified&&!card.installed){dialog('Check the card',el('p',{},card.warning),button('Close',close));return}
+  if(card?.pending){dialog('Remove the update first',el('p',{},'An update file is still present. After a successful install, remove the JH_ file and choose Refresh card in Install.'),button('Close',close));return}
   if(card?.installed)return reviewSync()
   if(card){
    dialog('Install Hackmera first',el('p',{},'This card has no successful Hackmera startup. You can keep editing here and include your choices during installation.'),installLink(),button('Keep editing',close))
@@ -290,5 +290,5 @@ export function camera(state,save,onRestore,onWritten,connect){
   recovery.load(next)
  }
  mirror()
- return {load,mirror,hasEdits,get installTarget(){return wizard.target}}
+ return {load,mirror,hasEdits}
 }

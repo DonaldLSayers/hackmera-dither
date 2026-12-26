@@ -176,18 +176,21 @@
     </li>
     <li id="step-3" class="step">
      <h2 tabindex="-1">Back up and fully charge</h2>
-     <p>Save your photos and videos to your computer. Leave at least one photo in <code>DCIM</code> so Chrome can see that folder when we check the card.</p>
+     <p>Save your photos and videos to your computer. Open the backup to make sure your files are there.</p>
      <div id="install-backup" class="media-backup"></div>
-     <p class="safety">Installing resets settings and may replace special-edition artwork. Losing power during the update can leave the camera unable to start.</p>
+     <p class="safety">Installing resets settings and may replace special-edition artwork. If the camera loses power during the update, it may need hardware repair. Restore only works if the camera can still run its updater.</p>
      <label class="agree"><input id="confirm" type="checkbox" disabled>I’ve checked the sensor, backed up my photos and videos, and fully charged the camera.</label>
     </li>
     <li id="step-4" class="step">
-     <h2 tabindex="-1">Copy and check the installer</h2>
-     <p id="old-files" class="safety" hidden>Before a fresh install, move any old Hackmera files and updates starting with <code>JH_</code> to your computer. If you’re resuming the same installation, leave its files in place and go straight to the copy check below.</p>
+     <h2 tabindex="-1">Download the installer</h2>
      <button class="primary" id="stage" disabled><i data-i="Download"></i><span id="stage-label">Download installer ZIP</span></button>
      <output id="zip-status" hidden></output>
      <p id="extract-zip">Save the ZIP to your computer. <strong>Extract it</strong> and open the extracted folder.</p>
-     <p>Copy <strong id="copy-count">all the files inside</strong> to the camera drive, beside <code>DCIM</code>. Leave the ZIP and its outer folder on your computer.</p>
+    </li>
+    <li id="step-5" class="step">
+     <h2 tabindex="-1">Copy the files and start the update</h2>
+     <p id="old-files" class="safety" hidden>Before copying, move any old Hackmera files and updates starting with <code>JH_</code> to your computer. Keep your photo folders.</p>
+     <p>Copy <strong id="copy-count">all the files inside</strong> the extracted folder to the camera drive, beside <code>DCIM</code>. Leave the ZIP and the folder on your computer.</p>
      <div class="drive-pair">
       <div class="drive-tree">
        <h3><i data-i="HardDrive"></i>Before copying</h3>
@@ -201,38 +204,9 @@
        <ul id="drive-files"></ul>
       </div>
      </div>
-     <p class="fineprint">Keep your existing folders. <code>SPIDCIM</code> may be empty or missing. You don’t need to create it. Keep <code>HMXFER.DAT</code> under that name for now so the update can’t start early.</p>
-     <p>For the most reliable check, safely eject the drive and reconnect USB-C after copying. Keep this tab open.</p>
-     <button class="primary" id="verify-stage" disabled><i data-i="Check"></i>Check files on camera</button>
-     <p class="fineprint">Choose the camera drive again, one level above <code>DCIM</code>. If Chrome asks you to “Upload”, confirm to check the files on this computer.</p>
-     <output id="transfer-status" hidden></output>
-     <details><summary>Why reconnect before checking?<i data-i="ChevronDown"></i></summary>
-      <p>Your computer can keep a temporary copy in memory. Reconnecting helps us check the files saved on the card. Wait for the drive to reappear before choosing it.</p>
-      <h3>Can’t eject the camera?</h3>
-      <p>Close any files open from the camera, then try ejecting again. If you need to close this tab, reconnect here and repeat the camera and firmware checks with the same settings. You can then check the existing copy.</p>
-     </details>
-    </li>
-    <li id="step-5" class="step">
-     <h2 tabindex="-1">Rename one file to activate the installer</h2>
-     <div id="activate-update">
-      <p>The camera ignores the temporary name. The new name tells it to start the update the next time you turn it on.</p>
-      <dl class="rename">
-       <dt>Current name on the card</dt>
-       <dd class="rename-from"><i data-i="File"></i><code>HMXFER.DAT</code></dd>
-       <dt>New name</dt>
-       <dd class="rename-to">
-        <span id="name-placeholder">In step 5, click <strong>Check files on camera</strong>. The new name appears here once all files match.</span>
-        <code class="filename" id="update-name" hidden></code>
-        <button id="copy-name" class="secondary" disabled><i data-i="Copy"></i>Copy new name</button>
-       </dd>
-      </dl>
-      <p id="rename-instructions" hidden>On the <strong>camera drive</strong>, right-click the file and choose <strong>Rename</strong>. Replace the whole name, including <code>.DAT</code>, with the copied name ending in <code>.bin</code>. Press Enter to save.</p>
-      <label class="agree"><input type="checkbox" id="renamed" disabled>I renamed the file on the camera drive.</label>
-     </div>
-    </li>
-    <li id="step-6" class="step">
-     <h2 tabindex="-1">Start the update</h2>
-     <p>Once you’ve renamed the file, safely eject the drive and unplug USB-C. <strong>Leave the card inside.</strong></p>
+     <p class="fineprint">Keep the file names as they are. You should see one file starting with <code>JH_</code>. It’s fine if <code>SPIDCIM</code> is missing.</p>
+     <p><strong>Wait for the copy to finish.</strong> If you see a copy error, keep the camera off and copy the files again.</p>
+     <p><strong>Safely eject the drive</strong> on your computer, then unplug USB-C. Leave the card inside.</p>
      <div class="startup">
       <p class="fineprint">Example screens · Follow the progress on your camera</p>
       <ol>
@@ -254,14 +228,11 @@
        </li>
        <li>
         <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Example Select Mode menu with photo, video and settings icons"><use href="/install-camera.svg#menu"/></svg>
-        <div><h3>Look for the menu</h3>Depending on your settings, Photo or Video may open instead. Reconnect USB-C.</div>
+        <div><h3>Check for Hackmera</h3>Open Date &amp; Time from the menu. Scroll down past Set Date. If you see <strong>Start In</strong>, Hackmera is running.</div>
        </li>
       </ol>
      </div>
-     <p>Choose the drive once more. We’ll check that Hackmera started before you remove any installation files.</p>
-     <button id="finish-card" class="primary" disabled><i data-i="FolderOpen"></i>Check installation</button>
-     <output id="finish-status" hidden></output>
-     <p class="fineprint">After the check confirms startup, remove only the renamed update file if it’s still there. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files.</p>
+     <p class="fineprint">Once Hackmera is running, you’re done. Next time you use the card on a computer, remove only the <code>JH_</code> update file. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files.</p>
     </li>
    </ol>
    <aside class="install-aside">
@@ -290,7 +261,8 @@
   </div>
   <div class="step" id="installed" hidden>
    <h1 tabindex="-1">Hackmera detected</h1><p id="installed-info"></p>
-   <p class="safety" id="cleanup" hidden>After a successful startup, remove only the installation file beginning with <code>JH_</code> from the drive. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files. Reconnect to enable syncing.</p>
+   <p class="safety" id="cleanup" hidden>Before syncing, remove the completed installer from the drive. It’s the file beginning with <code>JH_</code>. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files. Leave USB-C plugged in and refresh the card below. If Chrome asks, choose the same drive.</p>
+   <button class="primary" id="refresh-installed" hidden><i data-i="FolderOpen"></i>Refresh card</button>
    <button class="primary" id="update-card"><i data-i="FolderSync"></i>Sync camera files</button>
    <button class="secondary" id="remember-card" hidden>Remember this card for automatic reconnection</button>
    <a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a>

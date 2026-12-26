@@ -102,7 +102,7 @@ test('Identification avoids JPEGs with Hackmera companions on restored cards',as
  entries.push(['HMXFER.DAT',new File([''],'HMXFER.DAT')])
  const card=await inspectCard(entries)
  assert.equal(card.installed,false)
- assert.match(card.warning,/HMXFER.DAT unchanged.*step 5.*Restore/)
+ assert.match(card.warning,/HMXFER.DAT.*new installer ZIP.*Restore/)
 })
 test('Backup paths preserve camera subfolders, original case and photo records only',async()=>{
  const media=['SPIDCIM/PICT0001.jpg','SPIDCIM/100Kodak/IMG0004.JPG','SPIDCIM/100Kodak/VID0004.AVI','DCIM/100Kodak/PICT0001.jpg','DCIM/PICT0001.jpg','RAW/PICT0001.DNG','HMETA/PICT0001.HMR','VIDEO/VID0001.AVI']

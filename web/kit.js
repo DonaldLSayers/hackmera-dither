@@ -141,27 +141,12 @@ export function makeWav(samples,index){
  return b
 }
 
-// A staged copy cannot start a stock update. Keep the final name off the card
-// until every byte has been checked. The folder picker cannot attest that
-// the user physically reconnected the drive before selecting it.
-export function inactiveFiles(install){
- validBundle(install)
- const update=Object.keys(install).find(n=>/^JH_/.test(n))
- if(!update||install[update].length!==end||!install['HACK.BIN']||!install['HACKMERA.DAT'])throw Error('Missing update files.')
- return Object.fromEntries(Object.entries(install).map(([name,b])=>[name===update?'HMXFER.DAT':name,b]))
-}
 export async function checkDestination(dir){
  const names=[]
  for await(const n of dir.keys())names.push(n.toUpperCase())
  if(names.some(k=>k.startsWith('JH_')))throw Error('Remove existing JH_ updates from this card first.')
  await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Select the camera drive one level above DCIM. Keep at least one photo in DCIM so Chrome can see it.')})
  return names
-}
-export async function verifyInstaller(dir,install){
- const files=Object.entries(inactiveFiles(install))
- await checkDestination(dir)
- await compareFiles(dir,files)
- return Object.keys(install).find(n=>/^JH_/.test(n))
 }
 export async function compareFiles(dir,files){
  for(const [name,b] of files){

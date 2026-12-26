@@ -88,9 +88,10 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  const staged=files.has('HMXFER.DAT')
  if(log&&config?.target&&log[2]!==config.target)warning='The boot log and the card target disagree. Check which camera this card belongs to.'
  if(!photos.length&&!copiedPhotos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
- if(staged&&!warning)warning='There’s an unfinished transfer on this card. Leave HMXFER.DAT unchanged. To install, repeat the setup checks and check the existing copy in step 5. For Kodak software, open Restore.'
+ if(staged&&!warning)warning='HMXFER.DAT belongs to an older installer or a restore. For a fresh install, move it off the card and download a new installer ZIP. For Kodak software, open Restore.'
  const installed=!!(ready&&config&&files.get('HACK.BIN')?.size===65536&&!warning)
  const modified=!!(log||files.has('HACK.BIN')||files.has('HACKMERA.DAT')||pending||staged)
+ if(pending&&!installed&&!warning)warning='There’s already an update on this card. Don’t combine installers. Only start the camera if you intended to install that update and the copy finished.'
  if(modified&&!installed&&!warning)warning='Camera files are present, but a successful Hackmera startup could not be verified.'
  if(config){
   if(target==='v012')config.settings.raw=config.settings.detail=false

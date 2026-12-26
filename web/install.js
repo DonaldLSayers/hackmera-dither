@@ -1,13 +1,11 @@
-import {inactiveFiles,verifyInstaller} from './kit.js'
-import {verificationFolder} from './card.js'
 import {mediaBackup} from './backup.js'
 import {references,source} from './reference.js'
-import {note,progress,focusTitle,copyFilename,checkPhoto,chooseSensor,readFirmware} from './guide.js'
+import {note,progress,focusTitle,checkPhoto,chooseSensor,readFirmware} from './guide.js'
 import {$,el,icon,action,pick} from './ui.js'
 
 export function installer(kit,zip){
  let card=null,family=null,manual=false,base=null,target=null
- let request=null,revision=0,staged=null,busy=false
+ let request=null,revision=0,prepared=false,busy=false
  const backup=mediaBackup('install-backup',refresh)
  const steps=Array.from($('install-steps').children)
  function focusPhotoCheck(){
@@ -18,19 +16,16 @@ export function installer(kit,zip){
  const confirmed=()=>family&&(manual||$('original-photo').checked)
  const compatible=()=>confirmed()&&base&&references[family].target===target
  const ready=()=>compatible()&&$('confirm').checked
- const canCheck=()=>!!(ready()&&(staged||card?.staged))
  function currentStep(){
   if(!card&&!family&&$('family').hidden)return 1
   if(!confirmed())return 2
   if(!compatible())return 3
   if(!ready())return 4
-  if(!$('update-name').textContent)return 5
-  return $('renamed').checked?7:6
+  return prepared?6:5
  }
  function refresh(){
   const waiting=busy||backup.active
   const n=currentStep()
-  const verified=n>=6
   if($('wizard').dataset.step!==String(n)){
    $('wizard').dataset.step=n
    $('step-count').textContent='Step '+n+' of '+steps.length
@@ -44,36 +39,23 @@ export function installer(kit,zip){
   backup.disabled=busy||!compatible()
   $('confirm').disabled=waiting||!compatible()
   $('stage').disabled=waiting||!ready()
-  $('verify-stage').disabled=waiting||!canCheck()
-  $('copy-name').disabled=$('renamed').disabled=waiting||!verified
-  $('finish-card').disabled=waiting||n!==7
-  $('name-placeholder').hidden=verified
-  $('update-name').hidden=$('rename-instructions').hidden=!verified
-  $('activate-update').classList.toggle('verified',verified)
-  for(const [id,done] of [['choose-card',n>1],['get-reference',n>3],['stage',canCheck()],['verify-stage',verified]]){
+  for(const [id,done] of [['choose-card',n>1],['get-reference',n>3],['stage',prepared]]){
    $(id).className=done?'secondary':'primary'
   }
  }
  function showFiles(files){
   // The illustration is an example until we have the exact ZIP contents.
-  const names=files?Object.keys(files):['HACK.BIN','HACKMERA.DAT','HMXFER.DAT']
+  const names=files?Object.keys(files):['HACK.BIN','HACKMERA.DAT','JH_….bin']
   $('copy-count').textContent=files?'all '+names.length+' files inside':'all the files inside'
   $('drive-files').replaceChildren(
    ...Array.from($('drive-before').children,node=>node.cloneNode(true)),
    ...names.map(name=>el('li',{className:'added'},icon('File'),el('code',{},name),el('span',{},'New'))))
  }
- function clearVerification(){
-  $('update-name').textContent=''
-  $('renamed').checked=false
-  note('transfer-status','')
-  note('finish-status','')
- }
  function clearTransfer(){
-  staged=null
+  prepared=false
   $('stage-label').textContent='Download installer ZIP'
   note('zip-status','')
   showFiles(null)
-  clearVerification()
  }
  function forgetFile(){
   revision++
@@ -120,14 +102,12 @@ export function installer(kit,zip){
   $('old-files').hidden=!next?.modified
   $('install-guide').hidden=document.querySelector('.install-heading').hidden=!!next?.installed
   $('installed').hidden=!next?.installed
-  note('connection-status',next?(next.staged?
-   'An unfinished copy is on the card. Repeat the checks with the same settings, then check that copy in step 5.':
-   next.warning||'Card connected. Continue with the camera check below.'):'',next?.warning?'caution':'success')
+  note('connection-status',next?(next.warning||'Card connected. Continue with the camera check below.'):'',next?.warning?'caution':'success')
   identify(next?.family||null,next?.sample)
   if(next?.installed){
    $('installed-info').textContent='The card records a successful startup of Hackmera '+next.version+' on '+next.target+' ('+references[next.target==='v008'?'early':'late'].sensor+').'
-   $('cleanup').hidden=!next.pending
-   $('update-card').disabled=next.pending
+   $('cleanup').hidden=$('refresh-installed').hidden=!next.pending
+   $('update-card').hidden=$('update-card').disabled=next.pending
    if(!$('page-install').hidden)focusTitle($('installed').querySelector('h1'))
   }
  }
@@ -138,7 +118,6 @@ export function installer(kit,zip){
   $('original-label').scrollIntoView({block:'center'})
  })
  $('confirm').onchange=()=>{clearTransfer();refresh()}
- $('renamed').onchange=()=>{note('finish-status','');refresh()}
  function choosePhoto(){
   const id=revision
   pick('.jpg,.jpeg',async file=>{
@@ -191,11 +170,10 @@ export function installer(kit,zip){
   try{
    const {install}=await kit(target,base)
    if(id!==revision)return
-   const files=inactiveFiles(install)
-   const label=target+'-installer-usb'
-   zip(files,label)
-   staged=install
-   showFiles(files)
+   const label=target+'-installer'
+   zip(install,label)
+   prepared=true
+   showFiles(install)
    $('stage-label').textContent='Download installer ZIP again'
    note('zip-status','Installer ready · Hackmera-'+label+'.zip','success')
   }catch(e){
@@ -203,38 +181,9 @@ export function installer(kit,zip){
   }finally{
    if(id===revision){
     busy=false;refresh()
-    $('zip-status').scrollIntoView({block:'nearest'})
+    $(prepared?'extract-zip':'zip-status').scrollIntoView({block:'nearest'})
    }
   }
  })
- action('verify-stage',async()=>{
-  if(!canCheck()||busy||backup.active)return
-  const id=revision
-  clearVerification()
-  busy=true;refresh()
-  try{
-   const dir=await verificationFolder()
-   if(id!==revision)return
-   note('transfer-status','Comparing the saved files with your installer…')
-   const install=staged||(await kit(target,base)).install
-   const name=await verifyInstaller(dir,install)
-   if(id!==revision)return
-   staged=install
-   showFiles(inactiveFiles(install))
-   $('update-name').textContent=name
-   note('transfer-status','All '+Object.keys(install).length+' files match. You can now rename the update file.','success')
-  }catch(e){
-   if(id===revision&&e.name!=='AbortError')note('transfer-status','Check failed. '+e.message+' Leave HMXFER.DAT unchanged. Check the folder layout and try again.','caution')
-  }finally{
-   if(id===revision){
-    busy=false;refresh()
-    if(!$('transfer-status').hidden){
-     const result=$('update-name').hidden?'transfer-status':'activate-update'
-     $(result).scrollIntoView({block:'nearest'})
-    }
-   }
-  }
- })
- action('copy-name',()=>copyFilename('update-name'))
  return {load,get target(){return target}}
 }

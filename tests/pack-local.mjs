@@ -30,6 +30,7 @@ for(const target of ['v008','v012']){
  const [restoreName,restore]=get(kit.restore)
  assert.deepEqual(Buffer.from(restore),base.subarray(0,0x169000))
  for(const [name,b] of [[beforeName,before],[afterName,after],[restoreName,restore]]){
+  assert.equal(Buffer.from(b.subarray(0x218d0,0x218dc)).toString(),name.slice(7,19))
   assert.equal(parseInt(name.slice(-12,-4),16),b.reduce((a,b)=>a+b,0))
  }
  const ranges=[[0x61bc+512,4],[0x161600,3584],...soundSlots.map(([,at,n])=>[at,n])]

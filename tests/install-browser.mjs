@@ -2,13 +2,14 @@
 // into an isolated tab and use only temporary directories, never a camera.
 // LIVE_REFERENCE=1 exercises the two fixed GitHub URLs instead of local fixtures.
 import {chromium} from 'playwright'
-import {tmpdir} from 'node:os'
 import {preview} from 'vite'
 import {resolve,join} from 'node:path'
-import {readFile,mkdtemp,writeFile,mkdir,rm} from 'node:fs/promises'
+import {readFile} from 'node:fs/promises'
 import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {references} from '../web/reference.js'
+import {pack} from '../web/kit.js'
+import {starters,defaultSettings} from '../web/model.js'
 import {decodeConfig} from '../web/card.js'
 const headers=JSON.parse(await readFile('vercel.json')).headers[0].headers
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0,headers:Object.fromEntries(headers.map(({key,value})=>[key,value]))}})
@@ -52,7 +53,6 @@ try{
    })
    await p.addInitScript(()=>{
     Object.defineProperty(navigator,'userAgentData',{value:{platform:'macOS'}})
-    Object.defineProperty(navigator,'clipboard',{value:{writeText:async name=>{window.copiedName=name}}})
    })
    await p.goto(base+'/',{waitUntil:'networkidle',timeout:30000})
    await inspect('intro')
@@ -67,19 +67,19 @@ try{
    assert.ok(await hardware.evaluate(el=>document.activeElement===el))
    assert.ok(await p.isVisible('#step-0'))
    const timeline=p.locator('#install-steps>.step')
-   assert.equal(await timeline.count(),7)
+   assert.equal(await timeline.count(),6)
    assert.ok(await timeline.evaluateAll(steps=>steps.every((step,i)=>step.offsetHeight>0&&(!i||step.offsetTop>steps[i-1].offsetTop))))
    assert.equal(await p.locator('#install-index,#install-links').count(),0)
    assert.ok(await p.isVisible('.install-aside .features'))
    assert.equal(await p.locator('.camera-view').count(),5)
    assert.ok(await p.locator('.camera-view use').evaluateAll(nodes=>nodes.every(node=>node.getBBox().width>150)))
-   assert.equal(await p.textContent('#step-count'),'Step 1 of 7')
+   assert.equal(await p.textContent('#step-count'),'Step 1 of 6')
    await timeline.last().scrollIntoViewIfNeeded()
    assert.equal(await p.locator('#install-steps>[aria-current="step"]').getAttribute('id'),'step-0')
-   assert.ok(await p.isDisabled('#finish-card'))
+   assert.equal(await p.locator('#verify-stage,#copy-name,#renamed,#finish-card').count(),0)
    assert.ok(await p.isDisabled('#get-reference'))
    assert.ok(await p.isHidden('#photo-reminder'))
-   assert.equal(await p.locator('#step-4 h3:has-text("Eject and reconnect")').count(),0)
+   assert.doesNotMatch(await p.textContent('#step-4')+await p.textContent('#step-5'),/reconnect|rename|HMXFER|Check files on camera/i)
    await timeline.nth(1).scrollIntoViewIfNeeded()
    if(ref===references.early){
     await click('nav a[href="#camera"]')
@@ -90,7 +90,7 @@ try{
    await click('#manual-sensor')
    await click('#modal button:has-text("'+ref.sensor+'")')
    await inspect('sensor')
-   assert.equal(await p.textContent('#step-count'),'Step 3 of 7')
+   assert.equal(await p.textContent('#step-count'),'Step 3 of 6')
    await inspect('firmware')
    assert.equal(requests.length,0)
    await click('#get-reference')
@@ -111,7 +111,7 @@ try{
     assert.equal(req.url(),'https://raw.githubusercontent.com/the-dumping-grounds/'+ref.repo+'/'+ref.revision+'/'+ref.file)
    }
    await inspect('verified')
-   assert.equal(await p.textContent('#step-count'),'Step 4 of 7')
+   assert.equal(await p.textContent('#step-count'),'Step 4 of 6')
    assert.doesNotMatch(await p.textContent('#wizard'),/Save a way back|FAT32|Try direct access|Download recovery ZIP|Other ways to copy|Copy installer to camera|card reader/i)
    assert.ok(await p.isDisabled('#stage'))
    assert.ok(await p.locator('#extract-zip').evaluate(node=>node.getBoundingClientRect().top>=document.getElementById('stage').getBoundingClientRect().bottom))
@@ -133,59 +133,43 @@ try{
    await p.waitForSelector('#step-3:visible')
    assert.equal(p.url(),base+'/')
    assert.ok(await p.isChecked('#confirm'))
+   assert.equal(await p.textContent('#step-count'),'Step 5 of 6')
+   let pickers=0
+   p.on('filechooser',()=>pickers++)
    const installer=await download('#stage')
-   const current=await p.textContent('.rename-from code')
-   assert.equal(current,'HMXFER.DAT')
-   assert.ok(Object.hasOwn(installer,current))
-   assert.equal((await p.innerText('#step-5')).split(current).length,2)
-   assert.ok(await p.isVisible('#name-placeholder')&&await p.isHidden('#rename-instructions'))
-   assert.ok(await p.isDisabled('#copy-name')&&await p.isDisabled('#renamed'))
+   const update=Object.keys(installer).find(n=>n.startsWith('JH_'))
+   assert.match(update,/^JH_5408\d{12}_[A-F0-9]{8}\.bin$/)
+   const image=installer[update]
+   assert.equal(image.length,0x169000)
+   assert.equal(Buffer.from(image.subarray(0x218d0,0x218dc)).toString(),update.slice(7,19))
+   assert.equal(parseInt(update.slice(-12,-4),16),image.reduce((a,b)=>a+b,0))
+   const expected=['HACK.BIN','HACKMERA.DAT']
+   if(ref===references.early)expected.push('HMINTRO.DAT')
+   expected.push(update)
+   assert.deepEqual(Object.keys(installer),expected)
+   const module=await readFile('web/public/kit/'+ref.target+'.arm')
+   const manifest=JSON.parse(await readFile('web/public/kit/manifest.json'))
+   const original=await pack({target:ref.target,base:data,module,manifest,films:starters(),settings:defaultSettings()})
+   assert.ok(Buffer.from(image).equals(original.install[update]))
+   assert.ok(module.equals(installer['HACK.BIN']))
    const config=decodeConfig(installer['HACKMERA.DAT'])
    assert.equal(config.target,ref.target)
    assert.equal(config.settings.raw,false)
    assert.equal(config.settings.detail,ref===references.early)
+   assert.equal(await p.textContent('#step-count'),'Step 6 of 6')
+   assert.equal(await timeline.last().getAttribute('aria-current'),'step')
+   assert.deepEqual(await p.locator('#drive-files .added code').allTextContents(),expected)
+   assert.match(await p.innerText('#step-5'),/Safely eject[\s\S]*unplug USB-C[\s\S]*Turn the camera on[\s\S]*100%[\s\S]*Start In/)
+   assert.equal(await p.locator('#step-5 button,#step-5 input').count(),0)
    await inspect('transfer')
-   const root=await mkdtemp(join(tmpdir(),'hackmera-copy-'))
-   try{
-    await mkdir(join(root,'DCIM'))
-    await writeFile(join(root,'DCIM/PICT0001.jpg'),'test file')
-    const put=(name,b)=>writeFile(join(root,name),b)
-    const expected=['HACK.BIN','HACKMERA.DAT','HMXFER.DAT']
-    if(ref===references.early)expected.splice(2,0,'HMINTRO.DAT')
-    assert.deepEqual(Object.keys(installer).sort(),expected)
-    assert.deepEqual(await p.locator('#drive-files .added code').allTextContents(),expected)
-    for(const [name,b] of Object.entries(installer))await put(name,b)
-    await put('HACK.BIN',Buffer.alloc(10))
-    await pick('#verify-stage',root)
-    await p.waitForSelector('#transfer-status:has-text("Copy mismatch")')
-    assert.equal(await p.textContent('#update-name'),'')
-    assert.ok(await p.isDisabled('#renamed'))
-    await put('HACK.BIN',installer['HACK.BIN'])
-    await pick('#verify-stage',root)
-    await p.waitForSelector('#update-name:visible')
-    assert.equal(await p.textContent('#step-count'),'Step 6 of 7')
-    assert.ok(await p.isHidden('#name-placeholder')&&await p.isVisible('#rename-instructions'))
-    assert.notEqual(await p.textContent('#update-name'),current)
-    await click('#copy-name')
-    assert.equal(await p.evaluate(()=>window.copiedName),await p.textContent('#update-name'))
-    assert.match(await p.textContent('#update-name'),/^JH_5408\d{12}_[A-F0-9]{8}\.bin$/)
-    assert.equal(parseInt((await p.textContent('#update-name')).slice(-12,-4),16),installer['HMXFER.DAT'].reduce((a,b)=>a+b,0))
-    await click('#renamed')
-    assert.ok(await p.isEnabled('#finish-card'))
-    await inspect('startup')
-    // A repeat check of a different or incomplete drive must revoke the earlier activation.
-    await put('HMXFER.DAT',Buffer.alloc(5))
-    await pick('#verify-stage',root)
-    await p.waitForSelector('#transfer-status.caution')
-    assert.equal(await p.textContent('#update-name'),'')
-    assert.ok(await p.isVisible('#name-placeholder')&&await p.isHidden('#rename-instructions'))
-    assert.ok(await p.isDisabled('#copy-name')&&await p.isDisabled('#finish-card'))
-    assert.ok(!await p.isChecked('#renamed'))
-    await click('#confirm')
-    assert.ok(await p.isDisabled('#verify-stage'))
-   }finally{await rm(root,{recursive:true,force:true})}
+   assert.equal(pickers,0)
+   await click('#confirm')
+   assert.ok(await p.isDisabled('#stage'))
+   assert.ok(await p.isHidden('#zip-status'))
+   assert.equal(await p.textContent('#step-count'),'Step 4 of 6')
+   assert.ok(!(await p.textContent('#drive-files')).includes(update))
    assert.deepEqual(errors,[])
-   console.log('PASS',engine.name(),ref.target,process.env.LIVE_REFERENCE?'live GitHub':'local references','CSP, corrupt/mismatched firmware, seven-step visual timeline, ZIP and repeat verification')
+   console.log('PASS',engine.name(),ref.target,process.env.LIVE_REFERENCE?'live GitHub':'local references','CSP, corrupt/mismatched firmware, six-step timeline, exact ready-to-copy ZIP, on-camera confirmation')
   }finally{await browser.close()}
  }
 }finally{await service.close()}
