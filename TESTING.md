@@ -79,8 +79,9 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 
 - [ ] Set the correct camera clock. In Normal, take one JPEG of a non-private subject with detail and colour. On a fresh SP140A setup, RAW should be off and Detail should be 960. The finished JPEG should retain its 4:3 framing.
 - [ ] If your sensor supports it, switch **RAW + JPG** on and take a second shot with a film simulation. Wait for saving to finish. Reconnect and check for one JPEG-only shot and one JPEG/RAW pair. Confirm the new timestamps, simulation name and source size. Restore your preferred RAW setting.
-- [ ] Compare the app's camera settings with the LCD. Change one reversible option in the app. In the sync review, check which simulations are marked Keep, Add, Update or Remove.
+- [ ] Compare the app's camera settings with the LCD. Change one reversible option in the app. In the sync review, check the old and new values and which simulations are marked Keep, Add, Update or Remove. Exclude a simulation and include it again before writing.
 - [ ] With direct access, choose **Write and verify**. With read-only access, choose **Download card files**, extract the ZIP, copy its contents beside `DCIM`, wait for copying to finish, unplug USB-C, reconnect and choose **Verify copied files**. Restart and check the new setting on the camera.
+- [ ] On a linked camera, expect **Waiting for camera confirmation** after the copy. Once you restart and reconnect, look for **Sync confirmed** in Overview. If **Check sync** appears, back up your files and check the card for errors before retrying.
 - [ ] Check that your test simulation appears alongside the original filters with the right icon. Try exporting it individually under **On camera**. In **Manage**, mark only the test simulation for removal, undo the mark and optionally apply removal. Check that the other simulations and photos remain.
 
 ## 6. Restore tab without changing your camera

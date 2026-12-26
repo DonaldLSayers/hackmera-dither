@@ -232,6 +232,23 @@ export function sameCard(a,b){
 export function fileList(entries){
  return JSON.stringify(entries.map(([path,f])=>[path.toLowerCase(),f.size,f.lastModified]).sort())
 }
+// Ignore the counter and checksum, but compare the settings in use too.
+// A newer HMST file can override the defaults stored in HACKMERA.DAT.
+function unchanged(fresh,data){
+ if(data.length!==fresh.configData.length||
+    !data.every((v,i)=>i===21||(i>=4&&i<8)||fresh.configData[i]===v))return false
+ const requested=decodeConfig(data)
+ return requested.active===fresh.config.active&&
+  JSON.stringify(requested.settings)===JSON.stringify(fresh.config.settings)
+}
+// After replacing a file, a damaged FAT volume can switch to read-only while
+// cached reads still return exactly what Chrome wrote. Open a second writer
+// and abort its temporary file without replacing the user's settings.
+async function checkWritable(dir){
+ const handle=await dir.getFileHandle('HACKMERA.DAT')
+ const probe=await handle.createWritable()
+ await probe.abort()
+}
 // Settings and software have separate write paths. Recheck the reviewed
 // snapshot under a single browser-wide lock just before changing anything.
 export async function writeSettings(card,files,active){
@@ -241,14 +258,21 @@ export async function writeSettings(card,files,active){
   const fresh=await readDirectory(card.dir)
   if(!sameCard(card,fresh)||fresh.pending)throw Error('The card changed. Refresh and review the settings again.')
   if(!active())throw Error('Sync cancelled. Review the connected camera before trying again.')
-  // The write counter and its checksum change on every export, even when
-  // every actual setting and simulation is already identical.
   const data=files['HACKMERA.DAT']
-  if(!files['HMINTRO.DAT']&&data?.length===fresh.configData.length&&
-   data.every((v,i)=>i===21||(i>=4&&i<8)||fresh.configData[i]===v))return fresh
-  await writeCard(card.dir,files,card.target,true)
-  const result=await readDirectory(card.dir)
-  if(!result.installed||result.link!==card.link||result.moduleHash!==card.moduleHash||!active())throw Error('The connected card changed. Refresh to check the copy.')
+  if(!files['HMINTRO.DAT']&&unchanged(fresh,data))return fresh
+  let result
+  try{
+   await writeCard(card.dir,files,card.target,true)
+   await checkWritable(card.dir)
+   result=await readDirectory(card.dir)
+  }catch(e){
+   if(e.name==='NotAllowedError')throw Error('Chrome lost write access. Reconnect the camera and allow editing before trying again.')
+   throw Error('Sync could not be verified. Keep the camera connected. Check the drive for errors or read-only access before retrying.')
+  }
+  if(!result.installed||result.pending||result.link!==card.link||result.moduleHash!==card.moduleHash||!active())
+   throw Error('The connected card changed. Refresh to check the copy.')
+  if(result.configData.length!==data.length||!data.every((v,i)=>result.configData[i]===v)||!unchanged(result,data))
+   throw Error('The camera drive did not keep the requested settings. Check the card before retrying.')
   return result
  })
 }

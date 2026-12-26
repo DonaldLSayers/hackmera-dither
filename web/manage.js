@@ -44,9 +44,9 @@ export function manage(original,exportFilm,onVerified){
   if(!fresh?.installed||fresh.pending||fresh.target!==original.target||
     fresh.configData.length!==data.length||!data.every((b,i)=>fresh.configData[i]===b))
    throw Error('This card does not match the prepared change. Check HACKMERA.DAT and reconnect.')
-  onVerified(fresh,ids)
+  await onVerified(fresh,ids)
   close()
-  toast('Card verified. '+fresh.config.films.length+' simulations remain. Restart after the transfer finishes.')
+  toast('Copied to the drive. '+fresh.config.films.length+' simulations remain. Restart after writing finishes and reconnect to confirm.')
  }
  const apply=button('Apply removals and verify',async()=>{
   const data=current(),ids=new Set(remove)

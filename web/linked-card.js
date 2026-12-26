@@ -139,7 +139,15 @@ export function linkedCard(current,connected,lost,render,canOpen){
     if(updatePhase!=='unplug')waiting('previous')
     return
    }
-   if(initial&&initial.report===report.trim()&&initial.bootTime===log.lastModified){misses=0;return}
+   if(initial&&initial.report===report.trim()&&initial.bootTime===log.lastModified){
+    // A quick power cycle can leave both the old boot message and its
+    // timestamp unchanged. Detect a reverted file while sync is pending.
+    if(!savedCard.sync||initial.syncLost){misses=0;return}
+    const settings=await (await dir.getFileHandle('HACKMERA.DAT')).getFile()
+    const header=new DataView(await settings.slice(0,8).arrayBuffer())
+    if(stale())return
+    if(header.byteLength===8&&header.getUint32(4,true)===initial.config.hash){misses=0;return}
+   }
    const card=await readDirectory(dir)
    if(stale())return
    // A manual Kodak restore can leave the old Hackmera boot log behind.

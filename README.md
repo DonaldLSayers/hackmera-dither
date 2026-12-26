@@ -65,7 +65,8 @@ Both methods download the matching public Kodak software from GitHub and verify 
 1. Start the camera with the card inside, wait for the menu and plug in USB-C. In desktop Chrome, open **Install → Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and `DCIM` and allow edits. If Chrome offers to remember access, you can grant it for future visits.
 2. **Overview** shows the last startup version, the software on the card and any pending update. Linking writes a random identifier in `HMLINK.ID` and remembers the folder in this Chrome profile. The app recognises the card, even if another drive later gets the same name. Use **Overview → Disconnect** to pause the connection and keep your saved link. Wait for transfers to finish before unplugging USB-C. You can choose **Reconnect** or plug it back in after a restart. To remove the saved link and backup folder from this browser, choose **Card → Disconnect and forget card**. The identifier stays on the card.
 3. If a new version is available, click **Update Hackmera** to open the update guide. You can choose **Update later** before anything is written. If you already have the latest version, use **Choose backup folder** to enable future automatic updates. Use **Back up now** for another copy at any time.
-4. To change settings, open **Camera** or **Film simulations**. Review the changes under **Sync to card → Write and verify**. This changes settings, simulations and any selected startup animation. The camera loads them at startup. Once copying finishes, unplug USB-C and restart. Reconnect to see the latest camera preferences.
+4. To change settings, open **Camera** or **Film simulations**. Under **Sync to card**, review the old and new values and which film simulations to keep. Choose **Write and verify**. Hackmera checks the settings file and whether the drive still accepts writes. Wait for your computer to finish writing, then unplug USB-C and restart. Reconnect to confirm the camera actually loaded the settings and simulations.
+5. On a linked camera that reports its settings at startup, **Waiting for camera confirmation** means the app has checked the copy and is waiting for the camera to report what it loaded. If **Check sync** appears, the card returned with a different settings file. Back up your files and check the drive for errors before retrying. The app keeps the browser library and never retries a write automatically.
 
 ### Follow an update in Overview
 
@@ -200,6 +201,7 @@ node tests/restore-browser.mjs
 node tests/restore-direct.mjs
 node tests/backup-browser.mjs
 node tests/link-browser.mjs
+node tests/sync-browser.mjs
 python3 tests/detail.py --direct
 ```
 

@@ -381,6 +381,10 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
 .card-look:hover{background:var(--soft)}
 .card-look canvas,.sync-list canvas{width:22px;height:22px;image-rendering:pixelated}
 .sync-mode{font:12px var(--mono);color:var(--muted)}
+.sync-changes{display:grid;gap:8px;margin:0;padding:12px 14px;background:var(--soft);border-radius:8px;font-size:13px;max-height:24dvh;overflow:auto}
+.sync-changes>div{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+.sync-changes dd{margin:0;color:var(--muted)}
+.sync-changes strong{font-weight:600;color:var(--ink)}
 .sync-list{display:grid;max-height:32dvh;overflow:auto;border-block:1px solid var(--line);scrollbar-width:thin}
 .sync-list label{display:flex;gap:9px;align-items:center;padding:8px 4px;cursor:pointer}
 .sync-list label+label{border-top:1px solid var(--line)}

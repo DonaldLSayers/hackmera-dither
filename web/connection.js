@@ -64,6 +64,7 @@ export function connection(current,linking,attach,refresh,browse){
  function label(card){
   if(job)return job.copying?'Copying · '+percent+'%':percent==null?'Updating…':'Backing up · '+percent+'%'
   if(!linking.matches(card))return 'Link camera'
+  if(card.syncLost)return 'Check sync'
   if(failed)return 'Check camera'
   if(!entry)return 'Checking software…'
   if(card.pending)return 'Check update file'
@@ -127,9 +128,11 @@ export function connection(current,linking,attach,refresh,browse){
     update.disabled=!!job
     items.push(row('Hackmera '+entry.version+' available','Start with a verified backup. Your settings and film simulations stay on the camera.',update))
    }else if(!card.pending){
-    if(state==='current')items.push(row('Up to date','Hackmera '+entry.version+(card.settingsApplied?' · The camera loaded these settings.':''),
+    if(card.syncLost)items.push(row(card.syncLost==='previous'?'The camera kept the previous settings':'The settings file changed',
+     'The last sync couldn’t be confirmed. Check the drive for errors before retrying. Your simulations are still in this browser.',button('Review sync',()=>$('send').click(),'FolderSync','primary')))
+    else if(state==='current')items.push(row('Up to date','Hackmera '+entry.version+(card.settingsApplied?' · The camera loaded these settings.':''),
      ...(!job?[button('Check for updates',()=>online(card),null,'muted')]:[])))
-    if(state==='settings')items.push(row('Settings saved','Once the transfer finishes, unplug USB-C and restart to apply your changes.'))
+    else if(state==='settings')items.push(row('Waiting for camera confirmation','After your computer finishes writing, unplug USB-C and restart. Plug back in to check that the camera loaded your settings and film simulations.'))
     if(state==='unknown')items.push(row('Software unrecognised','Automatic changes are paused. Check the version and camera before continuing.'))
    }
    if(!job&&!card.pending&&state!=='unknown'&&!updating){
@@ -166,7 +169,7 @@ export function connection(current,linking,attach,refresh,browse){
   else if(card.pending)$('cleanup').textContent='This update file could not be verified as a completed Hackmera installer. It has been left in place. Check it before syncing.'
  }
  function statusButton(card){
-  return button(label(card),linking.matches(card)?show:login,null,'care-status'+(linking.matches(card)&&!failed?' live':''))
+  return button(label(card),linking.matches(card)?show:login,null,'care-status'+(linking.matches(card)&&!failed&&!card.syncLost?' live':''))
  }
  async function setup(){
   const card=current(),settings=linking.saved
@@ -269,6 +272,12 @@ export function connection(current,linking,attach,refresh,browse){
   const stale=()=>id!==request||card!==current()||!linking.matches(card)
   entry=null;message='';failed=false;checked=Date.now();refresh()
   try{
+   if(linking.saved.sync?.hash===card.config.hash&&card.settingsApplied===true&&!card.pending){
+    await linking.configure(card,{sync:null})
+    if(stale())return
+    message='Sync confirmed. The camera loaded your settings and film simulations.'
+    if(!viewing())toast(message)
+   }
    const info=known||await release(card.target)
    if(stale())return
    entry=info

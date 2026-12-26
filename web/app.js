@@ -81,9 +81,9 @@ document.querySelector('.brand').addEventListener('click',event=>{
 route()
 function renderList(){
  $('film-count').hidden=!card?.installed
+ const selected=new Set(card?.installed?card.config.films.map(f=>cardId(f.id)):[])
+ for(const f of films)if(f.enabled)selected.add(cardId(f.id));else selected.delete(cardId(f.id))
  if(card?.installed){
-  const selected=new Set(card.config.films.map(f=>cardId(f.id)))
-  for(const f of films)if(f.enabled)selected.add(cardId(f.id));else selected.delete(cardId(f.id))
   $('film-count').textContent=selected.size+' / 16 slots for next sync'
  }
  $('library').replaceChildren(...films.map((f,i)=>{
@@ -91,7 +91,7 @@ function renderList(){
   select.prepend(drawIcon(canvas(16,16),f.icon))
   select.setAttribute('aria-pressed',String(i===state.index))
   const toggle=tool((f.enabled?'Exclude ':'Include ')+f.name+(f.enabled?' from':' on')+' camera',f.enabled?'Eye':'EyeOff',()=>{
-   if(!f.enabled&&active===16)throw Error('Disable another simulation to make room.')
+   if(!f.enabled&&selected.size>=16)throw Error('Disable another simulation to make room.')
    f.enabled=!f.enabled;save();renderList()
   })
   toggle.setAttribute('aria-pressed',String(f.enabled))
@@ -341,7 +341,21 @@ const startupCheck=firstBoot({
  },
  browse:()=>connect('auto',true),refresh:connectionUI
 })
-const device=camera(state,save,builtins,attach,connect,transferAccess,startupCheck)
+// The linked camera acknowledges a configuration at boot. Remember which
+// copy we sent, so a return to the previous file is visible even after reload.
+async function afterSync(next,keepEdits=false){
+ const before=card
+ if(linking.matches(before)&&linking.matches(next)){
+  const pending=linking.saved.sync
+  const sync=next.settingsApplied===false?{
+   hash:next.config.hash,previous:pending?.previous??before.config.hash,settings:next.config.settings
+  }:null
+  if(pending||sync)await linking.configure(before,{sync})
+  if(card!==before)throw Error('The camera disconnected. Reconnect to check the sync.')
+ }
+ attach(next,keepEdits)
+}
+const device=camera(state,save,builtins,afterSync,connect,transferAccess,startupCheck)
 const idle=()=>!startupCheck.active&&!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&!transfer&&
  (location.hash!=='#restore'||!!linking.saved?.link&&!device.restoreActive)
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
@@ -350,7 +364,8 @@ async function autoConnect(next){
  if(!idle())return
  attach(next,device.hasEdits())
  if(!location.hash&&next.installed)location.hash='install'
- if(!['#install','#restore'].includes(location.hash))toast('Reconnected to Hackmera '+next.target+'.')
+ if(next.syncLost)toast('The settings on the camera differ from your last sync. Review them in Overview.')
+ else if(!['#install','#restore'].includes(location.hash))toast('Reconnected to Hackmera '+next.target+'.')
  await care.online(next)
 }
 function disconnected(){
@@ -387,16 +402,23 @@ function manageCamera(){
  if(transfer)return
  if(care.busy)return care.show()
  const original=card
- manage(original,exportFilm,(fresh,removed)=>{
+ manage(original,exportFilm,async(fresh,removed)=>{
   if(card!==original)throw Error('The connected card changed. Reconnect to see the current list.')
   for(const f of films)if(removed.has(cardId(f.id)))f.enabled=false
-  attach(fresh,true)
+  await afterSync(fresh,true)
   renderList();save()
  })
 }
 action('manage-card',manageCamera)
 function attach(next,keepEdits=false,keepInstaller=false){
  if(!next||!linking.matches(next))care.reset()
+ const expected=linking.matches(next)&&linking.saved.sync
+ if(expected&&!next.pending&&!next.restore&&next.config.hash!==expected.hash){
+  next.syncLost=next.config.hash===expected.previous?'previous':'different'
+  // Only keep the draft as a retry when it belongs to this card and the
+  // card reverted to the pre-sync file. No retry writes without review.
+  next.keepDraft=next.config.hash===expected.previous&&JSON.stringify(state.cameraBase)===JSON.stringify(expected.settings)
+ }
  card=next
  renderList()
  device.load(next,keepEdits,keepInstaller);photos(next);view.setCard(next)

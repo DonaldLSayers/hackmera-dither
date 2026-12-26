@@ -2,7 +2,7 @@ import {installer} from './install.js'
 import {restorePage} from './restore.js'
 import {zipSync} from 'fflate'
 import {writeSettings,verificationFolder,inspectCard,sensor} from './card.js'
-import {soundSlots,rgb565,cardId,defaultSettings,encodeConfig} from './model.js'
+import {soundSlots,stock,rgb565,cardId,defaultSettings,encodeConfig} from './model.js'
 import {makeWav,pack,compareFiles} from './kit.js'
 import {$,el,icon,safe,action,button,tool,dialog,close,pick,download,blob,bytes,picture,toast,canvas,drawIcon} from './ui.js'
 
@@ -33,8 +33,7 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   const module=await bytes(await get(version+'.arm'))
   return {manifest,module}
  }
- async function kit(version,original,list=films){
-  const stored=!original&&card?.installed?card.config:null
+ function cardOptions(version,stored,list){
   const options={...settings,active:stored?.active||0,generation:stored?(stored.generation+1)&255:0}
   if(version==='v012')options.raw=options.detail=false
   if(options.active>=0x80000000&&!list.some(f=>f.enabled&&cardId(f.id)===options.active))options.active=0
@@ -43,6 +42,11 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
    if(!options.defer)options.sounds=[true,...options.sounds.slice(1)]
   }
   if(!stored&&!assets.intro)options.animation=false
+  return options
+ }
+ async function kit(version,original,list=films){
+  const stored=!original&&card?.installed?card.config:null
+  const options=cardOptions(version,stored,list)
   if(stored){
    // A routine sync must never update or downgrade the installed software.
    const files={}
@@ -139,15 +143,17 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   $('quality-info').hidden=!!cfg
   $('quality-unavailable').hidden=!(cfg&&card.target==='v012')
   $('raw-guide').hidden=!$('quality-unavailable').hidden
-  if(cfg&&settings.defer!==cfg.settings.defer)$('mirror-text').textContent='Power-on sound changes require a fresh installation. Other controls can sync to the card.'
+  if(card?.syncLost)$('mirror-text').textContent='The camera has a different settings file. Review your changes before syncing again.'
+  else if(card?.settingsApplied===false&&!changed)$('mirror-text').textContent='Copied to the drive · Waiting for the camera to load these settings at startup.'
+  else if(cfg&&settings.defer!==cfg.settings.defer)$('mirror-text').textContent='Power-on sound changes require a fresh installation. Other controls can sync to the card.'
   $('reset-camera').hidden=!cfg||!changed
  }
- function reload(keepEdits=false){
+ function reload(keepEdits=false,keepDraft=false){
   if(!card?.config)return
   // A replug can bring both camera changes and unfinished browser edits.
   // Keep just the edited values, down to individual sounds and filters.
   const incoming=card.config.settings
-  const merge=(local,base,next)=>keepEdits&&local!==base?local:next
+  const merge=(local,base,next)=>keepDraft||keepEdits&&local!==base?local:next
   for(const [k,value] of Object.entries(incoming)){
    const base=state.cameraBase[k]
    settings[k]=Array.isArray(value)?value.map((v,i)=>merge(settings[k][i],base?.[i],v)):merge(settings[k],base,value)
@@ -183,6 +189,27 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
    el('p',{},'Sync needs Hackmera on the camera. To share one simulation instead, use Export this simulation in the editor.'),
    installLink(),button('Prepare card files manually',reviewSync,null,'muted'))
  }
+ function settingsReview(){
+  const before=card.config.settings,after=cardOptions(card.target,card.config,films)
+  const rows=[]
+  function change(label,a,b){
+   if(a===b)return
+   const value=x=>typeof x==='boolean'?x?'On':'Off':x
+   rows.push(el('div',{},el('dt',{},label),el('dd',{},value(a)+' → ',el('strong',{},value(b)))))
+  }
+  for(const id of ['start','flash']){
+   const select=$(id)
+   change(id==='start'?'Start in':'Photo flash',select.options[before[id]].text,select.options[after[id]].text)
+  }
+  change('Remember last choice',before.remember,after.remember)
+  change('RAW + JPEG',before.raw,after.raw)
+  change('Extra detail',before.detail,after.detail)
+  change('Startup animation',before.animation,after.animation)
+  if(assets.intro&&before.animation&&after.animation)change('Startup frames','Current','Replace')
+  soundSlots.forEach(([label],i)=>change(label+' sound',before.sounds[i],after.sounds[i]))
+  stock.forEach((label,i)=>change(label+' filter',before.stock[i],after.stock[i]))
+  return rows.length?el('dl',{className:'sync-changes',ariaLabel:'Camera setting changes'},...rows):null
+ }
  function reviewSync(){
   const reviewed=card,connected=card?.installed
   const select=el('select',{ariaLabel:'Installed version'},option('Choose the installed version',''),option('SP140A · v008','v008'),option('OV9732 · v012','v012'))
@@ -190,12 +217,15 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   if(connected){
    select.value=card.target
    actions.push(el('strong',{className:'sync-mode'},sensor(card.target)+' · '+card.target+' · '+(card.dir?'Direct access':'Read only')))
+   if(card.syncLost)actions.push(el('p',{className:'warning'},'The last sync didn’t match the card on reconnect. Check the drive for errors and review the settings and simulations below.'))
+   const changes=settingsReview()
+   if(changes)actions.push(changes)
    if(!card.dir)actions.push(el('p',{},'Download the card files, copy them beside DCIM, then verify the copy here.'))
   }else{
    if(wizard.target)select.value=wizard.target
    actions.push(el('p',{className:'warning'},'Manual replacement overwrites the settings and film simulations on your card. Use this only if Hackmera is already installed and you know the version.'),select)
   }
-  actions.push(el('p',{},'Choose which film simulations to keep on the camera. Sync also copies camera settings and original filter choices.'))
+  actions.push(el('p',{},connected?'Choose the film simulations to keep. Changes take effect when you restart the camera.':'Choose which film simulations to include with your camera settings and original filter choices.'))
   const items=new Map()
   if(connected)for(const f of card.config.films)items.set(cardId(f.id),f)
   for(const f of films)items.set(cardId(f.id),f)
@@ -231,10 +261,10 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
    select.disabled=busy
    for(const b of buttons)b.disabled=busy||!select.value||selected>16
   }
-  function finish(fresh){
+  async function finish(fresh){
    const sent=new Set(fresh.config.films.map(f=>cardId(f.id)))
    for(const f of films)f.enabled=sent.has(cardId(f.id))
-   onWritten(fresh)
+   await onWritten(fresh)
    close()
   }
   function transfer(text,symbol,style,work){
@@ -243,7 +273,13 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
     if(card!==reviewed)throw Error('The connected card changed. Review your settings again.')
     busy=true;update()
     b.textContent=symbol==='Package'?'Preparing files…':'Checking and writing…'
-    try{await work(b)}finally{
+    error.hidden=true
+    try{await work(b)}catch(e){
+     if(!b.isConnected||!$('modal').open)throw e
+     error.textContent=e.name==='AbortError'?'Sync stopped. Check the card before retrying.':e.message
+     error.hidden=false
+     error.scrollIntoView({block:'nearest'})
+    }finally{
      b.replaceChildren(icon(symbol),text)
      busy=false;update()
     }
@@ -258,8 +294,10 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
     const original=reviewed
     const {files}=await kit(original.target,null,chosen())
     const written=await writeSettings(original,files,()=>card===reviewed&&btn.isConnected&&$('modal').open)
-    finish(written)
-    toast(written.config.hash===original.config.hash?'Your settings and film simulations are already synced.':'Verified. Once the transfer finishes, unplug USB-C and restart to apply changes.')
+    await finish(written)
+    const same=written.config.hash===original.config.hash
+    toast(same&&written.settingsApplied===true?'The camera already loaded these settings and film simulations.':
+     (same?'The files already match.':'Copied to the drive.')+' After writing finishes, unplug USB-C and restart. Reconnect to confirm.')
   })
   transfer('Download card files','Package',card?.dir?'secondary':'primary',async btn=>{
    if(!select.value)throw Error('Choose the version already installed on your camera.')
@@ -275,19 +313,20 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
      if(!fresh.installed||fresh.pending||fresh.target!==target)throw Error('Choose a matching Hackmera card with no pending update.')
      await compareFiles(snapshot,Object.entries(files))
      if(card!==reviewed)throw Error('The connected card changed. Reconnect and review your settings.')
-     finish(fresh)
+     await finish(fresh)
      toast('Copy verified. Once the transfer finishes, unplug USB-C and restart.')
     },'Check','primary'),button('Done',close,null,'muted'))
   })
   update()
-  dialog(connected?'Review sync':'Prepare card files',...actions,...buttons)
+  const error=el('p',{className:'warning',role:'alert',hidden:true})
+  dialog(connected?'Review sync':'Prepare card files',...actions,error,...buttons)
  }
  action('sync',sync);action('send',sync);action('update-card',sync)
  const wizard=installer(kit,zip,firstBoot,transferAccess)
  const recovery=restorePage(cameraModule,zip,connect,transferAccess)
  function load(next,keepEdits=false,keepInstaller=false){
   card=next
-  if(next?.config)reload(keepEdits)
+  if(next?.config)reload(keepEdits,next.keepDraft)
   else{$('detail').disabled=$('raw').disabled=false;mirror()}
   if(!keepInstaller)wizard.load(next)
   recovery.load(next)
