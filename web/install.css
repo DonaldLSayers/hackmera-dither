@@ -70,8 +70,6 @@
 #restore-method{display:flex;padding:4px;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:11px}
 #restore-method button{flex:1;border:1px solid transparent;line-height:1.35;padding:9px 7px;background:none;color:var(--muted)}
 #restore-method button[aria-pressed=true]{color:var(--ink);background:#fffefa;border-color:var(--line);box-shadow:0 1px 3px #36383110}
-#restore-steps #restore-folder{min-height:28px;padding:4px 0;text-decoration:underline;text-underline-offset:3px}
-#restore-steps progress{accent-color:#28734c;width:100%}
 #restore-steps .startup li:first-child{border-top:none}
 #restore-steps .agree{font-weight:520}
 #restore-steps .agree:has(input:disabled){cursor:default}

@@ -167,7 +167,7 @@ export async function validModule(data,target,entry){
 }
 async function replaceModule(card,next,backup,signal){
  const previous=new Uint8Array(await (await (await card.dir.getFileHandle('HACK.BIN')).getFile()).arrayBuffer())
- if(await hash(previous)!==card.moduleHash)throw Error('Camera software changed. Update stopped.')
+ if(await hash(previous)!==card.moduleHash||await readText(card.dir,marker)!==card.link)throw Error('The camera card changed. Transfer stopped.')
  check(signal)
  try{
   await writeChecked(card.dir,'HACK.BIN',next)
@@ -183,6 +183,8 @@ async function replaceModule(card,next,backup,signal){
     restored=true
    }
   }catch{}
+  if(!backup)throw Error(restored?'Couldn’t prepare the restore. The previous camera software is still in place.':
+   'Keep the camera off. Use the manual ZIP to replace both restore files before restarting.')
   throw Error(restored?'Update failed. The previous version is in place. Your backup is in '+backup+'.':
    'Update interrupted. Keep the camera off. Restore HACK.BIN from '+backup+' before restarting.')
  }
@@ -213,7 +215,7 @@ export async function maintain(original,dest,{update=false,progress=()=>{},signa
 
 // This explicit restore command is the only direct transfer that can put
 // a bootable update on the card. Ordinary sync and updates cannot call it.
-export async function copyRestore(original,dest,kit,{progress,signal}){
+export async function copyRestore(original,kit,{progress,signal}){
  assertLinked(original)
  const entry=await release(original.target)
  if(kit.target!==original.target||!await validModule(kit.module,original.target,entry))
@@ -226,23 +228,23 @@ export async function copyRestore(original,dest,kit,{progress,signal}){
   if(software(card,entry)==='unknown')throw Error('The camera software could not be verified. Check the sensor and use the ZIP option.')
   if(!await grant(card.dir))throw Error('Allow Chrome to write to the camera or use the ZIP option.')
   await checkDrive(card.dir)
-  const backup=await archive(card,dest,progress,signal,entry)
-  const before=await fresh(card)
-  if(before.pending||inventory(before)!==inventory(card))throw Error('The camera changed after backup. Restore stopped.')
+  // The factory restore uses only the verified public software. If this
+  // card needs a newer restore helper, keep the old one in memory until
+  // both writes are checked so an interrupted copy can be undone.
   let previous=null
   if(card.moduleHash!==entry.sha256){
-   progress('Preparing the camera for restore',null)
-   previous=await replaceModule(card,kit.module,backup,signal)
+   progress('Preparing the camera for restore')
+   previous=await replaceModule(card,kit.module,null,signal)
    card={...card,moduleHash:entry.sha256}
   }
   let writing=false
   try{
-   const ready=previous?await fresh(card):before
+   const ready=await fresh(card)
    if(ready.pending)throw Error('An update appeared on the camera. Check the drive before continuing.')
    await checkDrive(card.dir)
    if(await readText(card.dir,marker)!==card.link)throw Error('The camera changed. Check the drive before continuing.')
    check(signal)
-   progress('Copying and checking Kodak software',null)
+   progress('Copying and checking Kodak software')
    writing=true
    await writeChecked(card.dir,name,files[name],true)
    await compareFiles(card.dir,Object.entries(files))
@@ -251,7 +253,7 @@ export async function copyRestore(original,dest,kit,{progress,signal}){
    check(signal)
   }catch(error){
    // Never undo a write on a different drive. Remove the restore image
-   // first, then return an older camera to the exact module we backed up.
+   // first, then put the previous helper back on an older camera.
    if(writing)try{
     const after=await fresh(card)
     if(after.updates.length){
@@ -260,7 +262,7 @@ export async function copyRestore(original,dest,kit,{progress,signal}){
     }
     await checkDrive(card.dir)
    }catch{
-    throw Error('Keep the camera off. The copy could not be checked. Move '+name+' off the card before starting the camera. Your backup is in '+backup+'.')
+    throw Error('Keep the camera off. The copy could not be checked. Move '+name+' off the card and retry with the manual ZIP.')
    }
    if(previous)try{
     const after=await fresh(card)
@@ -268,12 +270,12 @@ export async function copyRestore(original,dest,kit,{progress,signal}){
     await writeChecked(card.dir,'HACK.BIN',previous)
     await fresh(original)
    }catch{
-    throw Error('Keep the camera off. Check for update files and restore HACK.BIN from '+backup+' before restarting.')
+    throw Error('Keep the camera off. Check for update files and copy both files from the manual ZIP before restarting.')
    }
    if(!writing)throw error
-   throw Error('The restore file failed verification and was removed. Your backup is in '+backup+'. Try the ZIP with a card reader.')
+   throw Error('The restore file failed verification and was removed. Try the manual ZIP with a card reader.')
   }
-  return {backup,bundle}
+  return bundle
  })
 }
 

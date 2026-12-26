@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {extract} from '../web/model.js'
 import {hash} from '../web/kit.js'
+import {references} from '../web/reference.js'
 import {syntheticDNG} from './dng.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 if(process.env.SITE_URL&&(process.env.PHOTO||process.env.REFERENCE))throw Error('Use only fixtures on the published site.')
@@ -14,8 +15,12 @@ const browser=await chromium.launch()
 const p=await browser.newPage({viewport:{width:1360,height:820}})
 p.setDefaultTimeout(4500)
 const errors=[]
+let mockedDownload=null
 p.on('pageerror',e=>errors.push(e.message))
-p.on('request',req=>{if(!req.url().startsWith(base)&&!req.url().startsWith('blob:'))errors.push('non-local request')})
+p.on('request',req=>{
+ if(req.url()===mockedDownload&&req.method()==='GET'&&!req.postData())return
+ if(!req.url().startsWith(base)&&!req.url().startsWith('blob:'))errors.push('non-local request')
+})
 const click=s=>p.locator(s).click(),text=s=>p.locator(s).textContent()
 const pixels=()=>p.locator('#output').evaluate(e=>{
  const a=e.getContext('2d').getImageData(0,0,800,600).data
@@ -217,13 +222,15 @@ try{
   await click('nav a[href="#restore"]')
   await pickFile('#restore-jpeg',process.env.PHOTO)
   await p.waitForSelector('#restore-family:has-text("SP140A")')
-  assert.ok(await p.isDisabled('#restore-local'))
+  assert.ok(await p.isDisabled('#restore-download'))
   await click('#restore-confirm')
   await click('#restore-ready')
-  await click('#restore-alternative summary')
-  const [dl]=await Promise.all([p.waitForEvent('download'),pickFile('#restore-local',process.env.REFERENCE)])
-  const recovery=unzipSync(await readFile(await dl.path()))
-  assert.equal(await hash(recovery['JH_5408202505201029_0852C329.bin']),await hash(await readFile(process.env.REFERENCE)))
+  const reference=await readFile(process.env.REFERENCE)
+  const {repo,revision,file}=references.early
+  mockedDownload='https://raw.githubusercontent.com/the-dumping-grounds/'+repo+'/'+revision+'/'+file
+  await p.route(mockedDownload,r=>r.fulfill({body:reference,headers:{'access-control-allow-origin':'*'}}))
+  const recovery=unzipSync((await download('#restore-download')).data)
+  assert.equal(await hash(recovery['JH_5408202505201029_0852C329.bin']),await hash(reference))
   await click('nav a[href="#install"]')
   const install=unzipSync((await download('#stage')).data)
   const updates=Object.keys(install).filter(n=>n.startsWith('JH_'))

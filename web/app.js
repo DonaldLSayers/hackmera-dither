@@ -313,7 +313,7 @@ const restoreAccess={
   if(before!==card)throw Error('The camera changed. Read the drive again.')
   attach(next,device.hasEdits())
  },
- linked:next=>linking.matches(next),folder:()=>linking.saved?.backupDir,link:()=>care.login(),
+ linked:next=>linking.matches(next),link:()=>care.login(),
  begin(selected){
   if(restoring||care.busy||!linking.matches(selected)||selected!==card)throw Error('Check the camera connection and wait for other transfers to finish.')
   restoring=true

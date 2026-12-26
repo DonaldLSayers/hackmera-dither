@@ -34,6 +34,7 @@ try{
    if(req.method()!=='GET'||(!req.url().startsWith(base+'/')&&!req.url().startsWith('blob:')&&req.url()!==url))errors.push(req.url())
   })
   p.on('download',()=>errors.push('Unexpected download'))
+  p.on('filechooser',()=>errors.push('Unexpected file selection'))
   if(!process.env.LIVE_REFERENCE)await p.route(url,r=>r.fulfill({body:firmware,headers:{'access-control-allow-origin':'*'}}))
   const snapshot=async stage=>{
    for(const width of [320,390,1250]){
@@ -62,49 +63,51 @@ try{
    assert.ok(await p.isVisible('#restore-jpeg'))
    await click('#restore-change')
    if(!older){
-    // Use the backup location already configured in Overview on this camera.
+    // Restore must also ignore any folder previously set up for updates.
     await click('nav a[href="#install"]')
     await click('#device-care button:has-text("Choose backup folder")')
     await wait('#device-care:has-text("Backup folder saved")')
     await click('nav a[href="#restore"]')
-    await wait('#restore-destination:has-text("backups")')
+    await wait('#restore-direct')
    }
+   assert.doesNotMatch(await p.textContent('#page-restore'),/back ?up|I already have a Kodak file/i)
+   assert.equal(await p.textContent('#restore-direct'),'Copy Kodak software to camera')
+   await p.evaluate(()=>{
+    window.extraPickers=0
+    window.showDirectoryPicker=async()=>{extraPickers++;throw Error('Unexpected folder selection')}
+    window.fullDisk=true
+   })
    await click('#restore-confirm')
    await click('#restore-ready')
    await click('#restore-zip')
    assert.ok(await p.isVisible('#restore-download'))
    assert.ok(await p.isHidden('#restore-direct'))
-   assert.ok(!await p.isChecked('#restore-ready'))
+   assert.ok(await p.isChecked('#restore-ready'))
+   assert.ok(await p.isEnabled('#restore-download'))
    await click('#restore-auto')
-   await click('#restore-ready')
    await snapshot('ready')
    if(!older){
-    await p.evaluate(()=>window.nested=true)
-    await click('#restore-folder')
-    await wait('#toast:has-text("separate backup folder")')
-    await p.evaluate(()=>{window.nested=false;window.fullDisk=true})
-    await click('#restore-direct')
-    await wait('#restore-status:has-text("Backup destination full")')
-    await wait('#restore-switch')
-    assert.ok(!(await names()).includes(name))
-    assert.deepEqual(await file('HACK.BIN'),original)
-    // Switch the identity at the last backup write. An intact backup
-    // must not authorise writing the software to a newly attached card.
+    // Swap the card after the first drive check. A valid download never
+    // authorises a write to a different camera.
     const identity=await file('HMLINK.ID')
     await p.evaluate(()=>{
-     window.fullDisk=false
-     const writable=FileSystemFileHandle.prototype.createWritable
-     FileSystemFileHandle.prototype.createWritable=async function(opts){
-      if(this.name==='backup.json'){
-       FileSystemFileHandle.prototype.createWritable=writable
+     const get=FileSystemDirectoryHandle.prototype.getDirectoryHandle
+     FileSystemDirectoryHandle.prototype.getDirectoryHandle=async function(name,opts){
+      if(this.name==='camera'&&name==='DCIM'){
+       FileSystemDirectoryHandle.prototype.getDirectoryHandle=get
        await put('HMLINK.ID',btoa('another card'))
       }
-      return writable.call(this,opts)
+      return get.call(this,name,opts)
      }
     })
     await click('#restore-direct')
     await wait('#restore-status:has-text("card changed")')
     assert.ok(!(await names()).includes(name))
+    assert.deepEqual(await file('HACK.BIN'),original)
+    await wait('#restore-switch')
+    await click('#restore-switch')
+    assert.ok(await p.isEnabled('#restore-download'))
+    await click('#restore-auto')
     await put('HMLINK.ID',identity)
     await put('JH_old.bin','unrelated')
     await click('#restore-direct')
@@ -128,9 +131,9 @@ try{
    await wait('#restore-status:has-text("was removed")')
    assert.ok(!(await names()).includes(name))
    assert.ok(original.equals(await file('HACK.BIN')),'A failed restore must preserve the previous camera software')
-   const before=await archives()
+   assert.deepEqual(await archives(),[])
    await click('#restore-direct')
-   await p.waitForSelector('#restore-saved:has-text("Backup verified")',{timeout:35000})
+   await p.waitForSelector('#restore-saved:has-text("Both files were verified")',{timeout:35000})
    assert.ok(await p.isVisible('#restore-start[aria-current="step"]'))
    assert.ok(await p.isHidden('#card-strip'))
    assert.ok(await p.isHidden('#restore-verify'))
@@ -143,13 +146,9 @@ try{
    assert.ok(!await p.isChecked('#restore-ejected'))
    assert.ok(await p.isDisabled('#restore-restarted'))
    assert.ok(await p.isHidden('#restore-unplug'))
-   const created=(await archives()).filter(n=>!before.includes(n))
-   assert.equal(created.length,1)
-   const saved=async path=>Buffer.from(await p.evaluate(async([backup,path])=>read(await (await destination()).getDirectoryHandle(backup),path),[created[0],path]))
-   const receipt=JSON.parse(await saved('backup.json'))
-   assert.equal(receipt.target,target)
+   assert.equal(await p.evaluate(()=>extraPickers),0)
+   assert.deepEqual(await archives(),[])
    for(const [path,d] of Object.entries(data)){
-    assert.deepEqual(await saved(path),Buffer.from(d),path+' backup')
     assert.deepEqual(await file(path),path==='HACK.BIN'?module:Buffer.from(d),path+' on camera')
    }
    assert.deepEqual((await names()).filter(n=>/^JH_|HMXFER/i.test(n)),[name])
@@ -165,7 +164,7 @@ try{
    assert.ok(await p.isHidden('#card-strip'))
    assert.ok(await p.isHidden('#restore-downloads'))
    assert.equal(await p.textContent('#restore-name'),name)
-   assert.deepEqual(await archives(),[...before,...created].sort())
+   assert.deepEqual(await archives(),[])
    await click('#restore-ejected')
    await wait('#restore-unplug')
    await click('#restore-restarted')
@@ -217,7 +216,7 @@ try{
    assert.equal(String(await file('personal.txt')),'untouched')
    assert.deepEqual(await file('DCIM/PICT0001.jpg'),data['DCIM/PICT0001.jpg'])
    assert.deepEqual(errors,[])
-   console.log('PASS',target,'linked direct restore, consent, backup, module and Kodak image verified, ejection guide, manual alternative')
+   console.log('PASS',target,'linked restore without a backup or file picker, card swap guard, software verified, media unchanged, ejection, cleanup and ZIP fallback')
   }catch(error){
    console.error(errors,await p.textContent('#restore-status'),await p.textContent('#toast'))
    throw error

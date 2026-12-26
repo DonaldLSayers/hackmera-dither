@@ -4,7 +4,8 @@ import {$,el,button,icon,download} from './ui.js'
 
 const count=(n,label)=>n+' '+label+(n===1?'':'s')
 const size=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.ceil(n/1000)+' KB'
-const total=card=>card.backup.reduce((n,[,file])=>n+file.size,0)
+const total=card=>card.mediaFiles.reduce((n,[,file])=>n+file.size,0)
+const label='Back up photos and videos'
 const photoCount=card=>(card?.photos.length||0)+(card?.copiedPhotos?.length||0)
 const hasMedia=card=>!!(photoCount(card)||card?.raw.length||card?.videos.length)
 const filename=()=>'Charmera-photos-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.zip'
@@ -15,7 +16,7 @@ const filename=()=>'Charmera-photos-'+new Date().toISOString().slice(0,19).repla
 export async function saveMedia(card,name,signal,progress){
  if(!hasMedia(card))throw Error('No photos or videos found. Choose the camera drive containing DCIM.')
  const seen=new Set()
- const entries=card.backup.map(([path,input])=>{
+ const entries=card.mediaFiles.map(([path,input])=>{
   if(/[\\:\0]/.test(path)||path.split('/').some(part=>!part||part==='..'||part==='.')||seen.has(path.toUpperCase()))
    throw Error('A filename is unsafe or duplicated. Copy the photo folders using your file manager.')
   seen.add(path.toUpperCase())
@@ -23,7 +24,7 @@ export async function saveMedia(card,name,signal,progress){
  })
  const length=Number(predictLength(entries))
  const file=length>128*1024*1024&&window.showSaveFilePicker?await window.showSaveFilePicker({
-  suggestedName:name,startIn:'downloads',types:[{description:'Photo backup',accept:{'application/zip':['.zip']}}]
+  suggestedName:name,startIn:'downloads',types:[{description:'Photo and video backup',accept:{'application/zip':['.zip']}}]
  }):null
  signal.throwIfAborted()
  if(file&&(!/\.zip$/i.test(file.name)||await card.dir?.resolve?.(file)))throw Error('Choose a ZIP file on your computer, outside the camera drive.')
@@ -40,17 +41,17 @@ export async function saveMedia(card,name,signal,progress){
  if(file){
   await stream.pipeTo(await file.createWritable(),{signal})
   if((await file.getFile()).size!==length)throw Error('The saved ZIP is incomplete. Retry the backup.')
-  return 'Saved '+file.name+'. Open it and check your photos before continuing.'
+  return 'Saved '+file.name+'. Open it and check your files before continuing.'
  }
  const blob=await new Response(stream,{headers:{'Content-Type':'application/zip'}}).blob()
  signal.throwIfAborted()
  download(blob,name)
- return 'Look in Downloads for '+name+'. Open it and check your photos before continuing.'
+ return 'Look in Downloads for '+name+'. Open it and check your files before continuing.'
 }
 
 export function mediaBackup(id,changed){
- const panel=$(id),heading=el('strong'),help=el('p'),bar=el('progress',{max:100,hidden:true,ariaLabel:'Photo backup'}),status=el('output',{hidden:true})
- const save=button('Back up photos',start,'Download')
+ const panel=$(id),heading=el('strong'),help=el('p'),bar=el('progress',{max:100,hidden:true,ariaLabel:'Photo and video backup'}),status=el('output',{hidden:true})
+ const save=button(label,start,'Download')
  panel.replaceChildren(heading,help,save,bar,status)
  let card=null,job=null
  function load(next){
@@ -58,11 +59,11 @@ export function mediaBackup(id,changed){
   job=null
   card=next
   bar.hidden=status.hidden=true
-  save.replaceChildren(icon('Download'),'Back up photos')
+  save.replaceChildren(icon('Download'),label)
   save.disabled=false
   const files=hasMedia(next)
   heading.textContent=files?[count(photoCount(next),'photo'),next.raw.length&&next.raw.length+' RAW',next.videos.length&&count(next.videos.length,'video'),size(total(next))].filter(Boolean).join(' · '):'Back up your photos and videos'
-  help.textContent=files?'Save a ZIP of the files on this card to your computer. Back up any photos in the camera’s internal memory separately.':
+  help.textContent=files?'Copy any photos still in the camera’s internal memory separately.':
    (next?'No photos or videos are visible here. ':'')+'Choose the camera drive to save its photos and videos in one ZIP on your computer.'
   changed()
  }
@@ -88,7 +89,7 @@ export function mediaBackup(id,changed){
   }finally{
    if(job===controller){
     job=null;bar.hidden=true
-    save.replaceChildren(icon('Download'),'Back up photos')
+    save.replaceChildren(icon('Download'),label)
     changed()
    }
   }

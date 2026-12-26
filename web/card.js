@@ -92,8 +92,9 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  const copiedPhotos=media(/^SPIDCIM\/(?:[^/]+\/)?[^/]+\.JPE?G$/)
  const raw=media(/^(?:RAW\/)?(?:PICT\d{4}\.(?:BIN|RAW)|[^/]+\.(?:DNG|R10|RF16))$/)
  const videos=media(/^(?:(?:DCIM|SPIDCIM|VIDEO)\/)?(?:[^/]+\/)?[^/]+\.(?:AVI|MOV|MP4)$/)
- // Retain original folder paths and case. A ZIP can be extracted and opened
- // in Gallery with the same RAW pairs and simulation names as the card.
+ // Installation saves only the media. Update backups also keep the
+ // separate filter records used to label JPEGs in the gallery.
+ const mediaFiles=entries.filter(([path])=>mediaPaths.has(path.toUpperCase()))
  const backup=entries.filter(([path])=>mediaPaths.has(path.toUpperCase())||/^HMETA\/[^/]+\.HMR$/i.test(path))
  const report=files.has('HACKLOG.TXT')?text(await read('HACKLOG.TXT',4096)):''
  const {boot:log,ready}=startup(report)
@@ -166,7 +167,7 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   const {capacity,cluster}=JSON.parse(text(await read('HMVOL.TXT',200)))
   if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
  }catch{}
- return {dir,photos,copiedPhotos,raw,videos,backup,config,configData,warning,pending,staged,restore,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
+ return {dir,photos,copiedPhotos,raw,videos,mediaFiles,backup,config,configData,warning,pending,staged,restore,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
   sizes:entries.map(([,f])=>f.size),report,bootTime:files.get('HACKLOG.TXT')?.lastModified,link,moduleHash,settingsApplied,updates,systemFiles}
 }
 // A removal edits only the existing card layout. Never merge browser drafts,

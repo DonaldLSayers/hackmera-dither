@@ -187,7 +187,7 @@
     </li>
     <li id="step-3" class="step">
      <h2 tabindex="-1">Back up and fully charge</h2>
-     <p>Save your photos and videos to your computer. Open the backup to make sure your files are there.</p>
+     <p>Save your photos and videos in one ZIP. It includes RAW photos if you have any. Open the ZIP on your computer to check your files.</p>
      <div id="install-backup" class="media-backup"></div>
      <p class="safety">Installing resets settings and may replace special-edition artwork. If the camera loses power during the update, it may need hardware repair. Restore only works if the camera can still run its updater.</p>
      <label class="agree"><input id="confirm" type="checkbox" disabled>I’ve checked the sensor, backed up my photos and videos, and fully charged the camera.</label>
@@ -298,7 +298,7 @@
 <section id="page-restore" class="page" hidden>
  <div id="restore-wizard" class="wizard">
   <h1>Restore Kodak software</h1>
-  <p>Remove Hackmera and bring back Kodak’s menus. Restoring resets camera settings. The public Kodak version may differ from your original software or special-edition artwork.</p>
+  <p>Bring back Kodak’s menus and reset camera settings. Photos and videos stay on the card. The public Kodak version may differ from your original software or special-edition artwork.</p>
   <div id="restore-work">
    <div id="restore-interrupted" hidden>
     <h2 id="restore-issue-title">Check the restore files</h2>
@@ -316,7 +316,7 @@
    <ol id="restore-steps" class="camera-timeline" aria-label="Restore steps">
     <li class="step" id="restore-identify" aria-current="step">
      <h2>Identify your camera</h2>
-     <p id="restore-intro">Link your camera for automatic backup and transfer. To use a ZIP instead, read the card or choose an original JPEG taken on this camera before installing Hackmera.</p>
+     <p id="restore-intro">Link your camera to copy the software directly. For a manual ZIP, read the card or choose an original JPEG taken on this camera before installing Hackmera.</p>
      <button id="restore-change" class="muted" aria-controls="restore-options" aria-expanded="false" hidden>Identify again with a photo or sensor</button>
      <div id="restore-options" class="row actions">
       <button class="primary" id="restore-link"><i data-i="Usb"></i>Link camera</button>
@@ -332,33 +332,23 @@
      <label class="agree" id="restore-evidence" hidden><input type="checkbox" id="restore-confirm"><span></span></label>
     </li>
     <li class="step" id="restore-protect">
-     <h2>Back up and charge</h2>
+     <h2>Fully charge your camera</h2>
+     <p class="fineprint">Losing power while the camera installs Kodak software can leave it unable to start.</p>
+     <label class="agree" id="restore-charge"><input type="checkbox" id="restore-ready" disabled><span>My camera is fully charged. I understand that restoring resets settings.</span></label>
+    </li>
+    <li class="step" id="restore-transfer">
+     <h2 id="restore-heading">Transfer Kodak software</h2>
      <p class="fineprint" id="restore-fallback" hidden></p>
      <div id="restore-method" role="group" aria-label="Restore method" hidden>
       <button id="restore-auto" aria-pressed="true"><i data-i="Usb"></i>Direct transfer</button>
       <button id="restore-zip" aria-pressed="false"><i data-i="Package"></i>Manual ZIP</button>
      </div>
-     <div id="restore-automatic" hidden>
-      <p id="restore-destination"></p>
-      <button id="restore-folder" class="muted">Choose another backup folder</button>
-     </div>
-     <div id="restore-backup" class="media-backup"></div>
-     <p class="fineprint">Back up photos in the camera’s internal memory separately. Fully charge the camera before starting. Losing power during the restore can leave the camera unable to start.</p>
-     <label class="agree" id="restore-charge"><input type="checkbox" id="restore-ready" disabled><span></span></label>
-    </li>
-    <li class="step" id="restore-transfer">
-     <h2 id="restore-heading">Copy Kodak software</h2>
      <p id="restore-explain"></p>
-     <button id="restore-direct" class="primary" hidden disabled><i data-i="FolderSync"></i>Back up and copy restore files</button>
+     <button id="restore-direct" class="primary" hidden disabled><i data-i="Usb"></i>Copy Kodak software to camera</button>
      <button id="restore-download" class="primary" disabled><i data-i="Download"></i>Download Kodak restore ZIP</button>
      <output id="restore-status" aria-live="polite" hidden></output>
      <button id="restore-switch" class="muted" hidden>Use the manual ZIP instead</button>
-     <progress id="restore-bar" aria-label="Backup progress" max="100" hidden></progress>
-     <p id="restore-origin" class="fineprint" hidden>Hackmera checks the public Kodak file from GitHub on this computer. <a id="restore-source" target="_blank" rel="noopener noreferrer">View source ↗</a></p>
-     <details id="restore-alternative"><summary>I already have a Kodak file<i data-i="ChevronDown"></i></summary>
-      <p>Choose an original Kodak .bin file or the software file from a saved restore ZIP. Older packages may call it <code>HMXFER.DAT</code>. We’ll check it and make a fresh ZIP.</p>
-      <button class="secondary" id="restore-local" disabled><i data-i="FolderOpen"></i>Make ZIP from my file</button>
-     </details>
+     <p id="restore-origin" class="fineprint" hidden>Hackmera verifies the download on your computer. <a id="restore-source" target="_blank" rel="noopener noreferrer">View Kodak software on GitHub ↗</a></p>
      <div id="restore-copy" hidden>
       <output class="success" id="restore-saved"></output>
       <div id="restore-instructions">
@@ -437,8 +427,8 @@
   <details id="restore-overview"><summary>How does restoring work?<i data-i="ChevronDown"></i></summary>
    <ol class="instructions">
     <li><strong>Confirm which camera you have.</strong>Use your Hackmera card or an original Kodak photo. If the results disagree, stop.</li>
-    <li><strong>Fully charge the camera and back up your files.</strong>Direct transfer checks a new backup automatically. For a manual restore, save a backup on your computer first.</li>
-    <li><strong>Copy both restore files.</strong>Let Hackmera do this on a linked drive or extract the ZIP and copy both files beside <code>DCIM</code>.</li>
+    <li><strong>Fully charge the camera.</strong>Restoring resets the camera settings.</li>
+    <li><strong>Copy Kodak software.</strong>Hackmera downloads and checks the matching version from GitHub. Copy it directly to the linked camera or extract the ZIP and copy both files beside <code>DCIM</code>.</li>
     <li><strong>Eject in your file manager.</strong>Keep USB-C connected until the drive disappears. Then unplug and turn on the camera. Wait for Upgrade to finish at 100%, then switch off and restart.</li>
     <li><strong>Check the Kodak menu.</strong>Only after it returns can you remove the two restore files.</li>
    </ol>

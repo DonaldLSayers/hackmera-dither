@@ -37,7 +37,7 @@ export async function readFirmware(family,file,controller){
   if(result!==ref.target)throw Error('This is '+result+'. Your selected sensor requires '+ref.target+'. Mismatched file blocked.')
   return data
  }catch(e){
-  if(!file&&(e.name==='AbortError'||e.name==='TypeError'))throw Error('Couldn’t reach GitHub. Try again or use View source to download the .bin, then open it here.')
+  if(!file&&(e.name==='AbortError'||e.name==='TypeError'))throw Error('Couldn’t reach GitHub. Check your connection and try again.')
   throw e
  }finally{clearTimeout(timer)}
 }

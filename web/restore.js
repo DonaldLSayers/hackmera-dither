@@ -1,7 +1,6 @@
 import {checkDestination,compareFiles,packRestore,restoreNames} from './kit.js'
 import {inspectCard,verificationFolder} from './card.js'
-import {mediaBackup} from './backup.js'
-import {checkDestination as checkBackup,copyRestore,grant,clearRestore} from './maintenance.js'
+import {copyRestore,grant,clearRestore} from './maintenance.js'
 import {references,source} from './reference.js'
 import {note,progress,focusTitle,checkPhoto,chooseSensor,readFirmware} from './guide.js'
 import {$,action,pick,download} from './ui.js'
@@ -13,12 +12,9 @@ function mismatched(card,family){
 }
 export function restorePage(cameraModule,zip,connect,access){
  let card=null,family=null,prepared=null,original=null,revision=0,request=null,busy=false
- let direct=false,chosenFolder=null,invalidCopy=false,drive=null
- const backup=mediaBackup('restore-backup',gate)
+ let direct=false,invalidCopy=false,drive=null
  const linked=()=>!!card&&access.linked(card)
  const canCopy=()=>linked()&&!card.pending&&!card.staged
- // The user can set a backup location in Overview without changing cards.
- const destination=()=>chosenFolder||(canCopy()?access.folder():null)
  const checked=id=>$(id).checked
  const confirmed=()=>family&&checked('restore-confirm')
  const ready=()=>confirmed()&&checked('restore-ready')
@@ -56,46 +52,40 @@ export function restorePage(cameraModule,zip,connect,access){
    'This drive is open for reading. Use the ZIP below or link the camera for direct transfer.'
  }
  function gate(){
-  const locked=busy||backup.active
   const copied=prepared&&(direct||checked('restore-copied'))&&!invalidCopy
   const ejected=copied&&checked('restore-ejected')
   const started=ejected&&checked('restore-restarted')
   const complete=started&&checked('restore-done')
   progress('restore-steps',complete?6:started?5:copied?4:ready()?3:confirmed()?2:1)
-  backup.disabled=busy
-  for(const id of ['restore-confirm','restore-change','restore-jpeg','restore-manual','restore-link','restore-connect','restore-auto','restore-zip','restore-folder'])
-   $(id).disabled=locked||!!prepared
-  $('restore-ready').disabled=locked||!!prepared||!confirmed()
+  for(const id of ['restore-confirm','restore-change','restore-jpeg','restore-manual','restore-link','restore-connect','restore-auto','restore-zip'])
+   $(id).disabled=busy||!!prepared
+  $('restore-ready').disabled=busy||!!prepared||!confirmed()
   $('restore-method').hidden=!canCopy()||!!prepared
   $('restore-auto').setAttribute('aria-pressed',String(direct))
   $('restore-zip').setAttribute('aria-pressed',String(!direct))
   identification()
-  $('restore-automatic').hidden=!direct||!!prepared
-  const folder=destination()
-  $('restore-destination').textContent='Hackmera will save and verify a new backup of your photos, videos, settings and camera files '+(folder?'in “'+folder.name+'”.':'in a folder you choose on your computer.')
-  $('restore-folder').textContent=folder?'Choose another backup folder':'Choose backup folder'
-  $('restore-backup').hidden=direct||!!prepared
-  $('restore-charge').querySelector('span').textContent=direct?'My camera is fully charged. I understand that restoring resets settings.':'My camera is fully charged and I’ve backed up my files. Restoring resets settings.'
-  $('restore-heading').textContent=direct?'Transfer Kodak software':'Copy Kodak software from a ZIP'
-  $('restore-explain').textContent=direct?'Keep USB-C connected. After checking the backup, Hackmera will copy and verify both files, then unlink this camera. The restore starts the next time you turn it on.':'Save the ZIP on your computer. You’ll copy the two files inside to the camera drive.'
+  const version=family?'Kodak '+references[family].target:'the matching Kodak software'
+  $('restore-explain').textContent=direct?
+   'Keep USB-C connected. Hackmera will download '+version+' from GitHub and verify the copy on your card. The restore starts when you turn on the camera after ejecting.':
+   'Hackmera will download '+version+' from GitHub and prepare a ZIP. Save it on your computer, then copy the two files inside to the camera drive.'
   $('restore-explain').hidden=!!prepared
   $('restore-direct').hidden=!direct||!!prepared
-  $('restore-download').hidden=$('restore-alternative').hidden=direct||!!prepared
+  $('restore-download').hidden=direct||!!prepared
   $('restore-origin').hidden=!family||!!prepared
-  $('restore-direct').disabled=locked||!ready()||!canCopy()||!direct
-  $('restore-download').disabled=$('restore-local').disabled=locked||!ready()||direct
+  $('restore-direct').disabled=busy||!ready()||!canCopy()||!direct
+  $('restore-download').disabled=busy||!ready()||direct
   $('restore-copy').hidden=!prepared
   $('restore-instructions').hidden=$('restore-manual-check').hidden=$('restore-repeat').hidden=direct||!!prepared?.resumed
   $('restore-downloads').hidden=!!prepared?.resumed
-  $('restore-switch').hidden=!direct||locked||!!prepared||!$('restore-status').classList.contains('caution')
-  $('restore-again').disabled=$('restore-verify').disabled=locked
-  $('restore-copied').disabled=locked||invalidCopy
-  $('restore-remove-empty').disabled=$('restore-stock-confirm').disabled=locked
-  $('restore-remove-pair').disabled=locked||!checked('restore-stock-confirm')
-  $('restore-diagnose').disabled=locked
-  $('restore-ejected').disabled=locked||!copied
-  $('restore-restarted').disabled=locked||!ejected
-  $('restore-done').disabled=locked||!started
+  $('restore-switch').hidden=!direct||busy||!!prepared||!$('restore-status').classList.contains('caution')
+  $('restore-again').disabled=$('restore-verify').disabled=busy
+  $('restore-copied').disabled=busy||invalidCopy
+  $('restore-remove-empty').disabled=$('restore-stock-confirm').disabled=busy
+  $('restore-remove-pair').disabled=busy||!checked('restore-stock-confirm')
+  $('restore-diagnose').disabled=busy
+  $('restore-ejected').disabled=busy||!copied
+  $('restore-restarted').disabled=busy||!ejected
+  $('restore-done').disabled=busy||!started
   if(!copied)$('restore-ejected').checked=false
   if(!ejected)$('restore-restarted').checked=false
   if(!started)$('restore-done').checked=false
@@ -119,10 +109,8 @@ export function restorePage(cameraModule,zip,connect,access){
   note('restore-mounted','')
   busy=invalidCopy=false
   direct=canCopy()
-  chosenFolder=null
   $('restore-name').textContent=''
   $('restore-change').setAttribute('aria-expanded','false')
-  $('restore-bar').hidden=true
   for(const input of $('restore-steps').querySelectorAll('input[type=checkbox]'))input.checked=false
   for(const d of $('restore-steps').querySelectorAll('details'))d.open=false
   $('restore-evidence').hidden=$('restore-version').hidden=true
@@ -158,7 +146,6 @@ export function restorePage(cameraModule,zip,connect,access){
  }
  function load(next){
   card=next
-  backup.load(next)
   recoveryNotice(next)
   if(!next&&prepared)return // Keep the remaining steps visible after ejection.
   if(!next&&busy&&direct){
@@ -172,7 +159,7 @@ export function restorePage(cameraModule,zip,connect,access){
  }
  $('restore-stock-confirm').onchange=gate
  async function removeFiles(completed){
-  if(busy||backup.active||!card?.restore||completed&&!checked('restore-stock-confirm'))return
+  if(busy||!card?.restore||completed&&!checked('restore-stock-confirm'))return
   const selected=card
   busy=true;gate()
   try{
@@ -239,7 +226,6 @@ export function restorePage(cameraModule,zip,connect,access){
  function method(auto){
   if(auto===direct||busy||prepared||!canCopy())return
   direct=auto
-  $('restore-ready').checked=false
   note('restore-status','')
   gate()
  }
@@ -247,51 +233,36 @@ export function restorePage(cameraModule,zip,connect,access){
  action('restore-zip',()=>method(false))
  action('restore-switch',()=>{
   method(false)
-  $('restore-protect').scrollIntoView({block:'start'})
+  $('restore-download').focus({preventScroll:true})
+  $('restore-transfer').scrollIntoView({block:'start'})
  })
- async function chooseFolder(){
-  const selected=card
-  const dest=await window.showDirectoryPicker({id:'hackmera-backups',mode:'readwrite',startIn:'pictures'})
-  await checkBackup(selected.dir,dest)
-  if(!await grant(dest))throw Error('Choose a writable folder on your computer.')
-  if(selected!==card||!canCopy())throw Error('The camera changed. Check the drive and try again.')
-  chosenFolder=dest
-  gate()
- }
- action('restore-folder',chooseFolder)
  function showFilename(name){
   // Keep the extension together on narrow screens without changing the name.
   const split=name.lastIndexOf('_')+1
   $('restore-name').replaceChildren(name.slice(0,split),document.createElement('wbr'),name.slice(split))
  }
  function saveZip(){zip(prepared.files,references[family].target+'-restore-usb')}
- function report(message,n){
-  $('restore-bar').hidden=n==null
-  if(n!=null)$('restore-bar').value=n
-  note('restore-status',message+(n==null?'…':' · '+n+'%')+' Keep USB-C connected.')
+ function report(message){
+  note('restore-status',message+'… Keep USB-C connected.')
  }
- async function prepare(file,auto=false){
-  if(!ready()||busy||backup.active||prepared||auto!==direct)return
+ async function prepare(auto){
+  if(!ready()||busy||prepared||auto!==direct)return
   const id=revision,ref=references[family],selected=card
   if(auto)access.begin(selected)
   busy=true;gate()
   request=new AbortController()
   try{
-   if(auto&&!await grant(destination(),true))await chooseFolder()
-   note('restore-status',file?'Checking the file on this computer…':'Getting Kodak '+ref.target+' from GitHub and checking it…')
-   const base=await readFirmware(family,file,request)
+   note('restore-status','Getting Kodak '+ref.target+' from GitHub and checking it…')
+   const base=await readFirmware(family,null,request)
    if(id!==revision)return
    const kit={base,target:ref.target,...await cameraModule(ref.target)}
    if(id!==revision)return
    if(auto){
     if(!canCopy()||selected!==card)throw Error('The camera changed. Check the drive and try again.')
-    const folder=destination()
-    const result=await copyRestore(selected,folder,kit,{progress:report,signal:request.signal})
-    prepared=result.bundle
+    prepared=await copyRestore(selected,kit,{progress:report,signal:request.signal})
     drive=selected.dir
-    const saved='Backup verified in “'+folder.name+'” → “'+result.backup+'”. Both restore files match. '
     await access.finish(selected)
-    note('restore-saved',saved+'Keep USB-C plugged in. Eject the drive in your file manager next.','success')
+    note('restore-saved','Kodak '+ref.target+' is ready on the card. Both files were verified and the camera was unlinked. Keep USB-C plugged in until you eject the drive.','success')
    }else{
     const bundle=await packRestore(kit)
     if(id!==revision)return
@@ -305,12 +276,12 @@ export function restorePage(cameraModule,zip,connect,access){
   }catch(e){
    if(id!==revision)return
    const message=auto&&!card?'Camera disconnected. Keep it off until you’ve checked the drive for a partial restore file.':
-    e.name==='AbortError'?'Cancelled. No restore files were copied.':e.message
+    e.name==='AbortError'?'Transfer interrupted. Keep the camera off and check the drive before trying again.':e.message
    note('restore-status',message,'caution')
   }finally{
    if(auto)access.end()
    if(id===revision){
-    busy=false;request=null;$('restore-bar').hidden=true
+    busy=false;request=null
     if(!card&&!prepared&&auto){direct=false;$('restore-confirm').checked=$('restore-ready').checked=false}
     gate()
     if(!$('page-restore').hidden){
@@ -322,9 +293,8 @@ export function restorePage(cameraModule,zip,connect,access){
    }
   }
  }
- action('restore-direct',()=>prepare(null,true))
- action('restore-download',()=>prepare(null))
- action('restore-local',()=>pick('.bin,.dat',prepare))
+ action('restore-direct',()=>prepare(true))
+ action('restore-download',()=>prepare(false))
  action('restore-repeat',saveZip)
  action('restore-archive',()=>download(original,'Kodak-'+references[family].target+'.bin','application/octet-stream'))
  action('restore-verify',async()=>{
@@ -372,5 +342,5 @@ export function restorePage(cameraModule,zip,connect,access){
    $('restore-steps').querySelector('[aria-current]').scrollIntoView({block:'start'})
   }
  }catch{}
- return {load,get active(){return !!(busy||family||prepared||backup.active)}}
+ return {load,get active(){return !!(busy||family||prepared)}}
 }
