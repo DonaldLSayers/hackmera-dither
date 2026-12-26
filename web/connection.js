@@ -37,6 +37,13 @@ export function connection(current,linking,attach,refresh,browse){
      const original=current()
      const dir=await picker('hackmera-drive',linux?'pictures':undefined)
      const card=await readDirectory(dir)
+     if(card.restore&&card.warning===card.restore.message){
+      if(original!==current()||!$('modal').open)return
+      close()
+      attach(card)
+      location.hash='restore'
+      return
+     }
      if(!card.installed)throw Error(card.warning||'No successful Hackmera startup found. Choose the installed camera drive or open it read-only.')
      if(original!==current()||!$('modal').open)return
      const manifest=await release(card.target)
@@ -154,7 +161,8 @@ export function connection(current,linking,attach,refresh,browse){
   panel.replaceChildren(...items)
   $('update-card').disabled=card.pending||!!job
   $('refresh-installed').disabled=!!job
-  if(!linked&&card.pending)$('cleanup').textContent='An update is on the drive. Link the camera to remove a completed Hackmera installer automatically. Leave any unknown update in place until you identify it.'
+  if(card.restore)$('cleanup').textContent=card.restore.message
+  else if(!linked&&card.pending)$('cleanup').textContent='An update is on the drive. Link the camera to remove a completed Hackmera installer automatically. Leave any unknown update in place until you identify it.'
   else if(card.pending)$('cleanup').textContent='This update file could not be verified as a completed Hackmera installer. It has been left in place. Check it before syncing.'
  }
  function statusButton(card){

@@ -309,6 +309,10 @@ const photos=gallery(async(f,shot)=>{
 },connect)
 let restoring=false
 const restoreAccess={
+ refresh:(before,next)=>{
+  if(before!==card)throw Error('The camera changed. Read the drive again.')
+  attach(next,device.hasEdits())
+ },
  linked:next=>linking.matches(next),folder:()=>linking.saved?.backupDir,link:()=>care.login(),
  begin(selected){
   if(restoring||care.busy||!linking.matches(selected)||selected!==card)throw Error('Check the camera connection and wait for other transfers to finish.')
@@ -433,9 +437,9 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
   })
  }
  attach(next,device.hasEdits()&&(!card?.target||next.target===card.target))
- if(destination==='auto')location.hash=next.installed&&!next.pending?'gallery':'install'
+ if(destination==='auto')location.hash=next.restore?'restore':next.installed&&!next.pending?'gallery':'install'
  if(destination==='gallery')location.hash='gallery'
- if(next.warning)toast(next.warning)
+ if(next.warning&&!next.restore)toast(next.warning)
  if(destination!=='restore'&&linking.matches(next))await care.online(next)
  return card||next
 }
@@ -513,7 +517,7 @@ builtins();refresh();connectionUI()
 
 function headerRefresh(){
  const c=card,version=c.target?(sensor(c.target)+' · '+c.target):c.family?'Likely SP140A':'Unidentified'
- const stats=[el('b',{},version),c.installed?'Hackmera '+c.version:c.modified?'Check installation':'No Hackmera record',
+ const stats=[el('b',{},version),c.restore?'Check restore':c.installed?'Hackmera '+c.version:c.modified?'Check installation':'No Hackmera record',
   c.photos.length+(c.photos.length===1?' photo':' photos'),c.raw.length+' RAW',c.videos.length+(c.videos.length===1?' video':' videos')]
  const capacity=space(c,c.config?.settings.raw)
  if(capacity){

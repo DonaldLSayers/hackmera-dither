@@ -115,6 +115,9 @@ try{
 
   await click('#restore-copied')
   await step(4)
+  assert.ok(await p.isEnabled('#restore-ejected'))
+  assert.ok(await p.isDisabled('#restore-restarted'))
+  await click('#restore-ejected')
   assert.ok(await p.isEnabled('#restore-restarted'))
   await click('#restore-manual-check summary')
   await click('#restore-downloads summary')
@@ -155,6 +158,7 @@ try{
   await step(4)
   await p.reload({waitUntil:'networkidle',timeout:30000})
   await step(4)
+  await click('#restore-ejected')
   await click('#restore-restarted')
   await step(5)
   await click('#restore-done')

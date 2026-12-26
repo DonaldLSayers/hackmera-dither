@@ -276,3 +276,43 @@ export async function copyRestore(original,dest,kit,{progress,signal}){
   return {backup,bundle}
  })
 }
+
+// A browser read-back can succeed before the operating system has saved the
+// directory entry. Recheck the selected drive after requesting write access.
+// A completed restore needs a separate user confirmation and two exact files.
+export async function clearRestore(original,dir,completed=false){
+ const state=completed?'present':'empty'
+ const issue=original.restore
+ if(issue?.state!==state||!dir||original.warning!==issue.message)throw Error('Read the camera card again.')
+ const entry=completed?await release(issue.version):null
+ return withCardLock(async()=>{
+  const card=await readDirectory(dir)
+  const media=c=>JSON.stringify(c.backup.map(([path,f])=>[path.toLowerCase(),f.size,f.lastModified]).sort())
+  if(card.restore?.state!==state||card.restore.name!==issue.name||card.link!==original.link||
+     card.report!==original.report||card.config?.hash!==original.config?.hash||media(card)!==media(original)||
+     card.warning!==card.restore.message)
+   throw Error('The drive changed. Read the camera card again. Nothing was removed.')
+  await dir.getDirectoryHandle('DCIM')
+  if(completed){
+   const module=await (await dir.getFileHandle('HACK.BIN')).getFile()
+   if(module.size!==65536||!await validModule(new Uint8Array(await module.arrayBuffer()),issue.version,entry))
+    throw Error('HACK.BIN does not match the current restore package. Nothing was removed.')
+   // inspectCard checked the full Kodak image against the known build.
+   await checkDrive(dir,issue.name)
+  }else if((await (await dir.getFileHandle(issue.name)).getFile()).size!==0)
+   throw Error('This file now has data. Nothing was removed.')
+  await dir.removeEntry(issue.name)
+  if(completed){
+   // The update must be gone before removing the module that checks it.
+   await checkDrive(dir)
+   const after=await readDirectory(dir)
+   if(after.link!==card.link||after.report!==card.report||after.pending||
+      !await validModule(new Uint8Array(await (await (await dir.getFileHandle('HACK.BIN')).getFile()).arrayBuffer()),issue.version,entry))
+    throw Error('The restore image was removed. The card changed, so HACK.BIN was left alone.')
+   await dir.removeEntry('HACK.BIN')
+  }
+  const after=await readDirectory(dir)
+  if(after.pending)throw Error('An update remains on the drive. Check the card before starting the camera.')
+  return after
+ })
+}

@@ -1,7 +1,7 @@
 import {checkDestination,compareFiles,packRestore,restoreNames} from './kit.js'
 import {inspectCard,verificationFolder} from './card.js'
 import {mediaBackup} from './backup.js'
-import {checkDestination as checkBackup,copyRestore,grant} from './maintenance.js'
+import {checkDestination as checkBackup,copyRestore,grant,clearRestore} from './maintenance.js'
 import {references,source} from './reference.js'
 import {note,progress,focusTitle,checkPhoto,chooseSensor,readFirmware} from './guide.js'
 import {$,action,pick,download} from './ui.js'
@@ -13,7 +13,7 @@ function mismatched(card,family){
 }
 export function restorePage(cameraModule,zip,connect,access){
  let card=null,family=null,prepared=null,original=null,revision=0,request=null,busy=false
- let direct=false,chosenFolder=null,invalidCopy=false
+ let direct=false,chosenFolder=null,invalidCopy=false,drive=null
  const backup=mediaBackup('restore-backup',gate)
  const linked=()=>!!card&&access.linked(card)
  const canCopy=()=>linked()&&!card.pending&&!card.staged
@@ -24,6 +24,24 @@ export function restorePage(cameraModule,zip,connect,access){
  const ready=()=>confirmed()&&checked('restore-ready')
  const intro=$('restore-intro').textContent
  const sessionKey='hackmera.restore-steps'
+ const platform=navigator.userAgentData?.platform||navigator.platform
+ $('restore-eject-os').textContent=/win/i.test(platform)?'In File Explorer, right-click the camera drive and choose Eject. Wait for Windows to say it’s safe to remove.':
+  /mac/i.test(platform)?'In Finder, click the eject icon next to the camera. Wait for the drive to disappear from Locations.':
+  'Open Files and click the eject icon beside the camera drive. Wait for it to disappear from the sidebar or for the safe removal notification.'
+ function recoveryNotice(next){
+  const issue=next?.restore
+  $('restore-stock-confirm').checked=false
+  $('restore-remove-pair').disabled=true
+  $('restore-cleanup').hidden=issue?.state!=='present'||next.warning!==issue.message
+  $('restore-interrupted').hidden=!issue
+  note('restore-repair-status','')
+  if(!issue)return
+  try{sessionStorage.removeItem(sessionKey)}catch{}
+  $('restore-issue-title').textContent=issue.state==='present'?'Kodak restore files found':'Restore needs attention'
+  $('restore-issue').textContent=next.warning
+  $('restore-existing').textContent=issue.name
+  $('restore-remove-empty').hidden=$('restore-remove-info').hidden=issue.state!=='empty'||next.warning!==issue.message
+ }
  function identification(){
   const known=linked()&&!!family
   $('restore-intro').hidden=!!prepared||known
@@ -32,7 +50,7 @@ export function restorePage(cameraModule,zip,connect,access){
   $('restore-options').hidden=!!prepared||known&&$('restore-change').getAttribute('aria-expanded')!=='true'
   $('restore-link').hidden=linked()||!window.showDirectoryPicker
   $('restore-connect').hidden=linked()
-  $('restore-fallback').hidden=!card||canCopy()||!!prepared
+  $('restore-fallback').hidden=!card||canCopy()||!!prepared||!!card.restore
   $('restore-fallback').textContent=card?.pending||card?.staged?
    'This card already has an update file. Move it off the card before copying the two files from the ZIP.':
    'This drive is open for reading. Use the ZIP below or link the camera for direct transfer.'
@@ -40,7 +58,8 @@ export function restorePage(cameraModule,zip,connect,access){
  function gate(){
   const locked=busy||backup.active
   const copied=prepared&&(direct||checked('restore-copied'))&&!invalidCopy
-  const started=copied&&checked('restore-restarted')
+  const ejected=copied&&checked('restore-ejected')
+  const started=ejected&&checked('restore-restarted')
   const complete=started&&checked('restore-done')
   progress('restore-steps',complete?6:started?5:copied?4:ready()?3:confirmed()?2:1)
   backup.disabled=busy
@@ -71,16 +90,23 @@ export function restorePage(cameraModule,zip,connect,access){
   $('restore-switch').hidden=!direct||locked||!!prepared||!$('restore-status').classList.contains('caution')
   $('restore-again').disabled=$('restore-verify').disabled=locked
   $('restore-copied').disabled=locked||invalidCopy
-  $('restore-restarted').disabled=locked||!copied
+  $('restore-remove-empty').disabled=$('restore-stock-confirm').disabled=locked
+  $('restore-remove-pair').disabled=locked||!checked('restore-stock-confirm')
+  $('restore-diagnose').disabled=locked
+  $('restore-ejected').disabled=locked||!copied
+  $('restore-restarted').disabled=locked||!ejected
   $('restore-done').disabled=locked||!started
-  if(!copied)$('restore-restarted').checked=false
+  if(!copied)$('restore-ejected').checked=false
+  if(!ejected)$('restore-restarted').checked=false
   if(!started)$('restore-done').checked=false
   $('restore-eject').textContent=invalidCopy?'Keep the camera off. Fix the copy and check it again before continuing.':
-   'Once both files are in place, safely eject the camera drive and unplug USB-C. If you used a reader, put the card back in the powered-off camera.'
+   ejected?'Drive ejected':'Keep USB-C plugged in.'
+  $('restore-unplug').hidden=!ejected
+  $('restore-start-heading').textContent=ejected?'Start the restore':'After safe ejection'
   // A refresh after ejecting must keep the camera instructions. Never
   // persist permission to copy, a drive handle, photo data or firmware.
   if(prepared)try{
-   if(copied&&!complete)sessionStorage.setItem(sessionKey,JSON.stringify({family,direct,started:!!started}))
+   if(copied&&!complete)sessionStorage.setItem(sessionKey,JSON.stringify({family,direct,ejected:!!ejected,started:!!started}))
    else sessionStorage.removeItem(sessionKey)
   }catch{}
   note('restore-result',complete?'Kodak software restored. You can now clean up the card.':'','success')
@@ -89,7 +115,8 @@ export function restorePage(cameraModule,zip,connect,access){
   revision++
   request?.abort()
   if(prepared)try{sessionStorage.removeItem(sessionKey)}catch{}
-  request=family=prepared=original=null
+  request=family=prepared=original=drive=null
+  note('restore-mounted','')
   busy=invalidCopy=false
   direct=canCopy()
   chosenFolder=null
@@ -132,6 +159,7 @@ export function restorePage(cameraModule,zip,connect,access){
  function load(next){
   card=next
   backup.load(next)
+  recoveryNotice(next)
   if(!next&&prepared)return // Keep the remaining steps visible after ejection.
   if(!next&&busy&&direct){
    request?.abort()
@@ -141,6 +169,53 @@ export function restorePage(cameraModule,zip,connect,access){
   else if(next?.sample&&next.family)identify(next.family,'photo',next.sample.name)
   else if(next)identify(null,'card')
   else reset()
+ }
+ $('restore-stock-confirm').onchange=gate
+ async function removeFiles(completed){
+  if(busy||backup.active||!card?.restore||completed&&!checked('restore-stock-confirm'))return
+  const selected=card
+  busy=true;gate()
+  try{
+   const dir=selected.dir&&await grant(selected.dir,true)?selected.dir:
+    await window.showDirectoryPicker({id:'hackmera-drive',mode:'readwrite'})
+   if(selected!==card||!await grant(dir))throw Error('Choose the same drive and allow Chrome to edit its files.')
+   const next=await clearRestore(selected,dir,completed)
+   access.refresh(selected,next)
+   const message=completed?'Both restore files removed. Your photos are unchanged.':
+    'Empty file removed. '+(next.installed?'Link this camera to retry direct transfer.':'Confirm the sensor with an original Kodak photo, then copy both files from a new restore ZIP.')
+   note('restore-repair-status',message+' Eject the drive in your file manager before unplugging USB-C.','success')
+  }catch(e){
+   if(e.name!=='AbortError')note('restore-repair-status',e.message,'caution')
+  }finally{busy=false;gate()}
+ }
+ action('restore-remove-empty',()=>removeFiles(false))
+ action('restore-remove-pair',()=>removeFiles(true))
+ action('restore-diagnose',async()=>{
+  await connect('restore')
+  focusTitle($('restore-wizard').querySelector('h1'))
+ })
+ $('restore-ejected').onchange=async()=>{
+  const input=$('restore-ejected'),id=revision
+  note('restore-mounted','')
+  if(input.checked&&drive){
+   input.disabled=true
+   try{
+    // One explicit check avoids holding the drive open during ejection.
+    // Losing the handle alone can never confirm that an eject was safe.
+    await drive.getFileHandle('HACK.BIN')
+    if(id!==revision)return
+    input.checked=false
+    note('restore-mounted','The drive is still available. Keep USB-C plugged in. Use Eject in your file manager and wait for it to finish.','caution')
+   }catch(error){
+    if(id!==revision)return
+    if(error.name!=='NotFoundError'){
+     input.checked=false
+     note('restore-mounted','Chrome lost access to the drive. Check that your computer has finished ejecting it before unplugging.','caution')
+    }
+    drive=null
+   }
+  }
+  gate()
  }
  action('restore-again',()=>{reset();load(card);focusTitle($('restore-identify').querySelector('h2'))})
  action('restore-change',()=>{
@@ -213,9 +288,10 @@ export function restorePage(cameraModule,zip,connect,access){
     const folder=destination()
     const result=await copyRestore(selected,folder,kit,{progress:report,signal:request.signal})
     prepared=result.bundle
+    drive=selected.dir
     const saved='Backup verified in “'+folder.name+'” → “'+result.backup+'”. Both restore files match. '
     await access.finish(selected)
-    note('restore-saved',saved+'You can safely eject the drive now.','success')
+    note('restore-saved',saved+'Keep USB-C plugged in. Eject the drive in your file manager next.','success')
    }else{
     const bundle=await packRestore(kit)
     if(id!==revision)return
@@ -237,7 +313,12 @@ export function restorePage(cameraModule,zip,connect,access){
     busy=false;request=null;$('restore-bar').hidden=true
     if(!card&&!prepared&&auto){direct=false;$('restore-confirm').checked=$('restore-ready').checked=false}
     gate()
-    if(!$('page-restore').hidden)$(prepared?'restore-saved':'restore-status').scrollIntoView({block:'nearest'})
+    if(!$('page-restore').hidden){
+     if(auto&&prepared){
+      $('restore-start').querySelector('h2').focus({preventScroll:true})
+      $('restore-start').scrollIntoView({block:'start'})
+     }else $(prepared?'restore-saved':'restore-status').scrollIntoView({block:'nearest'})
+    }
    }
   }
  }
@@ -277,12 +358,13 @@ export function restorePage(cameraModule,zip,connect,access){
  load(null)
  if(location.hash==='#restore')try{
   const prev=JSON.parse(sessionStorage.getItem(sessionKey))
-  if(prev&&['early','late'].includes(prev.family)&&typeof prev.direct==='boolean'){
+  if(prev&&['early','late'].includes(prev.family)&&typeof prev.direct==='boolean'&&typeof prev.ejected==='boolean'){
    identify(prev.family,'resume')
    direct=prev.direct
    prepared={resumed:true}
    showFilename(restoreNames[references[family].target])
    $('restore-confirm').checked=$('restore-ready').checked=$('restore-copied').checked=true
+   $('restore-ejected').checked=!!prev.ejected||!!prev.started
    $('restore-restarted').checked=!!prev.started
    note('restore-saved',direct?'Hackmera verified both files earlier in this tab. Continue only with the same camera and card.':
     'You marked both files as copied earlier in this tab. Continue only with the same camera and card.')

@@ -13,7 +13,7 @@ export function installer(kit,zip){
   step.querySelector('h2').focus({preventScroll:true})
   step.scrollIntoView({block:'start'})
  }
- const confirmed=()=>family&&(manual||$('original-photo').checked)
+ const confirmed=()=>!card?.restore&&family&&(manual||$('original-photo').checked)
  const compatible=()=>confirmed()&&base&&references[family].target===target
  const ready=()=>compatible()&&$('confirm').checked
  function currentStep(){
@@ -99,6 +99,7 @@ export function installer(kit,zip){
   backup.load(next)
   $('choose-card').querySelector('span').textContent=next?'Choose another card':'Connect camera'
   $('old-files').hidden=!next?.modified
+  $('open-restore').hidden=!next?.restore
   $('install-guide').hidden=document.querySelector('.install-heading').hidden=!!next?.installed
   $('installed').hidden=!next?.installed
   note('connection-status',next?(next.warning||'Card connected. Continue with the camera check below.'):'',next?.warning?'caution':'success')

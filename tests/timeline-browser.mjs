@@ -67,6 +67,9 @@ try{
  await p.waitForSelector('.metadata dd:has-text("Paired JPEG")')
  assert.equal(await text('.photo-bar strong'),'PICT0003.DNG')
  await p.keyboard.press('Escape')
+ // Wait for the close handler to clear the viewer and return focus to
+ // the tile before editing the search field.
+ await p.waitForSelector('#lightbox:empty:not([open])',{state:'attached'})
  await p.fill('#gallery-search','')
  await p.selectOption('#timeline-day','unknown')
  assert.deepEqual(await names(),['PICT0006.DNG'])

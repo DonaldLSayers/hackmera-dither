@@ -147,3 +147,37 @@ test('Grain has no 4 or 8 pixel grid, preserves tone and gets coarser in both di
   assert.ok(stats(6,size).rms<s.rms/2&&stats(249,size).rms<s.rms/2)
  }
 })
+
+test('An interrupted Kodak restore is identified even after removal of all Hackmera files',async()=>{
+ const name='JH_5408202505201029_0852C329.bin'
+ const scan=async(data,more=[])=>inspectCard([[name,new File([data],name)],...more.map(([n,d])=>[n,new File([d],n)])])
+ const empty=await scan('')
+ assert.equal(empty.pending,true)
+ assert.equal(empty.restore.state,'empty')
+ assert.equal(empty.target,null,'a filename must never identify the hardware')
+ assert.match(empty.warning,/empty \(0 bytes\)/)
+ assert.equal((await scan('truncated')).restore.state,'incomplete')
+ assert.equal((await scan(new Uint8Array(0x169000))).restore.state,'damaged')
+ assert.equal((await scan('',[['JH_old.bin','']])).restore.state,'mixed')
+ assert.equal((await scan('',[['HMXFER.DAT','previous']])).restore.state,'mixed')
+ assert.equal((await scan('',[['HACKLOG.TXT','Hackmera 0.2.4-dev v012 at address']])).restore.state,'conflict')
+ assert.equal((await scan('',[['HACKMERA.DAT',encodeConfig([],{...defaultSettings(),target:'v012'})]])).restore.state,'conflict')
+ const other=await inspectCard([['JH_OLD.bin',new File([],'JH_OLD.bin')]],null,true)
+ assert.equal(other.restore,null)
+ assert.equal(other.pending,true)
+})
+test('Restore log preamble preserves the sensor and rejects stale Ready text after a Stock mode fallback',async()=>{
+ const name='JH_5408202505201029_0852C329.bin'
+ const log='restore: '+name+' is not the expected factory image, ignored\r\nHackmera 0.2.4-dev v008 at 00120000\r\n'
+ const inspect=message=>inspectCard([[name,''],['HACK.BIN',new Uint8Array(65536)],
+  ['HACKMERA.DAT',encodeConfig([],{...defaultSettings(),target:'v008'})],
+  ['HACKLOG.TXT',log+message+'Ready. Films 1. RAW support 1. Startup 0.\r\n']].map(([n,b])=>[n,new File([b],n)]))
+ const normal=await inspect('')
+ assert.equal(normal.installed,true)
+ assert.equal(normal.pending,true)
+ assert.equal(normal.target,'v008')
+ assert.equal(normal.restore.state,'empty')
+ const fallback=await inspect('HACKMERA.DAT invalid or missing. Stock mode.\r\nd config 12345678.\r\n')
+ assert.equal(fallback.target,'v008')
+ assert.equal(fallback.installed,false)
+})

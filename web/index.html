@@ -144,6 +144,7 @@
      </div>
      <p class="fineprint" id="access-info">We’ll look for Hackmera and check one photo to identify the camera. Your files stay on this computer. Connecting won’t change them.</p>
      <output id="connection-status" hidden></output>
+     <a id="open-restore" href="#restore" hidden>Review the restore files →</a>
     </li>
     <li id="step-1" class="step">
      <h2 tabindex="-1">Identify your camera</h2>
@@ -278,6 +279,19 @@
   <h1>Restore Kodak software</h1>
   <p>Remove Hackmera and bring back Kodak’s menus. Restoring resets camera settings. The public Kodak version may differ from your original software or special-edition artwork.</p>
   <div id="restore-work">
+   <div id="restore-interrupted" hidden>
+    <h2 id="restore-issue-title">Check the restore files</h2>
+    <p id="restore-issue"></p>
+    <code id="restore-existing"></code>
+    <button id="restore-remove-empty" class="secondary" hidden><i data-i="Trash2"></i>Remove empty restore file</button>
+    <p id="restore-remove-info" hidden>Only this empty file will be removed. Your photos and settings stay on the card.</p>
+    <div id="restore-cleanup" hidden>
+     <label class="agree"><input id="restore-stock-confirm" type="checkbox"><span>Upgrade reached 100% and I checked the original Kodak menu after restarting.</span></label>
+     <button id="restore-remove-pair" class="secondary" disabled><i data-i="Trash2"></i>Remove both restore files</button>
+     <p>Checks the Kodak file above and <code>HACK.BIN</code> before removing them. Your photos, settings and other files stay on the card.</p>
+    </div>
+   </div>
+   <output id="restore-repair-status" hidden></output>
    <ol id="restore-steps" class="camera-timeline" aria-label="Restore steps">
     <li class="step" id="restore-identify" aria-current="step">
      <h2>Identify your camera</h2>
@@ -357,9 +371,17 @@
      </div>
     </li>
     <li class="step" id="restore-start">
-     <h2>Eject and start the restore</h2>
-     <p id="restore-eject">Once both files are in place, safely eject the camera drive and unplug USB-C. If you used a reader, put the card back in the powered-off camera.</p>
+     <h2 tabindex="-1">Eject the drive on your computer</h2>
+     <div id="restore-eject-panel">
+      <strong><i data-i="Eject"></i><span id="restore-eject">Keep USB-C plugged in.</span></strong>
+      <p id="restore-eject-os"></p>
+      <p class="fineprint">Your computer can still be writing after Chrome checks the files. Unplugging too soon can leave an empty restore file.</p>
+      <label class="agree"><input type="checkbox" id="restore-ejected" disabled><span>I used Eject and my computer finished removing the drive.</span></label>
+      <output id="restore-mounted" hidden></output>
+     </div>
+     <p id="restore-unplug" hidden><strong>Now unplug USB-C.</strong> Leave the card inside. If you used a reader, put the card back in the powered-off camera.</p>
      <div class="startup">
+      <h3 id="restore-start-heading">After safe ejection</h3>
       <ol>
        <li>
         <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Upgrad... / not poweroff / Upgrade 70 percent"><use href="/install-camera.svg#updating"/></svg>
@@ -371,6 +393,11 @@
        </li>
       </ol>
      </div>
+     <details id="restore-no-upgrade"><summary>No Upgrade screen?<i data-i="ChevronDown"></i></summary>
+      <p>If the menu opened without showing Upgrade, keep the files on the card. The camera may have rejected an incomplete copy. A normal-looking menu alone does not confirm a restore.</p>
+      <p>Switch off, connect USB-C and read the card to check the restore file. If Upgrade is still on the screen, leave the camera powered and untouched.</p>
+      <button id="restore-diagnose" class="secondary"><i data-i="FolderOpen"></i>Check camera card</button>
+     </details>
      <label class="agree"><input type="checkbox" id="restore-restarted" disabled><span>Upgrade reached 100% and I restarted the camera.</span></label>
     </li>
     <li class="step" id="restore-finish">
@@ -391,7 +418,7 @@
     <li><strong>Confirm which camera you have.</strong>Use your Hackmera card or an original Kodak photo. If the results disagree, stop.</li>
     <li><strong>Fully charge the camera and back up your files.</strong>Direct transfer checks a new backup automatically. For a manual restore, save a backup on your computer first.</li>
     <li><strong>Copy both restore files.</strong>Let Hackmera do this on a linked drive or extract the ZIP and copy both files beside <code>DCIM</code>.</li>
-    <li><strong>Safely eject, unplug and power on.</strong>Wait for Upgrade to finish at 100%, then switch off and restart.</li>
+    <li><strong>Eject in your file manager.</strong>Keep USB-C connected until the drive disappears. Then unplug and turn on the camera. Wait for Upgrade to finish at 100%, then switch off and restart.</li>
     <li><strong>Check the Kodak menu.</strong>Only after it returns can you remove the two restore files.</li>
    </ol>
    <p>To skip the extra features for one session, switch off and start without the card. The small program that loads Hackmera stays installed.</p>

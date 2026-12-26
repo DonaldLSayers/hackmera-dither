@@ -1,6 +1,6 @@
 import {checksum,controls,validate,defaultLook,stock,cardId} from './model.js'
 import {shotInfo} from './engine.js'
-import {identifyJPEG,hash,writeCard,withCardLock} from './kit.js'
+import {identifyJPEG,hash,writeCard,withCardLock,restoreNames,builds} from './kit.js'
 
 const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength)
 const text=b=>new TextDecoder().decode(b).split('\0')[0].trim()
@@ -51,6 +51,29 @@ export const shotName=meta=>meta?.name||stock[meta?.mode]||'Not recorded'
 const bytes=async(f,n)=>f?new Uint8Array(await f.slice(0,n).arrayBuffer()):null
 const stem=f=>f.name.replace(/\.[^.]+$/,'').toUpperCase()
 const byName=(a,b)=>b.name.localeCompare(a.name,undefined,{numeric:true})
+// The camera writes a restore rejection before its usual boot line. A shorter
+// subsequent boot can also leave the tail of an older Ready line on the card.
+export function startup(report){
+ const boot=/^(?:restore: [^\r\n]+\r?\n)?Hackmera ([\w.-]+) (v008|v012) at /.exec(report)
+ return {boot,ready:!!boot&&/\bReady\. Films \d+\./.test(report)&&!report.includes('Stock mode.')}
+}
+async function inspectRestore(updates,staged,target,config,files){
+ const restore=updates.find(([name])=>Object.values(restoreNames).some(n=>n.toUpperCase()===name.toUpperCase()))
+ if(!restore)return null
+ const [name,file]=restore
+ const version=Object.keys(restoreNames).find(v=>restoreNames[v].toUpperCase()===name.toUpperCase())
+ const problem=(state,message)=>({name,state,message,version})
+ if(updates.length!==1||staged)return problem('mixed','More than one update was found. Keep the camera off. Move all update files to your computer before preparing a fresh restore.')
+ if((target&&version!==target)||(config&&version!==config.target))return problem('conflict','The Kodak restore file is for a different camera. Keep the camera off and check the sensor before trying again.')
+ if(!file.size)return problem('empty','The Kodak restore file is empty (0 bytes). It cannot start a restore. Keep the camera off and remove the empty file before trying again.')
+ if(file.size!==0x169000)return problem('incomplete','The Kodak restore file is incomplete. Keep the camera off. Move the file to your computer and make a fresh copy.')
+ try{
+  if(await hash(await file.arrayBuffer())!==builds[version])
+   return problem('damaged','The Kodak restore file is damaged. Keep the camera off. Move the file to your computer and make a fresh copy.')
+ }catch{return problem('unreadable','The Kodak restore file could not be read. Keep the camera off and check the card.')}
+ if(files.get('HACK.BIN')?.size!==65536)return problem('module','The restore package is missing a complete HACK.BIN. Keep the camera off. Copy both files from the same matching ZIP.')
+ return problem('present','Kodak '+version+' restore files are on this card. Only remove them if Upgrade reached 100% and the Kodak menu returned. If Upgrade never appeared, keep the files and check your camera version.')
+}
 export async function inspectCard(entries,dir=null,hasDCIM=false){
  const files=new Map(entries.map(([p,f])=>[p.toUpperCase(),f]))
  const read=(name,n)=>bytes(files.get(name),n+1)
@@ -73,8 +96,7 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  // in Gallery with the same RAW pairs and simulation names as the card.
  const backup=entries.filter(([path])=>mediaPaths.has(path.toUpperCase())||/^HMETA\/[^/]+\.HMR$/i.test(path))
  const report=files.has('HACKLOG.TXT')?text(await read('HACKLOG.TXT',4096)):''
- const log=/^Hackmera ([\w.-]+) (v008|v012) at /.exec(report)
- const ready=!!log&&/\bReady\. Films \d+\./.test(report)
+ const {boot:log,ready}=startup(report)
  let config=null,configData=null,warning=''
  if(files.has('HACKMERA.DAT')){
   try{
@@ -87,8 +109,9 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  const updates=entries.filter(([name])=>/^JH_[^/]*$/i.test(name))
  const pending=updates.length>0
  const staged=files.has('HMXFER.DAT')
+ const restore=await inspectRestore(updates,staged,target,config,files)
  if(log&&config?.target&&log[2]!==config.target)warning='The boot log and the card target disagree. Check which camera this card belongs to.'
- if(!photos.length&&!copiedPhotos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
+ if(!photos.length&&!copiedPhotos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM&&!restore)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
  if(staged&&!warning)warning='HMXFER.DAT belongs to an older installer or a restore. For a fresh install, move it off the card and download a new installer ZIP. For Kodak software, open Restore.'
  if(files.has('BACKUP.JSON'))warning='This is a backup folder. You can view the photos here. Choose the camera drive to sync or update.'
  const installed=!!(ready&&config&&files.get('HACK.BIN')?.size===65536&&!warning)
@@ -98,6 +121,7 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  const link=files.has('HMLINK.ID')?text(await read('HMLINK.ID',64)):null
  const systemFiles=entries.filter(([path])=>/^(?:HACK\.BIN|HACKMERA\.DAT|HMINTRO\.DAT|HMST[01]\.DAT|HACKLOG\.TXT)$/i.test(path))
  const modified=!!(log||files.has('HACK.BIN')||files.has('HACKMERA.DAT')||pending||staged)
+ if(restore&&!files.has('BACKUP.JSON'))warning=restore.message
  if(pending&&!installed&&!warning)warning='There’s already an update on this card. Don’t combine installers. Only start the camera if you intended to install that update and the copy finished.'
  if(modified&&!installed&&!warning)warning='Camera files are present, but a successful Hackmera startup could not be verified.'
  if(config){
@@ -142,7 +166,7 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   const {capacity,cluster}=JSON.parse(text(await read('HMVOL.TXT',200)))
   if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
  }catch{}
- return {dir,photos,copiedPhotos,raw,videos,backup,config,configData,warning,pending,staged,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
+ return {dir,photos,copiedPhotos,raw,videos,backup,config,configData,warning,pending,staged,restore,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
   sizes:entries.map(([,f])=>f.size),report,bootTime:files.get('HACKLOG.TXT')?.lastModified,link,moduleHash,settingsApplied,updates,systemFiles}
 }
 // A removal edits only the existing card layout. Never merge browser drafts,

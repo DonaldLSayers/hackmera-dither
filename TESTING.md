@@ -87,4 +87,6 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 - [ ] If the camera is fully charged and your photos are backed up, choose **Download Kodak restore ZIP**. Extract it on your computer. It should contain exactly `HACK.BIN` and one `JH_…bin` file. Leave both on your computer. The separate original .bin is for archiving only.
 - [ ] Open **I already have a Kodak file** on a fresh manual restore and select the extracted Kodak file. Check that you receive the same two files. No camera write, power cycle or firmware change is needed for this test.
 
+- [ ] In step 4, check that the guide explains how to eject in your file manager before unplugging USB-C. The restart checkbox must stay disabled until safe ejection is confirmed. The automated test covers a drive that is still mounted, a zero-byte restore image, a changed module and verified cleanup in temporary browser storage.
+
 If something looks wrong, record the step, browser, camera build shown in the status bar, what you expected and what you saw. A close-up of the menu is especially useful for scrollbar issues. You do not need to share private photos.
