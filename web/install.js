@@ -31,8 +31,7 @@ export function installer(kit,zip){
    $('step-count').textContent='Step '+n+' of '+steps.length
    progress('install-steps',n)
   }
-  $('manual').hidden=n>1
-  for(const id of ['manual','manual-sensor','check-jpeg','choose-card'])$(id).disabled=waiting
+  for(const id of ['manual-sensor','check-jpeg','choose-card'])$(id).disabled=waiting
   $('original-photo').disabled=waiting||$('original-label').hidden
   $('photo-reminder').hidden=$('original-label').hidden||$('original-photo').checked
   $('get-reference').disabled=$('base').disabled=waiting||!confirmed()
@@ -135,7 +134,6 @@ export function installer(kit,zip){
    focusPhotoCheck()
   })
  }
- action('manual',choosePhoto)
  action('check-jpeg',choosePhoto)
  action('manual-sensor',()=>chooseSensor(type=>identify(type)))
  async function readBase(file){

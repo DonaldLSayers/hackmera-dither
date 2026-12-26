@@ -2,7 +2,7 @@
 
 [Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
 
-Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or choose **Skip for now** to edit film simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
+Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or open the **Film simulations** tab to edit simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
 
 **New in 0.2.3.** Gallery now has a timeline and the camera’s Date & Time menu has a scrollbar. Read the [test checklist](TESTING.md) to try both. The gallery works with existing photos. On an existing Hackmera installation, sync the new card module and restart to get the scrollbar.
 

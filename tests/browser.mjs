@@ -35,7 +35,7 @@ try{
  await mkdir('build',{recursive:true})
  await p.goto(base+'/',{waitUntil:'networkidle'})
  await p.waitForSelector('#step-0:visible')
- await click('.skip')
+ await click('nav a[href="#films"]')
  await p.waitForSelector('#page-films:visible')
  assert.equal(await p.locator('#library .filmrow').count(),1)
  assert.equal(await text('#name'),'Try-X 400')
@@ -176,7 +176,7 @@ try{
  console.log('PASS five pages at',widths.length,'screen widths')
  if(process.env.REFERENCE&&process.env.PHOTO){
   await p.reload({waitUntil:'networkidle'})
-  await pickFile('#manual',process.env.PHOTO)
+  await pickFile('#check-jpeg',process.env.PHOTO)
   await p.waitForSelector('#family:has-text("SP140A")')
   assert.ok(await p.isDisabled('#get-reference'))
   assert.ok(await p.locator('#original-photo').evaluate(input=>input.required&&!input.checked))

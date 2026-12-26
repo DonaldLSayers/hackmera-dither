@@ -46,7 +46,6 @@ if(supported){
  document.title='Chromium required · Hackmera'
  for(const step of document.querySelectorAll('#install-steps>li:not(:first-child)'))step.hidden=true
  $('wizard').classList.add('unsupported')
- $('manual').hidden=document.querySelector('.skip').hidden=true
  document.querySelector('.install-heading h1').textContent='Chromium required'
  document.querySelector('.connection h2').textContent='Open Hackmera on your computer'
  document.querySelector('.connection p').textContent='Use desktop Chromium or Google Chrome to open Hackmera.'

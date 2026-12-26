@@ -96,8 +96,7 @@
 #page-install{max-width:1170px;padding-top:clamp(24px,4vh,46px)}
 #wizard{max-width:none}
 #installed{max-width:620px;margin:auto}
-.install-heading{display:flex;align-items:center;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin-bottom:28px}
-.install-heading .skip{font-size:13px;color:#53564d}
+.install-heading{margin-bottom:28px}
 #install-guide{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:clamp(32px,5.25vw,80px)}
 #install-steps,.startup ol,.drive-tree ul{padding:0;margin:0;list-style:none}
 #install-steps{--marker:35px;--gutter:56px;counter-reset:guide-step}
@@ -212,7 +211,7 @@
 @media(max-width:760px){
  .brand img{width:40px;height:auto}
  #page-install,#page-restore{padding:22px 18px 54px}
- .install-heading{gap:6px 12px;margin-bottom:25px}
+ .install-heading{margin-bottom:25px}
  .wizard .task{padding:16px;gap:13px}
  .wizard .step{gap:16px}
  .progress li{font-size:clamp(10px,2.7vw,13px)}
