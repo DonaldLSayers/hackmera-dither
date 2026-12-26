@@ -24,14 +24,16 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 
 [Install Hackmera](https://charmera.jakub.computer/#install) shows all six steps on one timeline. You can read ahead before connecting anything.
 
-1. **Connect your Charmera.** Insert a microSD card and plug in USB-C. Choose the top folder of the camera drive, one level above `DCIM`. Chrome may ask you to confirm “Upload”. All checks run locally.
+1. **Connect your Charmera.** Insert a microSD card and plug in USB-C. Choose **Connect camera** and select the top folder of the drive, one level above `DCIM`. This lets the app read the folder again after startup. All checks run locally.
 2. **Identify your camera.** If the card has no installation record, the app looks for an original JPEG. Confirm that you took it on this camera running Kodak software. You can also choose an unedited JPEG from a backup. Only select a sensor manually if you have identified it independently. The wrong sensor driver can freeze Photo or Video.
 3. **Download the Kodak firmware to hack it.** Get the matching software from GitHub or open a saved .bin file. Hackmera checks the downloaded file against a known fingerprint and checks the program separately. You don’t need a personal firmware backup. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
 4. **Back up and fully charge.** Choose **Back up photos** to save visible JPEGs, RAWs, videos and photo records to a local ZIP. Check the download. Back up any photos still inside the camera separately. Settings reset and special-edition artwork can change. Losing power during installation can leave the camera unable to start.
 5. **Download the installer.** Choose **Download installer ZIP**. Extract the ZIP on your computer. If an older installer contains `HMXFER.DAT`, download a fresh ZIP.
 6. **Copy the files and start the update.** Move any old Hackmera files and `JH_` updates off the card first. Copy every file from the extracted folder directly beside `DCIM`. Keep the names as supplied. You should see `HACK.BIN`, `HACKMERA.DAT`, one `JH_…bin` update and optionally `HMINTRO.DAT`. The app checks the firmware before download. It cannot check what reached the card. Wait for copying to finish without errors, safely eject the drive and unplug USB-C. Leave the card inside and power on. Keep the camera untouched until Upgrade reaches 100%. Hold Power for about two seconds to turn off, then restart.
 
-To confirm on the camera, open **Date & Time** and scroll past **Set Date**. Seeing **Start In** means Hackmera is running. Reconnect over USB-C and choose **Link camera**. Hackmera removes the completed `JH_` installer when it recognises the matching update and a successful startup. If an update stays on the card, check what it is before syncing.
+To confirm on the camera, open **Date & Time** and scroll past **Set Date**. Seeing **Start In** means Hackmera is running. Plug USB-C back in. With folder access, the app opens **Overview** automatically once the camera confirms it loaded the new version and settings. The check runs while the tab is visible and can resume after a reload for up to 24 hours. Choose **Stop checking** to cancel it. If Chrome needs permission again, choose **Allow folder access**.
+
+Detection is read-only. In **Overview**, choose **Link camera → Link this camera** and allow edits to start syncing. Hackmera removes the completed `JH_` installer after verifying it. If an update stays on the card, check what it is before syncing.
 
 ### Restore Kodak software
 
@@ -84,7 +86,7 @@ Each update starts with a new dated folder containing JPEGs, RAW files, videos, 
 
 [Chromium blocks direct folder access under `/run`](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/file_system_access/chrome_file_system_access_permission_context.cc), including common Linux USB locations. The “system files” warning can refer to the location. Use your system's Disks utility to give the camera drive a dedicated empty folder inside Pictures, separate from your photo backups. Choose that folder when linking.
 
-Alternatively, choose **Open read-only instead** to browse the camera. On Linux, **Connect camera** in the first installation step also uses this method. Chrome may call this “Upload”. Your files stay on your computer. Re-select the folder to refresh it. For manual settings sync, choose **Card → Review sync → Download card files**, extract the ZIP, copy its contents next to DCIM and safely eject. Reconnect and choose **Verify copied files**.
+If Chrome blocks the drive, use **Open folder once** on Linux or **Open read-only instead** in the link dialog. Chrome may call this “Upload”. Your files stay on your computer. This gives the app a one-time view of the files. After installation, choose **Check installed camera** and select the drive again to open Overview. For manual settings sync, choose **Card → Review sync → Download card files**, extract the ZIP, copy its contents next to DCIM and safely eject. Reconnect and choose **Verify copied files**.
 
 ## Gallery and settings
 
@@ -127,9 +129,11 @@ Original filters and frames use an 800 × 600 source. Some original effects are 
 
 Each DNG keeps the full 1280 × 720 plane of 10-bit sensor values and suggests a 960 × 720 centre crop. When both files are saved, the DNG and JPEG come from the same exposure. The factory capture task still runs for filenames and gallery bookkeeping. Its later image is replaced before JPEG compression. A failed operation may leave an incomplete pair. Check DCIM and RAW before deleting either file.
 
-**USB** in the Photo shortcut’s RAW + JPG row arms a single tethered exposure. Set it before connecting. Save, connect with the card inside and take a photo within 90 seconds. Hackmera delays the normal USB disk handoff until saving finishes. Choose **Film simulations → Camera → Latest RAW from card**. This path is experimental and needs a real cable test. For a normal capture, choose ON and connect after saving. The cardless webcam is an approximate processed video preview. There is no continuous RAW stream.
+**USB** in the Photo shortcut’s RAW + JPG row arms a single tethered exposure. Set it before connecting. Save, connect with the card inside and take a photo within 90 seconds. Hackmera delays the normal USB disk handoff until saving finishes. Choose **Film simulations → Preview source → Latest RAW from card**. This path is experimental and needs a real cable test. For a normal capture, choose ON and connect after saving.
 
 A Hackmera DNG can carry its development width, simulation name and all 56 adjustments in the TIFF ImageDescription field. Choose **Use recipe** to recover the settings even when a simulation was later changed or deleted. The gallery retains the original grain process for earlier 16-control DNGs. Importing those settings into the editor uses the new grain process. Names on the camera are abbreviated. Export a PNG to retain the full name and icon.
+
+In **Film simulations**, choose a preview directly on the canvas. Open a local photo, drop one onto the page, choose a RAW file, read the newest RAW from the card or select the sample. Use **Preview source** above the image to switch photos. The site does not access your webcam.
 
 The editor reads compatible, single-strip Charmera DNGs, R10, RF16 and ordinary reference pictures. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. With a RAW open, use the size selector beneath the preview to compare both sizes on that single exposure. “As shot” marks the recorded setting. Changing the preview leaves the camera preference alone.
 
@@ -186,6 +190,7 @@ python3 tests/detail.py
 python3 tests/configuration.py
 node tests/pack-local.mjs
 node tests/staged-install.mjs
+node tests/first-boot.mjs
 node tests/linux-install.mjs
 node tests/install-browser.mjs
 node tests/restore-browser.mjs

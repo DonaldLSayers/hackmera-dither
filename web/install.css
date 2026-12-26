@@ -210,6 +210,9 @@
 #saved-card{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #saved-status{width:100%}
 #access-info{max-width:66ch}
+#first-boot{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#first-boot .actions{gap:6px 12px}
+#first-boot .muted{font-size:13px;text-decoration:underline;text-underline-offset:3px}
 #install-guide .features h3{margin:15px 0 10px;font-size:14px}
 #install-guide .features li{font-size:13px;gap:10px}
 #install-guide .features li svg{width:16px;height:16px}

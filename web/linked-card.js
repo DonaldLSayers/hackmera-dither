@@ -3,7 +3,7 @@ import {readText} from './kit.js'
 
 // The optional write link is bound to an on-card ID. Older remembered
 // directories stay read-only until the user explicitly links the camera.
-async function saved(operation,value){
+export async function saved(operation,value,key='last'){
  const db=await new Promise((ok,fail)=>{
   const request=indexedDB.open('hackmera.connections',1)
   request.onupgradeneeded=()=>request.result.createObjectStore('devices')
@@ -14,7 +14,7 @@ async function saved(operation,value){
   return await new Promise((ok,fail)=>{
    const tx=db.transaction('devices',operation==='get'?'readonly':'readwrite')
    const devices=tx.objectStore('devices')
-   const result=operation==='put'?devices.put(value,'last'):devices[operation]('last')
+   const result=operation==='put'?devices.put(value,key):devices[operation](key)
    tx.oncomplete=()=>ok(result.result)
    tx.onabort=()=>fail(tx.error)
   })

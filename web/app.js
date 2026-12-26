@@ -7,6 +7,7 @@ import {chooseCard,sensor,space,readDirectory,preferFileInput} from './card.js'
 import {camera} from './camera.js'
 import {manage} from './manage.js'
 import {linkedCard} from './linked-card.js'
+import {firstBoot} from './first-boot.js'
 import {connection} from './connection.js'
 import {withCardLock} from './kit.js'
 
@@ -60,7 +61,6 @@ const past=[],future=[],neutral=defaultLook()
 let advanced=false,category='Colour',mixer='red'
 function route(){
  const page=['gallery','films','camera','install','restore'].find(p=>location.hash==='#'+p)||'install'
- if(page!=='films')view.stop()
  for(const a of document.querySelectorAll('nav a')){
   const id=a.hash.slice(1)
   $('page-'+id).hidden=page!==id
@@ -331,15 +331,24 @@ const restoreAccess={
 window.addEventListener('beforeunload',event=>{
  if(restoring){event.preventDefault();event.returnValue=true}
 })
-const device=camera(state,save,builtins,attach,connect,restoreAccess)
-const idle=()=>!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&!restoring&&
+const startupCheck=firstBoot({
+ available:()=>!restoring&&!care.busy&&!$('modal').open&&location.hash!=='#restore'&&!card?.installed,
+ removed:dir=>{if(card?.dir===dir)attach(null,false,true)},
+ detected(next){
+  attach(next,device.hasEdits())
+  location.hash='install'
+ },
+ browse:()=>connect('auto',true),refresh:connectionUI
+})
+const device=camera(state,save,builtins,attach,connect,restoreAccess,startupCheck)
+const idle=()=>!startupCheck.active&&!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&!restoring&&
  (location.hash!=='#restore'||!!linking.saved?.link&&!device.restoreActive)
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
 const care=connection(()=>card,linking,next=>attach(next,device.hasEdits()&&(!card?.target||next.target===card.target)),connectionUI,()=>connect(location.hash==='#restore'?'restore':'auto',true))
 async function autoConnect(next){
  if(!idle())return
  attach(next,device.hasEdits())
- if(!location.hash&&next.installed)location.hash=linking.matches(next)||next.pending?'install':'gallery'
+ if(!location.hash&&next.installed)location.hash='install'
  if(!['#install','#restore'].includes(location.hash))toast('Reconnected to Hackmera '+next.target+'.')
  await care.online(next)
 }
@@ -350,10 +359,12 @@ function disconnected(){
 }
 function connectionUI(){
  const saved=linking.saved
- $('saved-card').hidden=!saved||!!card
+ $('saved-card').hidden=!saved||!!card||startupCheck.active
  $('saved-status').textContent=!saved?'':linking.paused?'Disconnected. Eject the drive on your computer before unplugging USB-C.':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
  $('remember-card').hidden=!linking.canRemember||!card?.installed||card.pending||!card.dir||card.dir===saved?.dir
  care.render()
+ const active=document.querySelector('nav a[aria-current]')
+ if(active)document.title=active.textContent+' · Hackmera'
  const waiting=!$('update-wait').hidden
  $('page-install').inert=restoring
  $('connect').disabled=restoring||waiting&&!linking.blocked
@@ -437,7 +448,7 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
   })
  }
  attach(next,device.hasEdits()&&(!card?.target||next.target===card.target))
- if(destination==='auto')location.hash=next.restore?'restore':next.installed&&!next.pending?'gallery':'install'
+ if(destination==='auto')location.hash=next.restore?'restore':'install'
  if(destination==='gallery')location.hash='gallery'
  if(next.warning&&!next.restore)toast(next.warning)
  if(destination!=='restore'&&linking.matches(next))await care.online(next)
@@ -507,13 +518,17 @@ action('settings-connect',async()=>{
  const next=await connect('stay')
  if(!next.installed)location.hash='install'
 })
-action('choose-card',()=>connect())
+action('choose-card',()=>connect('auto',false))
+action('open-once',()=>connect('auto',true))
 action('refresh-installed',async()=>{
  const next=await connect('stay')
  if(next.installed&&next.pending)toast('The drive still contains a JH_ update file.')
 })
-if(preferFileInput())$('access-info').textContent='On Linux, Chrome may ask you to confirm “Upload” for this read-only check. Files stay on this computer. Already running Hackmera? Choose Link camera above.'
-builtins();refresh();connectionUI()
+if(preferFileInput()){
+ $('open-once').hidden=false
+ $('access-info').textContent='On Linux, choose Pictures → Hackmera Camera if you set it up there. This lets Hackmera detect the camera after installation. If Chrome blocks the drive, use Open folder once. Chrome may say “Upload”, but your files stay on this computer.'
+}
+builtins();refresh();connectionUI();startupCheck.resume()
 
 function headerRefresh(){
  const c=card,version=c.target?(sensor(c.target)+' · '+c.target):c.family?'Likely SP140A':'Unidentified'

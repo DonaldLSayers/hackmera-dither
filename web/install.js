@@ -3,7 +3,7 @@ import {references,source} from './reference.js'
 import {note,progress,focusTitle,checkPhoto,chooseSensor,readFirmware} from './guide.js'
 import {$,el,icon,action,pick} from './ui.js'
 
-export function installer(kit,zip){
+export function installer(kit,zip,firstBoot){
  let card=null,family=null,manual=false,base=null,target=null
  let request=null,revision=0,prepared=false,busy=false
  const backup=mediaBackup('install-backup',refresh)
@@ -31,7 +31,7 @@ export function installer(kit,zip){
    $('step-count').textContent='Step '+n+' of '+steps.length
    progress('install-steps',n)
   }
-  for(const id of ['manual-sensor','check-jpeg','choose-card'])$(id).disabled=waiting
+  for(const id of ['manual-sensor','check-jpeg','choose-card','open-once'])$(id).disabled=waiting
   $('original-photo').disabled=waiting||$('original-label').hidden
   $('photo-reminder').hidden=$('original-label').hidden||$('original-photo').checked
   $('get-reference').disabled=$('base').disabled=waiting||!confirmed()
@@ -51,6 +51,7 @@ export function installer(kit,zip){
    ...names.map(name=>el('li',{className:'added'},icon('File'),el('code',{},name),el('span',{},'New'))))
  }
  function clearTransfer(){
+  firstBoot.stop()
   prepared=false
   $('stage-label').textContent='Download installer ZIP'
   note('zip-status','')
@@ -167,12 +168,13 @@ export function installer(kit,zip){
   busy=true;refresh()
   note('zip-status','Preparing the installer on this computer…')
   try{
-   const {install}=await kit(target,base)
+   const {install,release}=await kit(target,base)
    if(id!==revision)return
    const label=target+'-installer'
    zip(install,label)
    prepared=true
    showFiles(install)
+   firstBoot.start(card,install,release)
    $('stage-label').textContent='Download installer ZIP again'
    note('zip-status','Installer ready · Hackmera-'+label+'.zip','success')
   }catch(e){

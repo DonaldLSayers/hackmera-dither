@@ -254,7 +254,7 @@ export function preferFileInput(){
 }
 export async function chooseCard(forceInput=preferFileInput()){
  if(!forceInput){
-  const dir=await window.showDirectoryPicker({mode:'read',id:'charmera'})
+  const dir=await window.showDirectoryPicker({mode:'read',id:'hackmera-drive',...(preferFileInput()?{startIn:'pictures'}:{})})
   return readDirectory(dir)
  }
  return inspectCard(await folderFiles())

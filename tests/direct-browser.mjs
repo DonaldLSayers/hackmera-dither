@@ -37,7 +37,7 @@ try{
    window.readCard=async()=>Array.from(new Uint8Array(await (await (await disk.getFileHandle('HACKMERA.DAT')).getFile()).arrayBuffer()))
   },{data:[...data],target})
   await click('#choose-card')
-  await page.waitForSelector('#page-gallery:visible')
+  await page.waitForSelector('#installed:visible')
   assert.equal(await page.isDisabled('#raw'),target==='v012')
   assert.equal(await page.isDisabled('#detail'),target==='v012')
   await click('nav a[href="#camera"]')

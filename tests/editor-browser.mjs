@@ -14,7 +14,11 @@ try{
  page.on('pageerror',e=>errors.push(e.message))
  page.setDefaultTimeout(5000)
  await page.goto(base+'/#films',{waitUntil:'networkidle',timeout:30000})
+ const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.click('#preview-picker button:has-text("Open photo")')])
+ await picker.setFiles('web/public/sunset.jpg')
  await page.waitForSelector('#photo-name:not(:empty)')
+ assert.ok(await page.isHidden('#credit'))
+ assert.ok(await page.evaluate(()=>!performance.getEntriesByType('resource').some(r=>r.name.endsWith('/sunset.jpg'))))
  const click=selector=>page.locator(selector).click()
  const neutral=defaultLook(),tested=new Set()
  const saved=()=>page.evaluate(()=>{

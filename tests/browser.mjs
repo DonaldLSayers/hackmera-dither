@@ -8,7 +8,8 @@ import {extract} from '../web/model.js'
 import {hash} from '../web/kit.js'
 import {syntheticDNG} from './dng.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
-const base='http://127.0.0.1:'+service.httpServer.address().port
+if(process.env.SITE_URL&&(process.env.PHOTO||process.env.REFERENCE))throw Error('Use only fixtures on the published site.')
+const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
 const p=await browser.newPage({viewport:{width:1360,height:820}})
 p.setDefaultTimeout(4500)
@@ -39,7 +40,21 @@ try{
  await p.waitForSelector('#page-films:visible')
  assert.equal(await p.locator('#library .filmrow').count(),1)
  assert.equal(await text('#name'),'Try-X 400')
+ assert.ok(await p.isVisible('#photo #preview-picker'))
+ assert.ok(await p.isHidden('#modal')&&await p.isHidden('#output')&&await p.isHidden('#credit'))
+ assert.ok(await p.isHidden('#preview-tools')&&await p.isHidden('#preview-stats'))
+ assert.doesNotMatch(await text('#page-films'),/webcam|freeze frame|stop camera/i)
+ assert.deepEqual(await p.locator('#preview-picker button').allTextContents(),['Open photo','Latest RAW from card','Choose one RAW file','Use sample photo'])
+ assert.ok(await p.evaluate(()=>!performance.getEntriesByType('resource').some(r=>/sunset\.jpg|film\.wasm/.test(r.name))))
+ await click('#preview-picker button:has-text("Use sample photo")')
  await p.waitForSelector('#photo-name:not(:empty)')
+ await nextFrame()
+ assert.ok(await p.isHidden('#preview-picker')&&await p.isVisible('#output')&&await p.isVisible('#credit'))
+ await click('#source')
+ assert.equal(await text('#modal-title'),'Preview source')
+ assert.doesNotMatch(await text('#modal'),/webcam/i)
+ await p.keyboard.press('Escape')
+ assert.ok(await p.isVisible('#output')&&await p.isHidden('#modal'))
  assert.equal(await p.evaluate(()=>scrollY),0)
  const original=await pixels()
  await click('#before');await nextFrame()
@@ -123,7 +138,7 @@ try{
  assert.equal(await p.isChecked('#raw'),true);assert.equal(await p.inputValue('#start'),'Photo')
  assert.equal(await p.isChecked('#detail'),false)
  await click('nav a[href="#films"]')
- await pickFile('#open',{name:'REDUCED.DNG',mimeType:'image/x-adobe-dng',buffer:plain})
+ await pickFile('#preview-picker button:has-text("Choose one RAW file")',{name:'REDUCED.DNG',mimeType:'image/x-adobe-dng',buffer:plain})
  await p.waitForSelector('#photo-name:has-text("REDUCED.DNG")')
  assert.equal(await p.inputValue('#raw-detail'),'800')
  await click('nav a[href="#camera"]')
@@ -161,6 +176,14 @@ try{
    await fits()
    if(tab==='films'){
     assert.ok(await p.locator('.heading h1').evaluate(node=>node.clientHeight<=38),'Library title wraps at '+width)
+    assert.ok(await p.locator('#photo').evaluate(area=>{
+     const b=area.getBoundingClientRect()
+     return [...area.querySelectorAll('button')].every(node=>{
+      const r=node.getBoundingClientRect()
+      return r.top>=b.top&&r.bottom<=b.bottom&&r.x>=b.x&&r.right<=b.right
+     })
+    }),'Preview picker clipped at '+width)
+    if(process.env.SCREENSHOTS)await p.screenshot({path:'build/picker-'+width+'.png'})
     if(width<=760)await p.locator('.film-workspace').evaluate(node=>node.scrollTop=node.scrollHeight)
     for(const id of ['#export','#sync']){
      assert.ok(await p.locator(id).evaluate(node=>{
@@ -214,7 +237,7 @@ try{
   assert.ok(await p.isDisabled('#stage'))
   assert.ok(await p.isDisabled('#get-reference'))
   await click('nav a[href="#films"]')
-  await pickFile('#open',process.env.PHOTO)
+  await pickFile('#preview-picker button:has-text("Open photo")',process.env.PHOTO)
   await p.waitForSelector('#photo-type:has-text("Reference")')
   const rawBefore=await pixels();await click('#before');await nextFrame()
   assert.notEqual(await pixels(),rawBefore)

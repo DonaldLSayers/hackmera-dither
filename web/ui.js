@@ -1,5 +1,5 @@
-import {createElement, Heart, Upload, Plus, ChevronDown, FolderSync, ImagePlus, Camera, SquareSplitHorizontal, ZoomIn, ZoomOut, Download, Pencil, Ellipsis, Undo2, Redo2, RotateCcw, FileImage, Usb, FolderOpen, X, Eye, EyeOff, Eraser, Copy, Trash2, Play, FileJson, Video, Scan, Check, Image, Package, HardDrive, Eject, CalendarDays, LayoutGrid, Clock3, File as FileIcon} from 'lucide'
-const icons={Heart,Upload,Plus,ChevronDown,FolderSync,ImagePlus,Camera,SquareSplitHorizontal,ZoomIn,ZoomOut,Download,Pencil,Ellipsis,Undo2,Redo2,RotateCcw,FileImage,Usb,FolderOpen,X,Eye,EyeOff,Eraser,Copy,Trash2,Play,FileJson,Video,Scan,Check,Image,Package,HardDrive,Eject,CalendarDays,LayoutGrid,Clock3,File:FileIcon}
+import {createElement, Heart, Upload, Plus, ChevronDown, FolderSync, ImagePlus, Camera, SquareSplitHorizontal, ZoomIn, ZoomOut, Download, Pencil, Ellipsis, Undo2, Redo2, RotateCcw, FileImage, Usb, FolderOpen, X, Eye, EyeOff, Eraser, Copy, Trash2, Play, FileJson, Scan, Check, Image, Package, HardDrive, Eject, CalendarDays, LayoutGrid, Clock3, File as FileIcon} from 'lucide'
+const icons={Heart,Upload,Plus,ChevronDown,FolderSync,ImagePlus,Camera,SquareSplitHorizontal,ZoomIn,ZoomOut,Download,Pencil,Ellipsis,Undo2,Redo2,RotateCcw,FileImage,Usb,FolderOpen,X,Eye,EyeOff,Eraser,Copy,Trash2,Play,FileJson,Scan,Check,Image,Package,HardDrive,Eject,CalendarDays,LayoutGrid,Clock3,File:FileIcon}
 export const $=id=>document.getElementById(id)
 export function el(tag,props={},...children){
  const node=Object.assign(document.createElement(tag),props)
@@ -64,7 +64,7 @@ export const blob=(canvas,type='image/png',quality)=>new Promise((resolve,reject
 export const bytes=async b=>new Uint8Array(await b.arrayBuffer())
 export const canvas=(width,height)=>el('canvas',{width,height})
 export function drawCover(c,src){
- const w=src.videoWidth||src.width,h=src.videoHeight||src.height
+ const {width:w,height:h}=src
  const scale=Math.max(c.width/w,c.height/h)
  const ctx=c.getContext('2d',{willReadFrequently:true})
  ctx.clearRect(0,0,c.width,c.height)

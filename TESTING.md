@@ -19,6 +19,7 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 ## 2. Film simulation editor
 
 - [ ] Open [Film simulations](https://charmera.jakub.computer/#films) with the camera disconnected. You should be able to edit locally. The original filter checkboxes should be hidden.
+- [ ] **Preview source** should appear in the photo area, with no popup or automatic sample. Choose a local photo or drop it on the canvas. Click **Preview source** above the photo. Cancel the popup and check that the photo stays open. Reopen it and try a RAW file or **Use sample photo**. No webcam option or camera permission prompt should appear.
 - [ ] Adjust two sliders. Reset one with its curved arrow. Only that value should change. Use Undo and Redo. Repeat on an Advanced colour channel. Resetting grain size should select Fine.
 - [ ] Try **Reset all**, then Undo. Slider defaults are zero. Reset all produces a neutral image, so Undo is how you return to your previous look.
 - [ ] Toggle the original preview, then edit a value. The edited preview should return. Resize the window and open Advanced. **Export this simulation** and **Sync to card** should remain reachable without scrolling the whole page.
@@ -49,7 +50,8 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 - [ ] The drive illustration should match the extracted files, including exactly one `JH_` file. No temporary file, manual rename, second folder selection or cable reconnection should be needed to install.
 - [ ] Wait for copying to finish without errors, then safely eject and unplug. Leave the card inside and turn on the camera. Leave it untouched until Upgrade reaches 100%. If it stalls, keep it powered and report the percentage.
 - [ ] At 100%, hold Power for about two seconds to turn off. Restart and confirm that **Start In** appears below **Set Date** in **Date & Time**. This completes the installation.
-- [ ] Next time you open the card in the app, expect **0.2.4-dev** in the status bar. Follow the linking checks above. Only the completed installer should be removed. Keep `HACK.BIN` and `HACKMERA.DAT` on the camera.
+- [ ] With **Connect camera**, leave the installer tab open and plug the camera back in. **Overview** should open automatically and show **Hackmera detected** and the startup version. If Chrome needs permission again, choose **Allow folder access**. If you used **Open folder once**, choose **Check installed camera** and select the drive again.
+- [ ] Check that the installer is still present before you allow edits. Choose **Link camera → Link this camera**. With the drive already open, you should only need to grant editing permission. Only the completed installer should be removed. Keep `HACK.BIN` and `HACKMERA.DAT` on the camera.
 
 ## 4. Date & Time on the physical LCD
 

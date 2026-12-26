@@ -50,7 +50,9 @@ try{
     const [chooser]=await Promise.all([p.waitForEvent('filechooser'),click(selector)])
     await chooser.setFiles(card)
    }
-   await connect('#choose-card')
+   await connect('#open-once')
+   await p.waitForSelector('#installed:visible')
+   await click('nav a[href="#gallery"]')
    await p.waitForSelector('#page-gallery:visible')
    assert.equal(await p.evaluate(()=>directAttempts),0)
    await p.waitForSelector('#grid .tile:first-child canvas')

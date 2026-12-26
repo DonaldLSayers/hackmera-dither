@@ -1,6 +1,6 @@
 import {updateGuide} from './update-guide.js'
 import {readDirectory,preferFileInput,sensor} from './card.js'
-import {grant,pair,software,release,cleanup,maintain,checkDestination} from './maintenance.js'
+import {grant,fresh,pair,software,release,cleanup,maintain,checkDestination} from './maintenance.js'
 import {planMedia,returnMedia} from './media-transfer.js'
 import {$,el,button,action,icon,dialog,close,toast} from './ui.js'
 
@@ -20,46 +20,46 @@ export function connection(current,linking,attach,refresh,browse){
  }
  function login(){
   if(job)return show()
-  const linux=preferFileInput()
-  const instructions=el('p',{},'Plug in your Charmera with its card inside. Choose the drive containing ',el('strong',{},'HACK.BIN'),' and allow Chrome to edit files.')
+  const linux=preferFileInput(),original=current()
+  const existing=original?.installed&&!original.restore&&original.dir
+  const instructions=existing?
+   el('p',{},'Allow Chrome to edit files on ',el('strong',{},existing.name||'the connected drive'),' to sync settings and film simulations.'):
+   el('p',{},'Plug in your Charmera with its card inside. Choose the drive containing ',el('strong',{},'HACK.BIN'),' and allow Chrome to edit files.')
   const extra=[]
-  if(linux){
+  if(linux&&!existing){
    extra.push(el('p',{},'If you set a permanent location for your drive, choose it there. For example, ',el('strong',{},'Pictures → Hackmera Camera'),'.'))
    const help=el('details',{className:'link-help'},el('summary',{},'Chrome says it can’t open the folder',icon('ChevronDown')),
     el('p',{},'Chrome blocks some Linux drive locations, including /run/media. Use Disks to give this drive its own folder inside Pictures. Pick a new, empty folder and keep your photo backups separate.'),
     el('p',{},'For viewing photos, you can also open the drive read-only.'))
    extra.push(help)
   }
-  dialog('Link a camera running Hackmera',instructions,
+  async function link(reuse){
+   if(original!==current())throw Error('The camera changed. Open Link camera again.')
+   if(reuse&&!await grant(existing,true))throw Error('Editing permission was declined. You can still browse photos.')
+   const card=reuse?await fresh(original):await readDirectory(await picker('hackmera-drive',linux?'pictures':undefined))
+   if(original!==current()||!$('modal').open)return
+   if(card.restore&&card.warning===card.restore.message){
+    close()
+    attach(card)
+    location.hash='restore'
+    return
+   }
+   if(!card.installed)throw Error(card.warning||'No successful Hackmera startup found. Choose the installed camera drive or open it read-only.')
+   const manifest=await release(card.target)
+   if(original!==current()||!$('modal').open)return
+   const linked=await pair(card,manifest)
+   if(original!==current())return
+   await linking.remember(linked,true)
+   close()
+   if(location.hash!=='#restore')location.hash='install'
+   attach(linked)
+   await online(linked,manifest)
+  }
+  if(existing)extra.push(button('Link this camera',()=>link(true),'Usb','primary'))
+  dialog(existing?'Link this camera?':'Link a camera running Hackmera',instructions,
    el('p',{},'Hackmera saves a small ID on this card, remembers it in this browser and removes the verified installer after a successful startup. Your photos stay on this computer.'),
-   ...extra,button('Choose camera drive',async()=>{
-    try{
-     const original=current()
-     const dir=await picker('hackmera-drive',linux?'pictures':undefined)
-     const card=await readDirectory(dir)
-     if(card.restore&&card.warning===card.restore.message){
-      if(original!==current()||!$('modal').open)return
-      close()
-      attach(card)
-      location.hash='restore'
-      return
-     }
-     if(!card.installed)throw Error(card.warning||'No successful Hackmera startup found. Choose the installed camera drive or open it read-only.')
-     if(original!==current()||!$('modal').open)return
-     const manifest=await release(card.target)
-     if(original!==current()||!$('modal').open)return
-     const linked=await pair(card,manifest)
-     if(original!==current())return
-     await linking.remember(linked,true)
-     close()
-     if(location.hash!=='#restore')location.hash='install'
-     attach(linked)
-     await online(linked,manifest)
-    }catch(error){
-     if(error.name!=='AbortError')throw error
-    }
-   },'FolderOpen','primary'),
-   button('Open read-only instead',()=>{close();return browse()},null,'muted'))
+   ...extra,button('Choose camera drive',()=>link(false),'FolderOpen',existing?'secondary':'primary'),
+   existing?button('Keep read-only access',close,null,'muted'):button('Open read-only instead',()=>{close();return browse()},null,'muted'))
  }
  function label(card){
   if(job)return job.copying?'Copying · '+percent+'%':percent==null?'Updating…':'Backing up · '+percent+'%'

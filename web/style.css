@@ -563,3 +563,34 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
  .manage-row canvas{width:22px;height:22px}
  .manage-row button svg{display:none}
 }
+
+/* The first preview is a choice inside the photo area. The controls above
+   and below the image appear together once there is a photo to work on. */
+.preview-space:has(#preview-picker:not([hidden])){min-height:238px;position:static}
+#photo:has(#preview-picker:not([hidden])){
+ display:grid;place-items:center;min-height:238px;container-type:size;
+ border:1px dashed #bcbfb3;background:#f7f7f2;box-shadow:none
+}
+#preview-picker{width:min(284px,90%);display:grid;justify-items:center;gap:4px;text-align:center}
+#preview-picker img{image-rendering:pixelated;margin-bottom:12px}
+#preview-title{font-size:clamp(20px,4.6cqw,26px);line-height:1.2}
+.source-options{display:grid;gap:10px;width:100%}
+.source-options button{min-height:42px}
+#preview-picker .source-options{margin-top:16px}
+#preview-picker .secondary{background:#fffefa}
+#preview-picker .secondary:hover{background:#fff}
+@container (height < 395px){
+ #preview-picker img{display:none}
+ #preview-picker .source-options{margin-top:10px;gap:7px}
+}
+@container (height < 300px){
+ #preview-picker .source-options{margin-top:6px;gap:6px}
+ #preview-picker .source-options button{min-height:35px;font-size:13px;padding-block:6px}
+}
+@media(max-width:760px){
+ .preview-space:has(#preview-picker:not([hidden])){display:grid;place-items:center}
+ #photo:has(#preview-picker:not([hidden])){width:min(100%,460px)}
+}
+@media(max-width:380px){
+ .toolbar #open svg{display:none}
+}

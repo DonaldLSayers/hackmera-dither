@@ -49,7 +49,7 @@ try{
  p.setDefaultTimeout(9000)
  assert.match(await p.textContent('#access-info'),/Linux/)
  assert.equal(await p.locator('#other-access').count(),0)
- await choose('#choose-card')
+ await choose('#open-once')
  await p.waitForSelector('#step-1[aria-current]')
  assert.match(await p.textContent('#card-strip'),/Read only/)
  assert.ok(await p.isHidden('#builtins'))
@@ -102,7 +102,7 @@ try{
  // Later visits distinguish a successful startup from an installer on the card.
  assert.ok(await p.isHidden('#installed'))
  await write('HACKLOG.TXT','Hackmera 0.2.2-dev v008 at 00120000\r\nReady. Films 1.')
- await choose('#choose-card')
+ await choose('#startup-snapshot')
  await p.waitForSelector('#installed:visible')
  assert.ok(await p.isHidden('#install-guide'))
  assert.ok(await p.isVisible('#cleanup')&&await p.isDisabled('#update-card'))

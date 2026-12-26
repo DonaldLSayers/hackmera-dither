@@ -44,7 +44,7 @@ try{
   const [ch]=await Promise.all([p.waitForEvent('filechooser'),click(s)])
   await ch.setFiles(file)
  }
- await pick('#choose-card',root)
+ await pick('#open-once',root)
  await click('#manual-sensor')
  await click('#modal button:has-text("SP140A")')
  await pick('#base',join('.research/repos',references.early.repo,references.early.file))
