@@ -33,7 +33,7 @@ export async function grant(dir,prompt=false){
  if(!dir)return false
  return await dir.queryPermission(access)==='granted'||prompt&&await dir.requestPermission(access)==='granted'
 }
-async function fresh(original){
+export async function fresh(original){
  const next=await readDirectory(original.dir)
  if(!sameCard(original,next))throw Error('The card changed or was disconnected. Refresh it before continuing.')
  return next
@@ -56,7 +56,7 @@ export async function pair(original,entry){
   return fresh(card)
  })
 }
-function assertLinked(card){
+export function assertLinked(card){
  if(!card.installed||!linkedIdentity(card.link)||!card.dir)throw Error('Link this camera before managing it.')
 }
 export async function cleanup(original,entry){
@@ -83,31 +83,41 @@ function inventory(card){
  return JSON.stringify(allFiles(card).map(([p,f])=>[p,f.size,f.lastModified]).sort((a,b)=>a[0].localeCompare(b[0])))
 }
 const check=signal=>signal?.throwIfAborted()
-async function copyAndVerify(root,path,file,advance,signal){
+export const chunkSize=1048576
+export const cardKey=card=>hash(new TextEncoder().encode(card.link))
+export async function copyAndVerify(root,path,file,advance,signal){
  const parts=path.split('/')
  if(parts.some(p=>!p||p==='.'||p==='..'||/[\\:\0]/.test(p)))throw Error('Invalid file path. Backup stopped.')
  const name=parts.pop()
  for(const sub of parts)root=await root.getDirectoryHandle(sub,{create:true})
- const out=await root.getFileHandle(name,{create:true})
- const stream=await out.createWritable()
  try{
-  for(let offset=0;offset<file.size;offset+=1048576){
+  await root.getFileHandle(name)
+  throw Error('A file named '+name+' already exists. Nothing was replaced.')
+ }catch(e){if(e.name!=='NotFoundError')throw e}
+ const out=await root.getFileHandle(name,{create:true})
+ if((await out.getFile()).size)throw Error('The destination changed. Copy stopped.')
+ const stream=await out.createWritable({mode:'exclusive'})
+ try{
+  for(let offset=0;offset<file.size;offset+=chunkSize){
    check(signal)
-   const chunk=await file.slice(offset,offset+1048576).arrayBuffer()
+   const chunk=await file.slice(offset,offset+chunkSize).arrayBuffer()
    await stream.write(chunk)
    advance(chunk.byteLength)
   }
   await stream.close()
  }catch(e){await stream.abort().catch(()=>{});throw e}
  const copy=await out.getFile()
- if(copy.size!==file.size)throw Error('A backup file was cut short. The camera has not been updated.')
- for(let offset=0;offset<file.size;offset+=1048576){
+ if(copy.size!==file.size)throw Error('The copy of '+name+' was cut short. Check the destination.')
+ const digests=[]
+ for(let offset=0;offset<file.size;offset+=chunkSize){
   check(signal)
-  const part=f=>f.slice(offset,offset+1048576).arrayBuffer().then(hash)
+  const part=f=>f.slice(offset,offset+chunkSize).arrayBuffer().then(hash)
   const [a,b]=await Promise.all([part(file),part(copy)])
-  if(a!==b)throw Error('Backup verification failed. The camera has not been updated.')
-  advance(Math.min(1048576,file.size-offset))
+  if(a!==b)throw Error('Could not verify the copy of '+name+'. Check the destination.')
+  digests.push(a)
+  advance(Math.min(chunkSize,file.size-offset))
  }
+ return digests
 }
 async function archive(card,dest,progress,signal){
  await checkDestination(card.dir,dest)
@@ -125,14 +135,16 @@ async function archive(card,dest,progress,signal){
   const percent=Math.floor(done/total*100)
   if(last!==percent){last=percent;progress('Backing up and checking files',percent)}
  }
+ const chunks=Object.create(null)
  for(const [path,file] of files){
   check(signal)
-  await copyAndVerify(folder,path,file,advance,signal)
+  chunks[path]=await copyAndVerify(folder,path,file,advance,signal)
  }
  check(signal)
  const snapshot=await fresh(card)
  if(snapshot.pending||inventory(snapshot)!==inventory(card))throw Error('The camera files changed during backup. Try again.')
- const receipt=JSON.stringify({target:card.target,version:card.version,saved:new Date().toISOString(),files:files.map(([path,f])=>[path,f.size])},null,2)
+ const receipt=JSON.stringify({target:card.target,version:card.version,saved:new Date().toISOString(),source:await cardKey(card),
+  files:files.map(([path,f])=>[path,f.size]),chunks},null,2)
  await writeChecked(folder,'backup.json',new TextEncoder().encode(receipt),true)
  return name
 }

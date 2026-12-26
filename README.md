@@ -50,9 +50,13 @@ The [Restore tab](https://charmera.jakub.computer/#restore) works while the came
 ## Connecting after installation
 
 1. Start the camera with the card inside, wait for the menu and plug in USB-C. In desktop Chrome, open **Install → Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and `DCIM` and allow edits. If Chrome offers to remember access, you can grant it for future visits.
-2. **Overview** shows the last startup version, the software on the card and any pending update. Linking writes a random identifier in `HMLINK.ID` and remembers the folder in this Chrome profile. The app recognises the card, even if another drive later gets the same name. To stop reconnection, choose **Card → Disconnect and forget card**. The identifier stays on the card.
+2. **Overview** shows the last startup version, the software on the card and any pending update. Linking writes a random identifier in `HMLINK.ID` and remembers the folder in this Chrome profile. The app recognises the card, even if another drive later gets the same name. Use **Overview → Disconnect** to pause the connection and keep your saved link. Eject the drive on your computer before unplugging USB-C. You can choose **Reconnect** or plug it back in after a restart. To remove the saved link and backup folder from this browser, choose **Card → Disconnect and forget card**. The identifier stays on the card.
 3. Choose **Choose backup folder**. Pick a separate folder on your computer. This enables automatic updates and starts any available update immediately. Leave USB-C connected until the backup and update are verified. Use **Back up now** for another copy at any time, or turn off automatic updates in Overview.
 4. To change settings, open **Camera** or **Film simulations**. Review the changes under **Sync to card → Write and verify**. This changes settings, simulations and any selected startup animation. The camera loads them at startup. Safely eject, unplug and restart. Reconnect to see the latest camera preferences.
+
+### Copy original photos back to the camera
+
+In Overview, select **Copy photos back** and open a dated Hackmera backup made with this card. Choose the missing items you want. The app checks their contents against the backup record, includes matching RAW and filter records, and verifies the copies on the camera. It skips numbers already used on the card. Only camera-named media from verified backups is offered. Older backups without file checks remain available for manual recovery.
 
 ### What gets updated
 

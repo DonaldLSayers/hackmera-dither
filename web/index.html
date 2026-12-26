@@ -257,11 +257,15 @@
    </aside>
   </div>
   <div class="step" id="installed" hidden>
-   <div class="device-title"><img src="/charmera.svg" alt="" width="116" height="48"><div><h1 tabindex="-1">Hackmera detected</h1><p id="installed-info"></p></div></div>
+   <div class="device-title">
+    <img src="/charmera.svg" alt="" width="116" height="48">
+    <div><h1 tabindex="-1">Hackmera detected</h1><p id="installed-info"></p></div>
+    <button id="disconnect" class="secondary"><i data-i="X"></i>Disconnect</button>
+   </div>
    <div id="device-care" class="task"></div>
    <p class="safety" id="cleanup" hidden>There’s still an update file on the drive. Link the camera to clean up a verified installer. If it stays here, check which update it is before removing anything. Keep the camera software and your photos.</p>
    <button class="primary" id="refresh-installed" hidden><i data-i="FolderOpen"></i>Refresh card</button>
-   <button class="primary" id="update-card"><i data-i="FolderSync"></i>Sync camera files</button>
+   <button class="secondary" id="update-card"><i data-i="FolderSync"></i>Sync settings and film simulations</button>
    <button class="secondary" id="remember-card" hidden>Remember this card for automatic reconnection</button>
    <div class="device-links"><a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a><a href="#films">Film simulations →</a></div>
    <p>To reinstall Hackmera from scratch, <a href="#restore">restore Kodak software</a> first.</p>

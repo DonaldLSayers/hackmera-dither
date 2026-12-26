@@ -1,5 +1,6 @@
 import {readDirectory,preferFileInput,sensor} from './card.js'
 import {grant,pair,software,release,cleanup,maintain,checkDestination} from './maintenance.js'
+import {planMedia,returnMedia} from './media-transfer.js'
 import {$,el,button,action,icon,dialog,close,toast} from './ui.js'
 
 const picker=(id,startIn)=>window.showDirectoryPicker({id,mode:'readwrite',...(startIn?{startIn}:{})})
@@ -52,7 +53,7 @@ export function connection(current,linking,attach,refresh,browse){
    button('Open read-only instead',()=>{close();return browse()},null,'muted'))
  }
  function label(card){
-  if(job)return percent==null?'Updating…':'Backing up · '+percent+'%'
+  if(job)return job.copying?'Copying · '+percent+'%':percent==null?'Updating…':'Backing up · '+percent+'%'
   if(!linking.matches(card))return 'Link camera'
   if(failed)return 'Check camera'
   if(!entry)return 'Checking software…'
@@ -77,7 +78,7 @@ export function connection(current,linking,attach,refresh,browse){
    const state=software(card,entry)
    const status={
     current:['Up to date','Hackmera '+entry.version+(card.settingsApplied?' · The camera loaded these settings.':'')],
-    available:['Hackmera '+entry.version+' available','Your photos and settings will be backed up and checked before the card software changes.'],
+    available:['Update to Hackmera '+entry.version,'Only the software on the card changes. You’ll keep your photos, settings and film simulations.'],
     restart:['Restart to finish','Hackmera '+entry.version+' is on the card. Safely eject, unplug USB-C and restart with the card inside.'],
     settings:['Settings saved','Safely eject, unplug and restart to apply your changes.'],
     unknown:['Software unrecognised','Automatic changes are paused. Check the version and camera before continuing.']
@@ -87,13 +88,18 @@ export function connection(current,linking,attach,refresh,browse){
    const folder=saved.backupDir
    if(!job&&!card.pending&&state!=='unknown'){
     const enable=button('Choose backup folder',setup,'FolderOpen','primary')
-    if(!folder)items.push(row('Automatic updates',state==='available'?'Choose a folder on your computer to back up this camera and start the update now. Future updates will use the same folder.':'Choose a folder on your computer to turn on automatic updates. Each update starts with a verified backup of your media, settings and previous version.',enable))
+    if(!folder){
+     if(state==='available'){
+      items.push(row('Back up and update','Choose a folder on this computer, separate from the camera. Hackmera will verify the backup, update now and turn on automatic updates.'),enable)
+     }else items.push(row('Automatic updates','Choose a folder on your computer to turn on automatic updates. Each update starts with a verified backup of your media, settings and previous version.',enable))
+    }
     else{
      const title=saved.automatic?'Automatic updates on':'Automatic updates off'
      const last=saved.lastAt?'Last verified backup '+new Date(saved.lastAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Backups are verified before every update.'
      items.push(row(title,el('span',{title:saved.last||''},'Backup folder · '+folder.name,el('br'),last),
       button('Back up now',()=>transfer(false),'Download')))
      const controls=el('div',{className:'row'},
+      button('Copy photos back',chooseMedia,null,'muted'),
       button('Change folder',setup,null,'muted'),
       button(saved.automatic?'Turn off automatic updates':'Turn on automatic updates',async()=>{
        await linking.configure(card,{automatic:!saved.automatic})
@@ -105,7 +111,10 @@ export function connection(current,linking,attach,refresh,browse){
    }
   }
   if(message)items.push(el('output',{className:failed?'caution':job?'':'success',role:'status'},message))
-  if(percent!=null&&job)items.push(el('progress',{value:percent,max:100,ariaLabel:'Verifying backup'}),button('Cancel backup',()=>job?.abort(),null,'muted'))
+  if(percent!=null&&job){
+   items.push(el('progress',{value:percent,max:100,ariaLabel:job.copying?'Copying to camera':'Verifying backup'}))
+   if(!job.copying)items.push(button('Cancel backup',()=>job?.abort(),null,'muted'))
+  }
   if(failed&&!job&&linked)items.push(button('Check again',()=>online(card),null,'secondary'))
   panel.replaceChildren(...items)
   $('update-card').disabled=card.pending||!!job
@@ -125,6 +134,52 @@ export function connection(current,linking,attach,refresh,browse){
   await linking.configure(card,{backupDir:folder,automatic:settings.backupDir?settings.automatic:true,last:null,lastAt:null})
   if(linking.saved.automatic&&software(card,entry)==='available')await transfer(true)
   else notice('Backup folder saved. Your next update will start with a verified backup.')
+ }
+ async function chooseMedia(){
+  const card=current()
+  const folder=await window.showDirectoryPicker({id:'hackmera-originals',startIn:linking.saved.backupDir,mode:'read'})
+  const plan=await planMedia(card,folder)
+  if(card!==current()||!linking.matches(card))return
+  const selected=new Set()
+  const copy=button('Copy to camera',async()=>{
+   if(job||!selected.size||card!==current()||!linking.matches(card))throw Error('Check the camera and try again.')
+   close()
+   const task=job=new AbortController()
+   task.copying=true
+   function progress(n){
+    if(job!==task)return
+    percent=n;failed=false
+    message='Copying and verifying originals · '+n+'%. Leave USB-C connected.'
+    refresh()
+   }
+   try{
+    progress(0)
+    const updated=await returnMedia(card,plan,selected,progress)
+    if(job!==task||current()!==card)return
+    message='Copied and verified '+selected.size+(selected.size===1?' item.':' items.')+' Existing camera files were left untouched.'
+    attach(updated)
+   }catch(e){
+    if(job===task){failed=true;message=e.message}
+   }finally{
+    if(job===task){job=null;percent=null;refresh();if(!viewing())toast(message)}
+   }
+  },'Upload','primary')
+  copy.disabled=true
+  const items=plan.shots.map(({key,name,parts})=>{
+   const check=el('input',{type:'checkbox'})
+   check.onchange=()=>{
+    if(check.checked)selected.add(key)
+    else selected.delete(key)
+    copy.disabled=!selected.size
+    copy.textContent=selected.size?'Copy to camera · '+selected.size:'Copy to camera'
+   }
+   return el('label',{},check,el('span',{},name),el('small',{},parts.length>1?'Includes companion files':''))
+  })
+  dialog('Copy photos back',el('strong',{},folder.name),
+   el('p',{},items.length?'Choose original photos or videos. Matching RAW files and shot details come with them.':'No missing camera photos or videos in this backup.'),
+   ...(plan.skipped?[el('p',{},'Skipped '+plan.skipped+' already on the camera. Existing files are never replaced.')]:[]),
+   ...(items.length?[el('div',{className:'sync-list'},...items),copy]:[]),
+   button('Close',close,null,'muted'))
  }
  async function transfer(update,automatic=false){
   const card=current(),saved=linking.saved

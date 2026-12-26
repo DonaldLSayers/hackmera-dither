@@ -65,3 +65,15 @@ test('A managed link needs a valid card marker',()=>{
  assert.ok(linkedIdentity('Hackmera '+crypto.randomUUID()))
  for(const bad of [null,'','Hackmera unknown','Hackmera '+'-'.repeat(36)])assert.equal(linkedIdentity(bad),false)
 })
+test('Media return groups RAW pairs, excludes software and skips used numbers',async()=>{
+ const {missingMedia}=await import('../web/media-transfer.js')
+ const card={backup:[['HMETA/PICT0002.HMR'],['DCIM/pict0003.JPG']]}
+ const files=['DCIM/PICT0001.jpg','RAW/PICT0001.DNG','HMETA/PICT0001.HMR','DCIM/PICT0002.jpg',
+  'DCIM/PICT0003.JPG','VIDEO/VID0004.AVI','HACK.BIN','../../../DCIM/PICT0005.JPG','HACKMERA.DAT',
+  'HMETA/PICT0006.HMR','JH_5408.bin','DCIM/PICT0007.EXE','HMLINK.ID'].map(p=>[p,300])
+ const {shots,skipped}=missingMedia(card,{files})
+ assert.equal(skipped,2)
+ assert.deepEqual(shots.map(s=>s.name),['PICT0001.jpg','VID0004.AVI'])
+ assert.deepEqual(shots[0].parts,files.slice(0,3))
+ assert.throws(()=>missingMedia(card,{files:[...files,['DCIM/PICT0001.JPG',200]]}),/duplicate/)
+})

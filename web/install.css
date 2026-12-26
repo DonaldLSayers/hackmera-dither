@@ -100,6 +100,8 @@
 .install-heading{justify-content:space-between;margin-bottom:28px}
 .device-title img{image-rendering:pixelated}
 .device-title div{flex:1 1 200px}
+.device-title #disconnect{min-height:36px;font-size:13px;padding:8px 13px}
+.device-title #disconnect svg{width:15px;height:15px}
 .device-title p{margin-top:5px}
 .device-links,.care-row{justify-content:space-between}
 .care-row>div{flex:1 1 205px}
@@ -244,6 +246,7 @@
  .startup{padding-inline:13px}
 }
 @media(max-width:560px){
+ .device-title #disconnect{width:100%}
  .plug-in{grid-template-columns:1fr}
  .plug-in img{grid-row:1;width:min(180px,80%);margin:2px 0}
  .drive-pair{grid-template-columns:minmax(0,1fr)}

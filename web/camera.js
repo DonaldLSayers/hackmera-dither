@@ -257,7 +257,8 @@ export function camera(state,save,onRestore,onWritten,connect){
     const original=reviewed
     const {files}=await kit(original.target,null,chosen())
     const written=await writeSettings(original,files,()=>card===reviewed&&btn.isConnected&&$('modal').open)
-    finish(written);toast('Verified. Eject before disconnecting. Changes apply at startup.')
+    finish(written)
+    toast(written.config.hash===original.config.hash?'Your settings and film simulations are already synced.':'Verified. Eject before disconnecting. Changes apply at startup.')
   })
   transfer('Download card files','Package',card?.dir?'secondary':'primary',async btn=>{
    if(!select.value)throw Error('Choose the version already installed on your camera.')

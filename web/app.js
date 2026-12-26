@@ -8,6 +8,7 @@ import {camera} from './camera.js'
 import {manage} from './manage.js'
 import {linkedCard} from './linked-card.js'
 import {connection} from './connection.js'
+import {withCardLock} from './kit.js'
 
 const key='hackmera.1'
 function restore(){
@@ -325,10 +326,12 @@ function disconnected(){
 function connectionUI(){
  const saved=linking.saved
  $('saved-card').hidden=!saved||!!card
- $('saved-status').textContent=!saved?'':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
+ $('saved-status').textContent=!saved?'':linking.paused?'Disconnected. Eject the drive on your computer before unplugging USB-C.':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
+ if(!card)$('connect').replaceChildren(icon('Usb'),saved?'Reconnect':'Connect')
  $('remember-card').hidden=!linking.canRemember||!card?.installed||card.pending||!card.dir||card.dir===saved?.dir
  care.render()
- for(const id of ['sync','send','manage-card'])$(id).disabled=care.busy
+ for(const id of ['sync','send','manage-card','disconnect'])$(id).disabled=care.busy
+ $('disconnect').title=care.busy?'Wait for the transfer to finish':'Disconnect from Hackmera and keep the saved link'
  if(card)headerRefresh()
 }
 async function rememberCard(){
@@ -357,7 +360,7 @@ function attach(next,keepEdits=false,keepInstaller=false){
  device.load(next,keepEdits,keepInstaller);photos(next)
  if(!next?.config)builtins()
  connectionUI()
- $('connect').replaceChildren(icon(next?'Check':'Usb'),next?'Card':'Connect')
+ if(next)$('connect').replaceChildren(icon('Check'),'Card')
  $('connect').title=next?'Card details, refresh and disconnect':'Connect a camera or choose its card'
  $('card-strip').hidden=!next
  $('on-card').hidden=!next?.config
@@ -417,11 +420,24 @@ async function latestRaw(){
  if(!selected.raw.length)throw Error('No Charmera RAW files found. Choose the top folder of the card, its RAW folder, or a single DNG.')
  return selected.raw[0]
 }
+async function disconnect(forget=false){
+ if(care.busy)return care.show()
+ const original=card
+ await withCardLock(async()=>{
+  if(!original||card!==original||care.busy)return
+  if(forget)await linking.forget()
+  else linking.disconnect(original)
+  attach(null)
+  if($('modal').open)close()
+  toast('Disconnected. Eject the camera drive on your computer before unplugging USB-C.')
+  $('connect').focus({preventScroll:true})
+ })
+}
 function details(){
  if(care.busy)return care.show()
  if(!card){
   if(location.hash==='#restore')return connect('stay')
-  if(linking.saved?.link)return linking.check(true)
+  if(linking.saved)return linking.check(true)
   return care.login()
  }
  const cap=el('input',{type:'number',min:1,max:2048,placeholder:'GB',ariaLabel:'Capacity in GB'})
@@ -440,16 +456,16 @@ function details(){
   headerRefresh();close()
  })))
  if(!$('remember-card').hidden)info.push(button('Remember this card for automatic reconnection',rememberCard,'Usb'))
- if(linking.saved)info.push(button('Forget saved card',async()=>{await linking.forget();close()}))
  info.push(button(card.dir?'Refresh card':'Reconnect card',async()=>{await connect('stay');close()},'FolderOpen'))
  if(card.installed&&!card.dir&&!card.pending){
   info.push(el('p',{},'To change settings or film simulations, download the card files, copy them beside DCIM and check the copies here.'),
    button('Review sync',()=>$('send').click(),'FolderSync'))
  }
- info.push(button(linking.saved?'Disconnect and forget card':'Disconnect',async()=>{await linking.forget();attach(null);close()},'X'))
+ info.push(button(linking.saved?'Disconnect and forget card':'Disconnect',()=>disconnect(true),'X'))
  dialog('Camera card',...info)
 }
 action('connect',details)
+action('disconnect',()=>disconnect())
 action('quality-help',()=> $('hardware-info').click())
 action('settings-connect',async()=>{
  if(!card)return care.login()

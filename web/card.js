@@ -211,6 +211,11 @@ export async function writeSettings(card,files,active){
   const fresh=await readDirectory(card.dir)
   if(!sameCard(card,fresh)||fresh.pending)throw Error('The card changed. Refresh and review the settings again.')
   if(!active())throw Error('Sync cancelled. Review the connected camera before trying again.')
+  // The write counter and its checksum change on every export, even when
+  // every actual setting and simulation is already identical.
+  const data=files['HACKMERA.DAT']
+  if(!files['HMINTRO.DAT']&&data?.length===fresh.configData.length&&
+   data.every((v,i)=>i===21||(i>=4&&i<8)||fresh.configData[i]===v))return fresh
   await writeCard(card.dir,files,card.target,true)
   const result=await readDirectory(card.dir)
   if(!result.installed||result.link!==card.link||result.moduleHash!==card.moduleHash||!active())throw Error('The connected card changed. Refresh to check the copy.')

@@ -22,10 +22,11 @@ async function saved(operation,value){
 }
 export function linkedCard(current,connected,lost,render,canOpen){
  let savedCard=null,running=false,seq=0,misses=0,blocked=false
+ let paused=null
  const available=!!window.showDirectoryPicker&&!!window.indexedDB
  async function store(value){
   await saved('put',value)
-  savedCard=value;seq++;misses=0;blocked=false
+  savedCard=value;seq++;misses=0;blocked=false;paused=null
   render()
  }
  async function remember(card,managed=false){
@@ -40,10 +41,14 @@ export function linkedCard(current,connected,lost,render,canOpen){
  const matches=card=>!!(card?.installed&&savedCard?.link&&card.link===savedCard.link&&
   card.target===savedCard.target&&card.dir===savedCard.dir)
  async function forget(){
-  seq++;misses=0;blocked=false
+  seq++;misses=0;blocked=false;paused=null
   if(savedCard)await saved('delete')
   savedCard=null
   render()
+ }
+ function disconnect(card){
+  seq++;misses=0
+  paused=savedCard?{time:card.bootTime}:null
  }
  async function check(gesture=false){
   if(!savedCard||running||document.hidden)return
@@ -51,6 +56,19 @@ export function linkedCard(current,connected,lost,render,canOpen){
   if(initial?dir!==initial.dir:!canOpen())return
   running=true
   try{
+   // Disconnect keeps the grant but stops reading camera contents. Wait
+   // for removal or a later startup, even if a quick replug was missed.
+   if(paused&&!gesture){
+    try{
+     const log=await (await dir.getFileHandle('HACKLOG.TXT')).getFile()
+     if(id!==seq||!paused||log.lastModified===paused.time)return
+    }catch(error){
+     if(id!==seq||error.name!=='NotFoundError')return
+     paused=null;render()
+     return
+    }
+   }
+   if(paused){paused=null;render()}
    const permission={mode:link?'readwrite':'read'}
    if(await dir.queryPermission(permission)!=='granted'){
     if(!gesture||await dir.requestPermission(permission)!=='granted'){
@@ -84,5 +102,5 @@ export function linkedCard(current,connected,lost,render,canOpen){
   setInterval(()=>check(),2200)
   document.addEventListener('visibilitychange',()=>check())
  }
- return {get canRemember(){return available},get blocked(){return blocked},get saved(){return savedCard},remember,forget,check,configure,matches}
+ return {get canRemember(){return available},get blocked(){return blocked},get saved(){return savedCard},get paused(){return !!paused},remember,forget,check,configure,matches,disconnect}
 }
