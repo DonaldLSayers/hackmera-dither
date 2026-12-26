@@ -307,15 +307,36 @@ const photos=gallery(async(f,shot)=>{
  if(shot?.look)useRecipe(shot)
  location.hash='films'
 },connect)
-const device=camera(state,save,builtins,attach,connect)
-const idle=()=>!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&location.hash!=='#restore'
+let restoring=false
+const restoreAccess={
+ linked:next=>linking.matches(next),folder:()=>linking.saved?.backupDir,link:()=>care.login(),
+ begin(selected){
+  if(restoring||care.busy||!linking.matches(selected)||selected!==card)throw Error('Check the camera connection and wait for other transfers to finish.')
+  restoring=true
+  connectionUI()
+ },
+ async finish(selected){
+  if(card!==selected||!linking.matches(selected))return
+  // The Kodak menu does not write a new Hackmera log. Stop automatically
+  // treating the last pre-restore startup as a running Hackmera installation.
+  try{await linking.forget()}catch{linking.disconnect(selected)}
+  if(card===selected)attach(null)
+ },
+ end(){restoring=false;connectionUI()}
+}
+window.addEventListener('beforeunload',event=>{
+ if(restoring){event.preventDefault();event.returnValue=true}
+})
+const device=camera(state,save,builtins,attach,connect,restoreAccess)
+const idle=()=>!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&!restoring&&
+ (location.hash!=='#restore'||!!linking.saved?.link&&!device.restoreActive)
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
-const care=connection(()=>card,linking,next=>attach(next,device.hasEdits()&&(!card?.target||next.target===card.target)),connectionUI,()=>connect('auto',true))
+const care=connection(()=>card,linking,next=>attach(next,device.hasEdits()&&(!card?.target||next.target===card.target)),connectionUI,()=>connect(location.hash==='#restore'?'restore':'auto',true))
 async function autoConnect(next){
  if(!idle())return
  attach(next,device.hasEdits())
  if(!location.hash&&next.installed)location.hash=linking.matches(next)||next.pending?'install':'gallery'
- if(location.hash!=='#install')toast('Reconnected to Hackmera '+next.target+'.')
+ if(!['#install','#restore'].includes(location.hash))toast('Reconnected to Hackmera '+next.target+'.')
  await care.online(next)
 }
 function disconnected(){
@@ -330,9 +351,10 @@ function connectionUI(){
  $('remember-card').hidden=!linking.canRemember||!card?.installed||card.pending||!card.dir||card.dir===saved?.dir
  care.render()
  const waiting=!$('update-wait').hidden
- $('connect').disabled=waiting&&!linking.blocked
+ $('page-install').inert=restoring
+ $('connect').disabled=restoring||waiting&&!linking.blocked
  if(!card)$('connect').replaceChildren(icon('Usb'),waiting?(linking.blocked?'Allow access':'Disconnected'):saved?'Reconnect':'Connect')
- for(const id of ['sync','send','manage-card','disconnect'])$(id).disabled=care.busy
+ for(const id of ['sync','send','manage-card','disconnect'])$(id).disabled=restoring||care.busy
  $('disconnect').title=care.busy?'Wait for the transfer to finish':'Disconnect from Hackmera and keep the saved link'
  if(card)headerRefresh()
 }
@@ -345,6 +367,7 @@ action('remember-card',rememberCard)
 action('saved-reconnect',()=>linking.check(true))
 action('forget-card',linking.forget)
 function manageCamera(){
+ if(restoring)return
  if(care.busy)return care.show()
  const original=card
  manage(original,exportFilm,(fresh,removed)=>{
@@ -391,7 +414,7 @@ function attach(next,keepEdits=false,keepInstaller=false){
 }
 async function connect(destination='auto',forceInput=card?!card.dir:preferFileInput()){
  let next
- if(care.busy)throw Error('Wait for the current transfer to finish.')
+ if(restoring||care.busy)throw Error('Wait for the current transfer to finish.')
  const dir=card?.dir
  const refresh=!forceInput&&!!dir&&['gallery','stay'].includes(destination)
  try{next=refresh?await readDirectory(dir):await chooseCard(forceInput)}
@@ -443,7 +466,7 @@ async function disconnect(forget=false){
 function details(){
  if(care.busy)return care.show()
  if(!card){
-  if(location.hash==='#restore')return connect('stay')
+  if(location.hash==='#restore'&&!linking.saved?.link)return care.login()
   if(linking.saved)return linking.check(true)
   return care.login()
  }

@@ -81,9 +81,10 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 
 ## 6. Restore tab without changing your camera
 
-- [ ] Open [Restore](https://charmera.jakub.computer/#restore) after Camera. Select an unedited JPEG from before installing Hackmera. Check that the app identifies the earlier sensor where supported. Try a photo from a different camera. An inconclusive result should clear the old choice and hide the download.
-- [ ] Read a card with a successful Hackmera installation. Check the detected version and confirm the card came from the camera you want to restore. You can also choose another original JPEG.
-- [ ] Choose **Download Kodak restore ZIP**. Open it on your computer. It should contain exactly `HACK.BIN` and `HMXFER.DAT`. The archive option for the original .bin is separate. Keep that .bin off the camera card.
-- [ ] Reopen Restore and identify the camera again. Open **Have a saved ZIP or Kodak file?** and select the extracted `HMXFER.DAT` to resume. Stop here for a test. You don’t need to copy restore files onto the card or reinstall Kodak software.
+- [ ] Open [Restore](https://charmera.jakub.computer/#restore) with a linked camera. Check the detected version and confirm the card came from the camera you want to restore. All five steps should be visible. Check that the direct option shows the backup folder or offers to choose one. **Stop before choosing Back up and copy restore files.** This button puts a live restore on the card.
+- [ ] Switch to **Manual ZIP**. Confirm that the backup instructions change, the charge confirmation resets and the direct copy button disappears. Both routes should show the same illustrations for 70% and 100%.
+- [ ] With read-only access, try an original Kodak JPEG from before installation and then an unrelated image. An inconclusive result should clear the old choice and disable the download.
+- [ ] If the camera is fully charged and your photos are backed up, choose **Download Kodak restore ZIP**. Extract it on your computer. It should contain exactly `HACK.BIN` and one `JH_…bin` file. Leave both on your computer. The separate original .bin is for archiving only.
+- [ ] Open **I already have a Kodak file** on a fresh manual restore and select the extracted Kodak file. Check that you receive the same two files. No camera write, power cycle or firmware change is needed for this test.
 
 If something looks wrong, record the step, browser, camera build shown in the status bar, what you expected and what you saw. A close-up of the menu is especially useful for scrollbar issues. You do not need to share private photos.

@@ -45,7 +45,7 @@ export function connection(current,linking,attach,refresh,browse){
      if(original!==current())return
      await linking.remember(linked,true)
      close()
-     location.hash='install'
+     if(location.hash!=='#restore')location.hash='install'
      attach(linked)
      await online(linked,manifest)
     }catch(error){

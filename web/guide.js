@@ -1,6 +1,6 @@
 import {classify,identifyJPEG} from './kit.js'
 import {references,fetchReference} from './reference.js'
-import {$,el,button,dialog,close,bytes,toast} from './ui.js'
+import {$,el,button,dialog,close,bytes} from './ui.js'
 
 export function note(id,message,kind=''){
  const output=$(id)
@@ -19,17 +19,6 @@ export function focusTitle(title){
  title.tabIndex=-1
  title.focus({preventScroll:true})
  window.scrollTo(0,0)
-}
-export async function copyFilename(id){
- const name=$(id).textContent
- if(!name)return
- try{
-  await navigator.clipboard.writeText(name)
-  toast('Copied filename')
- }catch{
-  window.getSelection().selectAllChildren($(id))
-  toast('The name is selected. Use Copy, then paste it when renaming the file.')
- }
 }
 export const checkPhoto=async f=>identifyJPEG(await bytes(f.slice(0,1424)))
 export function chooseSensor(onSelect){

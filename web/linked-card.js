@@ -1,5 +1,5 @@
 import {readDirectory} from './card.js'
-import {readText} from './kit.js'
+import {readText,restoreNames} from './kit.js'
 
 // The optional write link is bound to an on-card ID. Older remembered
 // directories stay read-only until the user explicitly links the camera.
@@ -141,6 +141,13 @@ export function linkedCard(current,connected,lost,render,canOpen){
    if(initial&&initial.report===report.trim()&&initial.bootTime===log.lastModified){misses=0;return}
    const card=await readDirectory(dir)
    if(stale())return
+   // A manual Kodak restore can leave the old Hackmera boot log behind.
+   // Never reopen such a drive as an active installation automatically.
+   if(card.updates.some(([name])=>name.toLowerCase()===restoreNames[target]?.toLowerCase())){
+    if(initial)lost()
+    if(gesture)throw Error('Kodak restore files are still on this card.')
+    return
+   }
    if(!card.installed||card.target!==target||(link?card.link!==link:card.pending)){
     if(finish)return waiting('unavailable')
     throw Error('Waiting for the matching installation.')

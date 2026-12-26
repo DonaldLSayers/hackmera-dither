@@ -37,9 +37,15 @@ To confirm on the camera, open **Date & Time** and scroll past **Set Date**. See
 
 The [Restore tab](https://charmera.jakub.computer/#restore) works while the camera can still run its updater. A power failure during the update can require [hardware recovery](https://github.com/daemond-dev/charmera-toolkit/blob/main/docs/02-RECOVERY.md). Starting without a card skips the extension for one session. The small loader stays in internal memory. Use only a trusted card, since the loader executes HACK.BIN.
 
-1. Choose an original JPEG from this camera or read the last successful Hackmera startup from the card. Confirm that it belongs to the camera. Stop if the results disagree. Choose **Download Kodak restore ZIP**. This returns the public Kodak v008 or v012 build and resets settings. It may differ from the original version or artwork. The original .bin is also available for archiving after the download.
-2. Fully charge the camera and back up media. Extract the restore ZIP on your computer. Move any old JH_ update or HMXFER.DAT off the card first. Keep a photo in DCIM. Copy HACK.BIN and HMXFER.DAT beside DCIM, replacing the existing HACK.BIN. Safely eject and reconnect the camera or reader. Choose **Check files on card**. The app checks both files. To reopen a saved ZIP later, use **Have a saved ZIP or Kodak file?** and select the extracted HMXFER.DAT. For an older restore ZIP, choose its JH_ file and use the fresh ZIP the app makes.
-3. Rename HMXFER.DAT on the card to the exact name shown only after verification. Safely eject, disconnect, insert the card into the powered-off camera if needed and turn it on. Leave it untouched until Upgrade finishes at 100%. Switch off and restart. Once the original menu returns, remove both restore files and clear previous Hackmera settings and startup logs as described on the Restore tab. Preserve DCIM, RAW and HMETA. A camera that cannot start may need hardware repair.
+Both transfer methods follow the same five steps. The camera will install public Kodak v008 or v012, which resets settings and may change special-edition artwork.
+
+1. **Identify your camera.** Link the drive or read the card and confirm its last Hackmera startup belongs to this camera. You can also choose an original JPEG taken before installation. Stop if the results disagree.
+2. **Back up and charge.** Charge fully. With direct transfer, check the backup folder or choose one on your computer. With **Manual ZIP**, use **Back up photos** and check the download yourself. Back up any photos in the camera’s internal memory separately.
+3. **Copy Kodak software.** Use one of the following options.
+   - **Direct transfer.** On a linked drive, choose **Back up and copy restore files**. Hackmera verifies a fresh backup, prepares and checks both files on the card, and releases the saved link. Wait for the confirmation before ejecting.
+   - **Manual ZIP.** Choose **Download Kodak restore ZIP** and extract it on your computer. Move any old `JH_` or `HMXFER.DAT` files off the card first. Copy `HACK.BIN` and the single `JH_…bin` file beside `DCIM`, replacing the old `HACK.BIN`. Keep both names as supplied. Wait for copying to finish. You can optionally **Check files on card** before ejecting. To use a previous download, open **I already have a Kodak file** and choose the extracted Kodak .bin or legacy `HMXFER.DAT` to make a fresh ZIP.
+4. **Safely eject and unplug.** Leave the card in the camera and power on. Wait for Upgrade to reach 100% without pressing anything. Hold Power for about two seconds to turn off and restart.
+5. **Check the Kodak menu.** Look for only date, time and format in Settings. Check Photo and Video. Once the original menu returns, you can remove the two restore files and old Hackmera settings and logs next time you open the drive. Preserve `DCIM`, `SPIDCIM`, `RAW` and `HMETA`.
 
 ## Controls
 
@@ -181,12 +187,13 @@ node tests/staged-install.mjs
 node tests/linux-install.mjs
 node tests/install-browser.mjs
 node tests/restore-browser.mjs
+node tests/restore-direct.mjs
 node tests/backup-browser.mjs
 node tests/link-browser.mjs
 python3 tests/detail.py --direct
 ```
 
-The link test uses isolated browser storage and the historical 0.2.3 modules from Git commit `ad4ea7a`. Before releasing a new version, record the previous published card module hashes for each hardware target in `firmware/releases.json`. Build both targets together. Test that the new release recognises earlier versions and refuses mismatched hardware.
+The link and direct restore tests use isolated browser storage and the historical 0.2.3 modules from Git commit `ad4ea7a`. Before releasing a new version, record the previous published card module hashes for each hardware target in `firmware/releases.json`. Build both targets together. Test that the new release recognises earlier versions and refuses mismatched hardware.
 
 These tests exercise the real compiled ARM extension, firmware routines and browser engine. A simulator supplies storage, sensor data, display buffers and timing. It checks fallback, keys, settings, flash decisions, a complete DNG strip, cable detection, install and recovery. Synthetic test pixels have no optical or colour calibration significance.
 

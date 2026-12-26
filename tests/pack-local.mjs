@@ -2,7 +2,7 @@
 // write a firmware file or contact a camera, host or website.
 import {readFileSync as file,readdirSync as ls} from 'node:fs'
 import assert from 'node:assert/strict'
-import {pack,classify,makeWav} from '../web/kit.js'
+import {pack,packRestore,classify,makeWav} from '../web/kit.js'
 import {starters,defaultSettings,soundSlots} from '../web/model.js'
 const manifest=JSON.parse(file('web/public/kit/manifest.json'))
 for(const target of ['v008','v012']){
@@ -12,6 +12,9 @@ for(const target of ['v008','v012']){
  const original=Buffer.from(base),module=file('web/public/kit/'+target+'.arm')
  const args={target,module,base,manifest,films:starters(),settings:defaultSettings()}
  const first=await pack(args)
+ const ready=await packRestore(args)
+ assert.deepEqual(ready.files,first.restore)
+ assert.deepEqual(Object.keys(ready.files),['HACK.BIN',ready.name])
  const broken=structuredClone(manifest)
  broken[target].loader=manifest[target==='v008'?'v012':'v008'].loader
  await assert.rejects(pack({...args,manifest:broken}),/loader/)

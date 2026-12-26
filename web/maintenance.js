@@ -1,5 +1,5 @@
 import {readDirectory,sameCard} from './card.js'
-import {hash,compatibleLoader,completedInstaller,withCardLock,readText,writeChecked} from './kit.js'
+import {hash,compatibleLoader,completedInstaller,withCardLock,readText,writeChecked,checkDestination as checkDrive,packRestore,compareFiles} from './kit.js'
 
 const marker='HMLINK.ID'
 const access={mode:'readwrite'}
@@ -165,6 +165,28 @@ export async function validModule(data,target,entry){
  const strings=new TextDecoder().decode(data).split('\0')
  return strings.includes(target)&&strings.includes(entry.version)
 }
+async function replaceModule(card,next,backup,signal){
+ const previous=new Uint8Array(await (await (await card.dir.getFileHandle('HACK.BIN')).getFile()).arrayBuffer())
+ if(await hash(previous)!==card.moduleHash)throw Error('Camera software changed. Update stopped.')
+ check(signal)
+ try{
+  await writeChecked(card.dir,'HACK.BIN',next)
+  return previous
+ }catch(e){
+  // A failed close normally leaves the old file in place. Only attempt
+  // recovery on the same linked drive, never after a device switch.
+  let restored=false
+  try{
+   if(await readText(card.dir,marker)===card.link&&(await readText(card.dir,'HACKLOG.TXT'))?.trim()===card.report){
+    const file=await (await card.dir.getFileHandle('HACK.BIN')).getFile()
+    if(await hash(await file.arrayBuffer())!==card.moduleHash)await writeChecked(card.dir,'HACK.BIN',previous)
+    restored=true
+   }
+  }catch{}
+  throw Error(restored?'Update failed. The previous version is in place. Your backup is in '+backup+'.':
+   'Update interrupted. Keep the camera off. Restore HACK.BIN from '+backup+' before restarting.')
+ }
+}
 // One write replaces the SD module. Never create an internal flash update,
 // touch a restore file or rewrite the user's settings as part of maintenance.
 export async function maintain(original,dest,{update=false,progress=()=>{},signal,known}={}){
@@ -180,29 +202,77 @@ export async function maintain(original,dest,{update=false,progress=()=>{},signa
   if(!update)return {backup,card}
   const before=await fresh(card)
   if(before.pending||inventory(card)!==inventory(before))throw Error('The card changed after backup. Update stopped.')
-  const previous=new Uint8Array(await (await (await card.dir.getFileHandle('HACK.BIN')).getFile()).arrayBuffer())
-  if(await hash(previous)!==card.moduleHash)throw Error('Camera software changed. Update stopped.')
-  check(signal)
   progress('Writing and verifying Hackmera '+entry.version,null)
-  try{
-   await writeChecked(card.dir,'HACK.BIN',next)
-  }catch(e){
-   // A failed close normally leaves the old file in place. Only attempt
-   // recovery on the same linked drive, never after a device switch.
-   let restored=false
-   try{
-    if(await readText(card.dir,marker)===card.link&&(await readText(card.dir,'HACKLOG.TXT'))?.trim()===card.report){
-     const file=await (await card.dir.getFileHandle('HACK.BIN')).getFile()
-     if(await hash(await file.arrayBuffer())!==card.moduleHash)await writeChecked(card.dir,'HACK.BIN',previous)
-     restored=true
-    }
-   }catch{}
-   throw Error(restored?'Update failed. The previous version is in place. Your backup is in '+backup+'.':
-    'Update interrupted. Keep the camera off. Restore HACK.BIN from '+backup+' before restarting.')
-  }
+  await replaceModule(card,next,backup,signal)
   const after=await readDirectory(card.dir)
   if(!after.installed||after.pending||after.link!==card.link||after.moduleHash!==entry.sha256)
    throw Error('Could not confirm the update. Check the card before restarting. Your backup is in '+backup+'.')
   return {backup,card:after,entry}
+ })
+}
+
+// This explicit restore command is the only direct transfer that can put
+// a bootable update on the card. Ordinary sync and updates cannot call it.
+export async function copyRestore(original,dest,kit,{progress,signal}){
+ assertLinked(original)
+ const entry=await release(original.target)
+ if(kit.target!==original.target||!await validModule(kit.module,original.target,entry))
+  throw Error('The restore software does not match this camera. Reload Hackmera.')
+ const bundle=await packRestore(kit)
+ const {name,files}=bundle
+ return withCardLock(async()=>{
+  check(signal)
+  let card=await fresh(original)
+  if(software(card,entry)==='unknown')throw Error('The camera software could not be verified. Check the sensor and use the ZIP option.')
+  if(!await grant(card.dir))throw Error('Allow Chrome to write to the camera or use the ZIP option.')
+  await checkDrive(card.dir)
+  const backup=await archive(card,dest,progress,signal,entry)
+  const before=await fresh(card)
+  if(before.pending||inventory(before)!==inventory(card))throw Error('The camera changed after backup. Restore stopped.')
+  let previous=null
+  if(card.moduleHash!==entry.sha256){
+   progress('Preparing the camera for restore',null)
+   previous=await replaceModule(card,kit.module,backup,signal)
+   card={...card,moduleHash:entry.sha256}
+  }
+  let writing=false
+  try{
+   const ready=previous?await fresh(card):before
+   if(ready.pending)throw Error('An update appeared on the camera. Check the drive before continuing.')
+   await checkDrive(card.dir)
+   if(await readText(card.dir,marker)!==card.link)throw Error('The camera changed. Check the drive before continuing.')
+   check(signal)
+   progress('Copying and checking Kodak software',null)
+   writing=true
+   await writeChecked(card.dir,name,files[name],true)
+   await compareFiles(card.dir,Object.entries(files))
+   await checkDrive(card.dir,name)
+   await fresh(card)
+   check(signal)
+  }catch(error){
+   // Never undo a write on a different drive. Remove the restore image
+   // first, then return an older camera to the exact module we backed up.
+   if(writing)try{
+    const after=await fresh(card)
+    if(after.updates.length){
+     if(after.updates.length!==1||after.updates[0][0].toLowerCase()!==name.toLowerCase())throw Error()
+     await card.dir.removeEntry(name)
+    }
+    await checkDrive(card.dir)
+   }catch{
+    throw Error('Keep the camera off. The copy could not be checked. Move '+name+' off the card before starting the camera. Your backup is in '+backup+'.')
+   }
+   if(previous)try{
+    const after=await fresh(card)
+    if(after.pending)throw Error()
+    await writeChecked(card.dir,'HACK.BIN',previous)
+    await fresh(original)
+   }catch{
+    throw Error('Keep the camera off. Check for update files and restore HACK.BIN from '+backup+' before restarting.')
+   }
+   if(!writing)throw error
+   throw Error('The restore file failed verification and was removed. Your backup is in '+backup+'. Try the ZIP with a card reader.')
+  }
+  return {backup,bundle}
  })
 }

@@ -17,6 +17,7 @@ export async function compatibleLoader(target,hex){
  const bytes=Uint8Array.from(hex.match(/../g),b=>parseInt(b,16))
  return await hash(bytes)===loaderHashes[target]
 }
+export const restoreNames={v008:'JH_5408202505201029_0852C329.bin',v012:'JH_5408202505201029_0852E193.bin'}
 const end=0x169000, original='202505201029', update='202612250101'
 export const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('')
 export async function classify(raw){
@@ -56,12 +57,13 @@ async function factoryFiles(target,base,module){
  return restore
 }
 // Restore is independent of the installer, editor, startup image and sound
-// choices. The two-file ZIP is safe to copy before the read-back check.
+// choices. Put the matching module first and the bootable image last.
 export async function packRestore({base,target,manifest,module}){
  await checkModule(target,manifest,module)
  const originalFiles=await factoryFiles(target,base,module)
  const name=Object.keys(originalFiles).find(n=>n.startsWith('JH_'))
- return {name,files:{'HACK.BIN':module,'HMXFER.DAT':originalFiles[name]}}
+ if(name!==restoreNames[target]||await hash(originalFiles[name])!==builds[target])throw Error('This camera cannot use the selected Kodak file.')
+ return {name,files:{'HACK.BIN':module,[name]:originalFiles[name]}}
 }
 export async function pack({base,target,manifest,module,films,settings,assets={}}){
  if(settings.raw&&target!=='v008')throw Error('RAW capture currently requires v008. Turn off RAW before using v012.')
@@ -164,10 +166,13 @@ export function makeWav(samples,index){
  return b
 }
 
-export async function checkDestination(dir){
+export async function checkDestination(dir,expected){
  const names=[]
  for await(const n of dir.keys())names.push(n.toUpperCase())
- if(names.some(k=>k.startsWith('JH_')))throw Error('Remove existing JH_ updates from this card first.')
+ const updates=names.filter(k=>k.startsWith('JH_'))
+ if(names.includes('HMXFER.DAT')||updates.some(k=>k!==expected?.toUpperCase())||updates.length>1)
+  throw Error('Move other update files off the card first. Check for files starting with JH_ or named HMXFER.DAT.')
+ if(expected&&!updates.length)throw Error('The Kodak restore file is missing. Copy both files from the ZIP beside DCIM.')
  await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Select the camera drive one level above DCIM. Keep at least one photo in DCIM so Chrome can see it.')})
  return names
 }

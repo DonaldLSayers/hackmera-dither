@@ -276,89 +276,123 @@
 <section id="page-restore" class="page" hidden>
  <div id="restore-wizard" class="wizard">
   <h1>Restore Kodak software</h1>
-  <p>Remove Hackmera and return to Kodak’s menus. You can save the files now and restore the camera later. Downloading them leaves the camera unchanged.</p>
+  <p>Remove Hackmera and bring back Kodak’s menus. Restoring resets camera settings. The public Kodak version may differ from your original software or special-edition artwork.</p>
   <div id="restore-work">
-   <ol id="restore-progress" class="progress" aria-label="Restore steps"><li aria-current="step">Identify</li><li>Copy &amp; check</li><li>Restore</li></ol>
-   <div id="restore-identify" class="step">
-    <div class="task">
-     <h2>Which Charmera do you have?</h2>
-     <p>Use the card you last used with Hackmera or choose an unedited JPEG taken on this camera <strong>before installing Hackmera</strong>. A photo from a backup works. It stays on this computer.</p>
-     <div class="row actions">
+   <ol id="restore-steps" class="camera-timeline" aria-label="Restore steps">
+    <li class="step" id="restore-identify" aria-current="step">
+     <h2>Identify your camera</h2>
+     <p id="restore-intro">Link your camera for automatic backup and transfer. To use a ZIP instead, read the card or choose an original JPEG taken on this camera before installing Hackmera.</p>
+     <button id="restore-change" class="muted" aria-controls="restore-options" aria-expanded="false" hidden>Identify again with a photo or sensor</button>
+     <div id="restore-options" class="row actions">
+      <button class="primary" id="restore-link"><i data-i="Usb"></i>Link camera</button>
+      <button class="secondary" id="restore-connect"><i data-i="FolderOpen"></i>Read camera card</button>
       <button class="secondary" id="restore-jpeg"><i data-i="FileImage"></i><span>Choose an original JPEG</span></button>
-      <button class="secondary" id="restore-connect"><i data-i="Usb"></i>Read camera card</button>
+      <button id="restore-manual" class="muted">I know my sensor</button>
      </div>
      <output id="restore-family" hidden></output>
+     <div id="restore-version" hidden>
+      <h3 id="restore-title"></h3>
+      <p id="restore-help" class="fineprint"></p>
+     </div>
      <label class="agree" id="restore-evidence" hidden><input type="checkbox" id="restore-confirm"><span></span></label>
-     <button id="restore-manual" class="muted">I know my sensor</button>
-    </div>
-    <div class="task" id="restore-version" hidden>
-     <h2 id="restore-title"></h2>
-     <p id="restore-help"></p>
-     <button class="primary" id="restore-download" disabled><i data-i="Download"></i><span>Download Kodak restore ZIP</span></button>
-     <p class="fineprint">Hackmera checks the public Kodak file from GitHub and packages it on this computer. <a id="restore-source" target="_blank" rel="noopener noreferrer">View source ↗</a></p>
-     <output id="restore-status" hidden></output>
-     <details id="restore-alternative"><summary>Have a saved ZIP or Kodak file?<i data-i="ChevronDown"></i></summary>
-      <p>Choose your Kodak .bin or extract a saved restore ZIP and select <code>HMXFER.DAT</code>. If your older ZIP contains a <code>JH_</code> file, select that file and use the new ZIP we make.</p>
-      <button class="secondary" id="restore-local" disabled><i data-i="FolderOpen"></i>Use local file</button>
+    </li>
+    <li class="step" id="restore-protect">
+     <h2>Back up and charge</h2>
+     <p class="fineprint" id="restore-fallback" hidden></p>
+     <div id="restore-method" role="group" aria-label="Restore method" hidden>
+      <button id="restore-auto" aria-pressed="true"><i data-i="Usb"></i>Direct transfer</button>
+      <button id="restore-zip" aria-pressed="false"><i data-i="Package"></i>Manual ZIP</button>
+     </div>
+     <div id="restore-automatic" hidden>
+      <p id="restore-destination"></p>
+      <button id="restore-folder" class="muted">Choose another backup folder</button>
+     </div>
+     <div id="restore-backup" class="media-backup"></div>
+     <p class="fineprint">Back up photos in the camera’s internal memory separately. Fully charge the camera before starting. Losing power during the restore can leave the camera unable to start.</p>
+     <label class="agree" id="restore-charge"><input type="checkbox" id="restore-ready" disabled><span></span></label>
+    </li>
+    <li class="step" id="restore-transfer">
+     <h2 id="restore-heading">Copy Kodak software</h2>
+     <p id="restore-explain"></p>
+     <button id="restore-direct" class="primary" hidden disabled><i data-i="FolderSync"></i>Back up and copy restore files</button>
+     <button id="restore-download" class="primary" disabled><i data-i="Download"></i>Download Kodak restore ZIP</button>
+     <output id="restore-status" aria-live="polite" hidden></output>
+     <button id="restore-switch" class="muted" hidden>Use the manual ZIP instead</button>
+     <progress id="restore-bar" aria-label="Backup progress" max="100" hidden></progress>
+     <p id="restore-origin" class="fineprint" hidden>Hackmera checks the public Kodak file from GitHub on this computer. <a id="restore-source" target="_blank" rel="noopener noreferrer">View source ↗</a></p>
+     <details id="restore-alternative"><summary>I already have a Kodak file<i data-i="ChevronDown"></i></summary>
+      <p>Choose an original Kodak .bin file or the software file from a saved restore ZIP. Older packages may call it <code>HMXFER.DAT</code>. We’ll check it and make a fresh ZIP.</p>
+      <button class="secondary" id="restore-local" disabled><i data-i="FolderOpen"></i>Make ZIP from my file</button>
      </details>
-    </div>
-   </div>
-   <div id="restore-copy" class="step" hidden>
-    <output class="success" id="restore-saved"></output>
-    <div id="restore-backup" class="media-backup"></div>
-    <div class="task">
-     <h2>Copy both files to the card</h2>
-     <ol class="instructions">
-      <li><strong>Fully charge the camera and check your photo backup.</strong>Use USB-C or a card reader. Keep one photo in <code>DCIM</code> so Chrome can see the folder.</li>
-      <li><strong>Open the camera drive.</strong>Move any old <code>JH_</code> update or <code>HMXFER.DAT</code> to your computer first. Keep your photo folders.</li>
-      <li><strong>Extract the ZIP on your computer.</strong>Copy <code>HACK.BIN</code> and <code>HMXFER.DAT</code> next to <code>DCIM</code>. Replace the old <code>HACK.BIN</code> if asked. Keep both names unchanged until we’ve checked the copy.</li>
-      <li><strong>Eject and reconnect.</strong>Keep this tab open. Safely eject the drive, unplug USB-C and reconnect it, or reinsert the card in the reader. Choose the drive containing <code>DCIM</code> below. If Chrome asks to “Upload”, confirm to check the files locally.</li>
-     </ol>
-     <button class="primary" id="restore-verify"><i data-i="Check"></i>Check files on card</button>
-     <output id="restore-check" hidden></output>
-    </div>
-    <div class="row actions">
-     <button class="muted" id="restore-repeat">Download ZIP again</button>
-     <button class="muted" id="restore-reset">Identify camera again</button>
-    </div>
-    <details><summary>Keep a copy of the original Kodak file<i data-i="ChevronDown"></i></summary>
-     <p>For your archive only. Never copy this file directly to the card. The ZIP above contains the two files the camera needs.</p>
-     <button id="restore-archive" class="secondary"><i data-i="Download"></i>Save original .bin</button>
-    </details>
-   </div>
-   <div id="restore-start" class="step" hidden>
-    <output class="success" id="restore-verified"></output>
-    <div class="task">
-     <h2>Start the restore</h2>
-     <p>On the card, rename <code>HMXFER.DAT</code> to the exact name below. Leave <code>HACK.BIN</code> in place.</p>
-     <code class="filename" id="restore-name"></code>
-     <button class="secondary" id="restore-copy-name"><i data-i="Copy"></i>Copy filename</button>
-    </div>
-    <ol class="instructions">
-     <li><strong>Safely eject and disconnect.</strong>Put the card in the fully charged camera with the power off.</li>
-     <li class="restore-screen">
-      <div><strong>Turn on the camera and wait for 100%.</strong>Watch the percentage on the bottom line. Leave the camera on and untouched, even if progress stalls.</div>
-      <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Upgrad... / not poweroff / Upgrade 70 percent"><use href="/install-camera.svg#updating"/></svg>
-     </li>
-     <li class="restore-screen">
-      <div><strong>At 100%, hold Power for about two seconds to switch off.</strong>Restart and check that Settings shows just the original date, time and format options. Check that Photo and Video open.</div>
-      <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Upgrad... / not poweroff / Upgrade 100 percent, Power button highlighted"><use href="/install-camera.svg#complete"/></svg>
-     </li>
-     <li><strong>Only after Kodak’s menu returns, clean up the card.</strong>Reconnect and remove the renamed <code>JH_</code> file and <code>HACK.BIN</code>. Remove old Hackmera settings and logs listed below. Keep <code>DCIM</code>, <code>RAW</code> and <code>HMETA</code>.</li>
-    </ol>
-    <details><summary>Which other files can I remove?<i data-i="ChevronDown"></i></summary>
-     <p>After a successful restore, remove <code>HACKMERA.DAT</code>, <code>HACKLOG.TXT</code>, <code>HMST0.DAT</code>, <code>HMST1.DAT</code>, <code>HMLINK.ID</code> and <code>HMINTRO.DAT</code> if present. If you used another card, clear those files and any old <code>HACK.BIN</code> or <code>JH_</code> update from your usual card before reusing it.</p>
-    </details>
-    <button class="muted" id="restore-again">Identify camera again</button>
-   </div>
+     <div id="restore-copy" hidden>
+      <output class="success" id="restore-saved"></output>
+      <div id="restore-instructions">
+       <p>Extract the ZIP on your computer. Open the camera drive and move any old <code>JH_</code> or <code>HMXFER.DAT</code> files to your computer first.</p>
+       <p>Copy <strong>both files</strong> beside <code>DCIM</code>. Replace the old <code>HACK.BIN</code> if asked. Keep the names as they are and wait for copying to finish.</p>
+      </div>
+      <div class="drive-tree">
+       <h3><i data-i="HardDrive"></i>Camera drive after copying</h3>
+       <ul>
+        <li><i data-i="FolderOpen"></i><code>DCIM</code></li>
+        <li><i data-i="FolderOpen"></i><code>SPIDCIM</code><small>if present</small></li>
+        <li class="added"><i data-i="File"></i><code>HACK.BIN</code></li>
+        <li class="added"><i data-i="File"></i><code id="restore-name"></code></li>
+       </ul>
+      </div>
+      <div id="restore-manual-check">
+       <label class="agree"><input type="checkbox" id="restore-copied"><span>Both files finished copying to the camera drive.</span></label>
+       <details><summary>Check the copy before ejecting (optional)<i data-i="ChevronDown"></i></summary>
+        <p>Choose the drive containing <code>DCIM</code>. Keep a photo inside so Chrome can see it. If Chrome says “Upload”, the check still runs on your computer.</p>
+        <button class="secondary" id="restore-verify"><i data-i="Check"></i>Check files on card</button>
+       </details>
+       <output id="restore-check" hidden></output>
+      </div>
+      <div id="restore-downloads">
+       <button class="muted" id="restore-repeat">Download ZIP again</button>
+       <details><summary>Save the original Kodak file for your records<i data-i="ChevronDown"></i></summary>
+        <p>Keep this original file on your computer. Only the two prepared restore files belong on the camera.</p>
+        <button class="secondary" id="restore-archive"><i data-i="Download"></i>Save original Kodak .bin</button>
+       </details>
+      </div>
+     </div>
+    </li>
+    <li class="step" id="restore-start">
+     <h2>Eject and start the restore</h2>
+     <p id="restore-eject">Once both files are in place, safely eject the camera drive and unplug USB-C. If you used a reader, put the card back in the powered-off camera.</p>
+     <div class="startup">
+      <ol>
+       <li>
+        <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Upgrad... / not poweroff / Upgrade 70 percent"><use href="/install-camera.svg#updating"/></svg>
+        <div><h3>Turn on the camera</h3>Watch the percentage on the bottom line. Leave the camera on and untouched, even if progress stalls.</div>
+       </li>
+       <li>
+        <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Upgrad... / not poweroff / Upgrade 100 percent, Power button highlighted"><use href="/install-camera.svg#complete"/></svg>
+        <div><h3>Wait until you see 100%</h3>Then hold Power for about two seconds to switch off. Turn the camera on again.</div>
+       </li>
+      </ol>
+     </div>
+     <label class="agree"><input type="checkbox" id="restore-restarted" disabled><span>Upgrade reached 100% and I restarted the camera.</span></label>
+    </li>
+    <li class="step" id="restore-finish">
+     <h2>Check the Kodak menu</h2>
+     <p>Open Settings. You should see just the original date, time and format options. Check that Photo and Video open.</p>
+     <label class="agree"><input type="checkbox" id="restore-done" disabled><span>My camera is back on Kodak software.</span></label>
+     <output id="restore-result" hidden></output>
+     <details><summary>Which files can I remove afterwards?<i data-i="ChevronDown"></i></summary>
+      <p>Only after Kodak’s menu returns, remove the two restore files the next time you open the card on a computer. Keep your media folders, including <code>DCIM</code>, <code>SPIDCIM</code>, <code>RAW</code> and <code>HMETA</code>.</p>
+      <p>You can also remove <code>HACKMERA.DAT</code>, <code>HACKLOG.TXT</code>, <code>HMST0.DAT</code>, <code>HMST1.DAT</code>, <code>HMLINK.ID</code> and <code>HMINTRO.DAT</code> if present.</p>
+     </details>
+     <button class="muted" id="restore-again">Identify camera again</button>
+    </li>
+   </ol>
   </div>
-  <p class="safety">Restoring resets settings. A public Kodak release can differ from your original version or special-edition artwork. If your camera can’t start, it may need hardware repair.</p>
   <details id="restore-overview"><summary>How does restoring work?<i data-i="ChevronDown"></i></summary>
    <ol class="instructions">
-    <li><strong>Identify the camera and download the matching ZIP.</strong>Use an original JPEG or your Hackmera card. If the result is uncertain, stop here.</li>
-    <li><strong>Back up photos and fully charge the camera.</strong>Extract the ZIP on your computer. Copy both files beside <code>DCIM</code> and leave their names unchanged.</li>
-    <li><strong>Safely eject, reconnect and check the files.</strong>Only rename the update when the app has checked both files and shows you the exact name.</li>
-    <li><strong>Eject, disconnect and power on.</strong>Wait for Upgrade to finish at 100%, then switch off and restart. Once the Kodak menu is back, remove the restore files and old Hackmera settings.</li>
+    <li><strong>Confirm which camera you have.</strong>Use your Hackmera card or an original Kodak photo. If the results disagree, stop.</li>
+    <li><strong>Fully charge the camera and back up your files.</strong>Direct transfer checks a new backup automatically. For a manual restore, save a backup on your computer first.</li>
+    <li><strong>Copy both restore files.</strong>Let Hackmera do this on a linked drive or extract the ZIP and copy both files beside <code>DCIM</code>.</li>
+    <li><strong>Safely eject, unplug and power on.</strong>Wait for Upgrade to finish at 100%, then switch off and restart.</li>
+    <li><strong>Check the Kodak menu.</strong>Only after it returns can you remove the two restore files.</li>
    </ol>
    <p>To skip the extra features for one session, switch off and start without the card. The small program that loads Hackmera stays installed.</p>
   </details>
