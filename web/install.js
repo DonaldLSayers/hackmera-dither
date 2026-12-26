@@ -10,14 +10,10 @@ export function installer(kit,zip){
  let request=null,revision=0,staged=null,busy=false
  const backup=mediaBackup('install-backup',refresh)
  const steps=Array.from($('install-steps').children)
- const titles=['Connect the camera','Identify your sensor','Get Kodak firmware','Back up and charge','Copy and check files','Rename the update file','Start the update']
- function jump(i){
-  steps[i].querySelector('h2').focus({preventScroll:true})
-  steps[i].scrollIntoView({block:'start'})
- }
- for(const [i,title] of titles.entries()){
-  const link=el('button',{textContent:title,title,onclick:()=>jump(i)})
-  $('install-links').append(el('li',{},link))
+ function focusPhotoCheck(){
+  const step=$('step-1')
+  step.querySelector('h2').focus({preventScroll:true})
+  step.scrollIntoView({block:'start'})
  }
  const confirmed=()=>family&&(manual||$('original-photo').checked)
  const compatible=()=>confirmed()&&base&&references[family].target===target
@@ -39,13 +35,10 @@ export function installer(kit,zip){
    $('wizard').dataset.step=n
    $('step-count').textContent='Step '+n+' of '+steps.length
    progress('install-steps',n)
-   progress('install-links',n)
   }
   $('manual').hidden=n>1
   for(const id of ['manual','manual-sensor','check-jpeg','choose-card'])$(id).disabled=waiting
   $('original-photo').disabled=waiting||$('original-label').hidden
-  $('original-hint').textContent=$('original-photo').checked?
-   'Confirmed · Step 3 unlocked':'Required · Tick this box to continue to step 3'
   $('photo-reminder').hidden=$('original-label').hidden||$('original-photo').checked
   $('get-reference').disabled=$('base').disabled=waiting||!confirmed()
   backup.disabled=busy||!compatible()
@@ -155,12 +148,12 @@ export function installer(kit,zip){
     if(id!==revision)return
     identify(null,file)
     note('family','Couldn’t read this photo. Check the connection or choose a saved original JPEG.','caution')
-    jump(1)
+    focusPhotoCheck()
     return
    }
    if(id!==revision)return
    identify(result,file)
-   jump(1)
+   focusPhotoCheck()
   })
  }
  action('manual',choosePhoto)

@@ -44,7 +44,6 @@ if(supported){
  // Keep the feature list and recovery instructions readable. The editor,
  // storage, drive access and firmware builder are never started here.
  document.title='Chromium required · Hackmera'
- $('install-index').hidden=true
  for(const step of document.querySelectorAll('#install-steps>li:not(:first-child)'))step.hidden=true
  $('wizard').classList.add('unsupported')
  $('manual').hidden=document.querySelector('.skip').hidden=true

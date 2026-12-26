@@ -99,7 +99,7 @@
 .install-heading{display:flex;align-items:center;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;margin-bottom:28px}
 .install-heading .skip{font-size:13px;color:#53564d}
 #install-guide{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:clamp(32px,5.25vw,80px)}
-#install-steps,#install-links,.startup ol,.drive-tree ul{padding:0;margin:0;list-style:none}
+#install-steps,.startup ol,.drive-tree ul{padding:0;margin:0;list-style:none}
 #install-steps{--marker:35px;--gutter:56px;counter-reset:guide-step}
 #install-steps>.step{
  position:relative;counter-increment:guide-step;scroll-margin-top:24px;
@@ -140,10 +140,7 @@
  color:#492e23;background:#fff0e6;align-items:flex-start
 }
 #original-label input{width:20px;height:20px;margin-top:1px;accent-color:#29674b}
-#original-label>span{display:grid;gap:4px}
-#install-steps #original-hint{color:#9e3214;font-weight:690}
 #install-steps #original-label:has(input:checked){color:#225238;background:#e6efe6;border-color:#accbb4}
-#install-steps #original-label:has(input:checked) strong{color:inherit}
 #original-label input:focus-visible{outline:none}
 #original-label:focus-within{outline:2px solid #b63a17;outline-offset:3px}
 #original-label:has(input:checked):focus-within{outline-color:#29674b}
@@ -168,22 +165,6 @@
 #saved-card{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #saved-status{width:100%}
 #access-info{max-width:66ch}
-#install-index{padding-bottom:20px;margin-bottom:24px;border-bottom:1px solid var(--line);background:var(--paper)}
-#install-index h2{font-size:18px}
-#install-index .row{margin-bottom:13px}
-#step-count{white-space:nowrap;color:#a23818}
-#install-links{display:grid;gap:2px;counter-reset:jump-step}
-#install-links li{margin:0;counter-increment:jump-step}
-#install-links button{color:#575a52;width:100%;justify-content:flex-start;border-radius:7px;gap:11px;padding:8px 10px;text-align:left;font-size:13px}
-#install-links button::before{content:'0' counter(jump-step);font:12px var(--mono);color:#686960;width:18px;text-align:center}
-#install-links [aria-current] button{background:var(--peach);color:#9e3214;font-weight:650}
-#install-links [aria-current] button::before{color:inherit}
-#install-links .complete button::before{content:'✓';color:#256045;font:600 14px/15px 'Inter Variable',sans-serif}
-#install-links button:hover{background:#eae9e1;color:var(--ink)}
-@media(min-width:901px) and (min-height:680px){
- #install-index{position:sticky;top:0;padding-top:16px;margin-top:-16px;z-index:1}
- .install-aside :is(button,summary):focus-visible{scroll-margin-top:355px}
-}
 #install-guide .features h3{margin:15px 0 10px;font-size:14px}
 #install-guide .features li{font-size:13px;gap:10px}
 #install-guide .features li svg{width:16px;height:16px}
@@ -234,13 +215,6 @@
  .install-aside{display:contents}
  .install-aside .features{border-top:1px solid var(--line);padding-top:24px}
  #install-guide #compatibility{margin-top:-12px}
- #install-index{position:sticky;top:0;order:-1;z-index:1;margin:-18px 0 -12px;padding:8px 0}
- #install-index .row{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- #install-links{grid-template-columns:repeat(7,1fr);gap:4px}
- #install-links button{font-size:0;line-height:0;gap:0;padding:0;justify-content:center;min-height:34px;background:#edede6}
- #install-links .complete button{background:#e2eee3}
- #install-steps>.step{scroll-margin-top:68px}
- #install-steps :is(button,input,summary){scroll-margin-top:60px}
 }
 @media(max-width:760px){
  .brand img{width:40px;height:auto}

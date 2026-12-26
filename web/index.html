@@ -121,6 +121,7 @@
  <div id="wizard" class="wizard">
   <div class="install-heading">
    <h1>Install Hackmera</h1>
+   <span id="step-count" class="sr-only" aria-live="polite"></span>
    <a class="skip" href="#films">Skip for now · Edit film simulations →</a>
   </div>
   <div id="install-guide">
@@ -152,11 +153,8 @@
      <p>Two Charmeras can look identical and have different sensors. The wrong software can freeze Photo and Video. We check how the camera saved an <strong>unedited JPEG taken with the original Kodak software</strong>.</p>
      <output id="family" hidden></output>
      <label class="agree" id="original-label" hidden>
-      <input type="checkbox" id="original-photo" required aria-labelledby="original-statement" aria-describedby="original-hint">
-      <span>
-       <strong id="original-hint">Required · Tick this box to continue to step 3</strong>
-       <span id="original-statement">I took this photo on this camera with the original Kodak software.</span>
-      </span>
+      <input type="checkbox" id="original-photo" required>
+      <span id="original-statement">I took this photo on this camera with the original Kodak software.</span>
      </label>
      <div class="row actions">
       <button class="secondary" id="check-jpeg"><i data-i="FileImage"></i><span>Choose an original JPEG</span></button>
@@ -262,10 +260,6 @@
     </li>
    </ol>
    <aside class="install-aside">
-    <div id="install-index">
-     <div class="row"><h2>Installation guide</h2><span class="spacer"></span><small id="step-count" aria-live="polite"></small></div>
-     <ol id="install-links" aria-label="Jump to an installation step"></ol>
-    </div>
     <div class="features">
      <h2>What Hackmera adds</h2>
      <h3>On the camera</h3>

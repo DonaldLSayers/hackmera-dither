@@ -22,7 +22,7 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 
 ## Installation and recovery
 
-[Install Hackmera](https://charmera.jakub.computer/#install) shows all seven steps on one page. You can read ahead before connecting anything. The sidebar links jump to each step and keep your progress.
+[Install Hackmera](https://charmera.jakub.computer/#install) shows all seven steps on one timeline. You can read ahead before connecting anything.
 
 1. **Connect your Charmera.** Insert a microSD card and plug in USB-C. Choose the top folder of the camera drive, one level above `DCIM`. Chrome may ask you to confirm “Upload”. All checks run locally.
 2. **Identify your camera.** If the card has no installation record, the app looks for an original JPEG. Confirm that you took it on this camera running Kodak software. You can also choose an unedited JPEG from a backup. Only select a sensor manually if you have identified it independently. The wrong sensor driver can freeze Photo or Video.
