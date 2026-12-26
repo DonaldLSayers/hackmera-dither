@@ -184,9 +184,10 @@
 .drive-tree .added span{flex:none;white-space:nowrap;font-size:11px;font-weight:610;background:#e1f1e4;border-radius:4px;padding:1px 5px;margin-left:auto}
 .startup{padding:0 18px}
 .startup>.fineprint{font:12px/1.5 var(--mono);letter-spacing:0;padding:14px 0 12px}
-.startup li{display:grid;grid-template-columns:33% 1fr;align-items:center;gap:20px;margin:0;padding:15px 0;border-top:1px solid var(--line);color:#474b44;font-size:14px;line-height:1.48}
+.startup li{display:grid;grid-template-columns:200px minmax(0,1fr);align-items:center;gap:20px;margin:0;padding:15px 0;border-top:1px solid var(--line);color:#474b44;font-size:14px;line-height:1.48}
 .startup li h3{margin-bottom:3px;color:var(--ink)}
-.startup .camera-view{width:100%;height:auto;max-width:190px}
+.camera-view{width:100%;height:auto;max-width:200px}
+.restore-screen{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:16px}
 #wizard.unsupported .connection{padding:0}
 #wizard.unsupported .drive-example,#wizard.unsupported .connection::before,#wizard.unsupported .connection::after{display:none}
 @media(min-width:761px){
@@ -231,8 +232,7 @@
  .drive-pair{grid-template-columns:minmax(0,1fr)}
  .drive-tree h3,.drive-tree ul{padding-inline:15px}
  .drive-tree code{font-size:13px}
- .startup li{grid-template-columns:1fr;gap:10px}
- .startup .camera-view{max-width:177px}
+ .startup li,.restore-screen{grid-template-columns:minmax(0,1fr);gap:10px}
 }
 @media(max-width:375px){
  #page-install,#page-restore{padding-inline:13px}

@@ -125,6 +125,8 @@ try{
   await p.waitForSelector('#restore-copy:visible')
   await pick('#restore-verify')
   await p.waitForSelector('#restore-start:visible')
+  assert.deepEqual(await p.locator('#restore-start .camera-view use').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),
+   ['/install-camera.svg#updating','/install-camera.svg#complete'])
   const sum=saved['HMXFER.DAT'].reduce((a,b)=>a+b,0).toString(16).toUpperCase().padStart(8,'0')
   assert.equal(await text('#restore-name'),'JH_5408202505201029_'+sum+'.bin')
   assert.equal(requests.length,2)
