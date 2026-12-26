@@ -43,6 +43,7 @@ async function download(s){
  const [d]=await Promise.all([p.waitForEvent('download'),click(s)])
  return {name:d.suggestedFilename(),data:await readFile(await d.path())}
 }
+const editedJPEG=async()=>Buffer.from(await p.locator('#output').evaluate(c=>c.toDataURL('image/jpeg',.98).split(',')[1]),'base64')
 const fits=async()=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Page wider than viewport')
 try{
  await mkdir('build',{recursive:true})
@@ -109,6 +110,19 @@ try{
  assert.equal(png.name,'Łódź 400.png');assert.equal(f.icon[0],'#ef512c');assert.equal(f.icon[1],'#ef512c')
  assert.equal(f.look.size,4);assert.equal(f.look.tint,-20);assert.equal(f.look.orangeLum,13)
  const custom=await pixels()
+ assert.ok(await p.getByRole('button',{name:'Download JPEG',exact:true}).isVisible())
+ const edited=await editedJPEG()
+ await click('#before');await nextFrame()
+ const before=await pixels()
+ assert.notEqual(before,custom)
+ await click('#zoom')
+ const photo=await download('#save-photo')
+ assert.equal(photo.name,'Sunset - Łódź 400.jpg')
+ assert.equal(photo.data.readUInt16BE(),0xffd8)
+ assert.ok(photo.data.equals(edited),'Download should use the entire edited photo during comparison')
+ assert.equal(await pixels(),before)
+ assert.ok(await p.isVisible('#photo.zoom #original'))
+ await click('#zoom');await click('#before');await nextFrame()
  await click('#reset');await nextFrame();assert.notEqual(await pixels(),custom)
  await pickFile('#import',{name:png.name,mimeType:'image/png',buffer:png.data})
  await p.waitForSelector('#library > :nth-child(2)')
@@ -174,6 +188,25 @@ try{
  await p.waitForSelector('#photo-name:has-text("DETAIL.DNG")')
  await checkRawSize(960)
  assert.equal(await p.isChecked('#detail'),false)
+ // Download in the same frame as the edit, before the next preview repaint.
+ const previous=await pixels()
+ const [jpeg]=await Promise.all([p.waitForEvent('download'),p.evaluate(()=>{
+  const slider=document.querySelector('#s-brightness')
+  slider.value='-57'
+  slider.dispatchEvent(new Event('input',{bubbles:true}))
+  document.querySelector('#save-photo').click()
+ })])
+ await nextFrame()
+ assert.notEqual(await pixels(),previous)
+ assert.equal(jpeg.suggestedFilename(),'DETAIL - PINE 400.jpg')
+ assert.ok((await readFile(await jpeg.path())).equals(await editedJPEG()),'960 × 720 JPEG missed the last edit')
+ for(const [width,height] of [[320,550],[376,715],[390,715],[761,570],[1111,500],[1360,820]]){
+  await p.setViewportSize({width,height})
+  assert.ok(await p.locator('#preview-tools').evaluate(bar=>{
+   const b=bar.querySelector('#save-photo').getBoundingClientRect()
+   return bar.scrollWidth<=bar.clientWidth+1&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight
+  }),'JPEG button clipped at '+width)
+ }
  await click('nav a[href="#camera"]')
  assert.equal(await text('nav a[href="#camera"]'),'Settings')
  assert.equal(await p.locator('#animation,#logo,#startup-heading').count(),0)
@@ -195,7 +228,7 @@ try{
  await pickFile('#base',{name:'broken.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(500)})
  await p.waitForSelector('#build-id.caution:visible')
  assert.ok(await p.isDisabled('#stage'))
- console.log('PASS preview, compare, editor, undo, icons, PNG round trip, settings, card download, invalid installer')
+ console.log('PASS preview, compare, edited JPEG downloads, editor, undo, icons, PNG round trip, settings, card download, invalid installer')
  await p.reload({waitUntil:'networkidle'})
  const widths=[320,375,390,540,761,830,980,1024,1180,1280,1360,1440,1920]
  for(const width of widths){

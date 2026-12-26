@@ -4,6 +4,8 @@
 
 Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or open the **Film simulations** tab to edit simulations locally. The app processes camera files in your browser. Photos, videos and local firmware files stay on your computer.
 
+You can also open the app at [hackmera.jakub.computer](https://hackmera.jakub.computer). Chrome keeps a separate simulation library and camera permissions for each address. To move a simulation between addresses, export its PNG and drop it into the other editor.
+
 ## What’s new in 0.2.7
 
 The playback hint now appears in the lower-left margin of saved photos and stopped video previews. The previous build drew it in the live viewfinder routine, which these screens skip. Existing Hackmera installations can update from **Overview** without reinstalling Kodak software.
@@ -138,6 +140,8 @@ The app labels the most recent recorded battery sample with its photo. It estima
 **On camera → Manage** exports any single stored simulation as a PNG or removes a selection. You can undo removal marks before applying them. This path changes only HACKMERA.DAT, preserving other simulations and the most recent saved camera preferences. Removing the active simulation selects Normal. With read-only access, download the revised file, replace the copy on the drive and verify it by reselecting the card. The browser library is retained. A verified removal disables automatic inclusion of matching local copies. **Sync to card** separately lets you review additions, replacements and removals together with the other settings.
 
 Try-X 400 is the single example. Use the eye button for inclusion in sync and the pixel editor for artwork. **Export this simulation** saves only the current simulation, including its icon and adjustments, in one PNG. Drop the PNG back into the editor to reload it. The original filter switches appear once the app reads a verified Hackmera card. Hold Space to compare.
+
+To save the edited photo, choose **Download JPEG** above the preview. It saves the entire 960 × 720 or 800 × 600 image with the current adjustments, even when zoomed in or comparing with the original. The filename includes the photo and simulation names. The source file stays untouched.
 
 Use the curved arrow beside a value to reset that setting alone, or double-click its label. Each of the 55 sliders returns to zero and grain size returns to Fine. **Reset all** sets every adjustment to neutral. **Undo** and **Redo** work for either kind of reset. In the icon editor, the preview shows the name as it fits on the camera. You can undo a brush stroke, icon import or clear, and use the arrow keys with Space and Delete to draw.
 

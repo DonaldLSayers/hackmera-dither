@@ -1,11 +1,11 @@
 import {defaultLook,namesafe} from './model.js'
 import {makeEngine,decodeRaw,shotInfo} from './engine.js'
-import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,picture,hex,icon,toast} from './ui.js'
+import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,canvas,picture,hex,icon,toast} from './ui.js'
 
 const rawFormats=['.dng','.r10','.rf16','.raw','.bin']
 
 export function viewer(current,importFilm,useRecipe,latestRaw,settings){
- const output=$('output'),ctx=output.getContext('2d')
+ const output=$('output')
  let engine,loaded=false,compare=false,hold=false,frame=0,stamp=0
  const swatches=Array.from({length:6},()=>{
   const chip=el('button',{onclick:safe(async()=>{await navigator.clipboard.writeText(chip.title);toast('Copied '+chip.title)})})
@@ -40,11 +40,15 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
    chip.style.background=chip.title=hex(...chosen[i]);chip.setAttribute('aria-label','Copy '+chip.title)
   })
  }
+ function draw(target,look){
+  const rgba=engine.render(look)
+  target.getContext('2d').putImageData(new ImageData(rgba,target.width,target.height),0,0)
+  return rgba
+ }
  function paint(){
   frame=0
   if(!loaded)return
-  const plain=hold||compare,rgba=engine.render(plain?defaultLook():current().look)
-  ctx.putImageData(new ImageData(rgba,output.width,output.height),0,0)
+  const plain=hold||compare,rgba=draw(output,plain?defaultLook():current().look)
   $('original').hidden=!plain;$('before').setAttribute('aria-pressed',String(plain))
   stats(rgba)
  }
@@ -115,8 +119,12 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
  })
  action('save-photo',async()=>{
   if(!loaded)return
-  const b=await blob(output,'image/jpeg',.95)
-  download(b,namesafe(current().name)+' preview.jpg')
+  // The visible canvas may show the original or still be waiting for a slider edit.
+  const {name,look}=current()
+  const source=$('photo-name').textContent.replace(/\.[^.]+$/,'')
+  const photo=canvas(output.width,output.height)
+  draw(photo,look)
+  download(await blob(photo,'image/jpeg',.98),namesafe(source)+' - '+namesafe(name)+'.jpg')
  })
  action('before',()=>{compare=!compare;render()})
  for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{

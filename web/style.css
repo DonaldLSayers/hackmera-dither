@@ -67,7 +67,7 @@ nav a[aria-current]::after{content:'';position:absolute;bottom:-1px;left:2px;rig
  #import svg{width:15px}
  #import span{display:inline}
 }
-.heading .icon,.edithead .icon,.toolbar .icon:last-child,.edittools .icon:last-child{margin-right:-6px}
+.heading .icon,.edithead .icon,.edittools .icon:last-child{margin-right:-6px}
 #library{display:grid;gap:6px;margin:0 -10px}
 .filmrow{gap:2px;min-width:0;justify-content:space-between;border-radius:9px;padding:0 4px 0 10px}
 .filmrow.selected{background:var(--peach)}
@@ -289,9 +289,12 @@ code{overflow-wrap:anywhere}
  .pagehead .chip{font-size:10px}
  .palette{min-width:60px;gap:5px}
 }
+@media(max-width:410px){
+ #source svg:first-child{display:none}
+}
 @media(max-width:375px){
  .library .new,.library .secondary{padding-inline:6px;font-size:11px}
- .library{gap:5px}.library .new svg,.library .secondary svg,#source svg:last-child{display:none}
+ .library{gap:5px}.library .new svg,.library .secondary svg,#source svg:last-child,#save-photo svg{display:none}
  .toolbar .icon{width:26px}.toolbar .secondary{padding-inline:7px}
  .toplinks span{display:none}
 }
