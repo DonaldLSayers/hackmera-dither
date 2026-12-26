@@ -22,10 +22,29 @@ async function saved(operation,value){
 }
 export function linkedCard(current,connected,lost,render,canOpen){
  let savedCard=null,running=false,seq=0,misses=0,blocked=false
- let paused=null
+ let paused=null,updatePhase=null
+ // A tab refresh during an update must not reconnect the drive the user
+ // just disconnected. Store only the ID, expected version and current step.
+ const pauseKey='hackmera.update-wait'
+ function setPhase(phase){
+  if(phase===updatePhase)return
+  updatePhase=phase
+  try{
+   if(phase)sessionStorage.setItem(pauseKey,JSON.stringify({link:savedCard.link,version:savedCard.finish.version,phase}))
+   else sessionStorage.removeItem(pauseKey)
+  }catch{}
+ }
+ function resumePhase(){
+  try{
+   const value=JSON.parse(sessionStorage.getItem(pauseKey))
+   if(value&&savedCard.link&&value.link===savedCard.link&&value.version===savedCard.finish?.version&&
+    ['eject','restart','previous','different','unavailable'].includes(value.phase))updatePhase=value.phase
+  }catch{}
+ }
  const available=!!window.showDirectoryPicker&&!!window.indexedDB
  async function store(value){
   await saved('put',value)
+  if(!value.finish||value.link!==savedCard?.link)setPhase(null)
   savedCard=value;seq++;misses=0;blocked=false;paused=null
   render()
  }
@@ -43,64 +62,113 @@ export function linkedCard(current,connected,lost,render,canOpen){
  async function forget(){
   seq++;misses=0;blocked=false;paused=null
   if(savedCard)await saved('delete')
-  savedCard=null
+  setPhase(null);savedCard=null
   render()
  }
  function disconnect(card){
   seq++;misses=0
-  paused=savedCard?{time:card.bootTime}:null
+  if(matches(card)&&savedCard.finish)setPhase('eject')
+  else paused=savedCard?{time:card.bootTime}:null
+ }
+ function leaveUpdate(){
+  if(!updatePhase)return
+  setPhase(null)
+  // Stay disconnected until explicitly reconnected or the drive goes away.
+  paused={time:null}
+  seq++
  }
  async function check(gesture=false){
   if(!savedCard||running||document.hidden)return
-  const {dir,target,link}=savedCard,initial=current(),id=seq
+  const {dir,target,link,finish}=savedCard,initial=current(),id=seq
   if(initial?dir!==initial.dir:!canOpen())return
+  const stale=()=>id!==seq||initial!==current()
+  // Only disappearance moves the eject instruction forward. Losing access,
+  // finding the wrong card and restarting on the old version need different UI.
+  function waiting(phase){
+   if(stale()||!finish||!link)return
+   const changed=updatePhase!==phase
+   setPhase(phase)
+   if(initial)lost()
+   else if(changed)render()
+  }
   running=true
   try{
-   // Disconnect keeps the grant but stops reading camera contents. Wait
-   // for removal or a later startup, even if a quick replug was missed.
+   const permission={mode:link?'readwrite':'read'}
+   if(await dir.queryPermission(permission)!=='granted'){
+    if(stale())return
+    if(!gesture||await dir.requestPermission(permission)!=='granted'){
+     if(stale())return
+     if(!blocked){blocked=true;render()}
+     if(initial)lost()
+     return
+    }
+   }
+   if(stale())return
+   if(blocked){blocked=false;render()}
    if(paused&&!gesture){
     try{
      const log=await (await dir.getFileHandle('HACKLOG.TXT')).getFile()
-     if(id!==seq||!paused||log.lastModified===paused.time)return
+     if(stale()||paused?.time==null||log.lastModified===paused.time)return
     }catch(error){
-     if(id!==seq||error.name!=='NotFoundError')return
+     if(stale()||error.name!=='NotFoundError')return
      paused=null;render()
      return
     }
    }
    if(paused){paused=null;render()}
-   const permission={mode:link?'readwrite':'read'}
-   if(await dir.queryPermission(permission)!=='granted'){
-    if(!gesture||await dir.requestPermission(permission)!=='granted'){
-     if(!blocked){blocked=true;render()}
-     if(initial&&id===seq&&initial===current())lost()
-     return
+   if(link){
+    const marker=await readText(dir,'HMLINK.ID')
+    if(stale())return
+    if(marker!==link){
+     if(finish)return waiting(marker===null?'restart':'different')
+     throw Error('Different camera card.')
     }
    }
-   if(blocked){blocked=false;render()}
-   if(link&&await readText(dir,'HMLINK.ID')!==link)throw Error('Different camera card.')
    const log=await (await dir.getFileHandle('HACKLOG.TXT')).getFile()
    const report=await log.slice(0,4096).text()
-   if(!report?.startsWith('Hackmera ')||!report.includes(' '+target+' at ')||!report.includes('Ready. Films '))throw Error('Waiting for this Hackmera card.')
+   if(stale())return
+   const boot=/^Hackmera ([\w.-]+) (v008|v012) at /.exec(report)
+   if(!boot||boot[2]!==target||!report.includes('Ready. Films ')){
+    if(finish)return waiting('unavailable')
+    throw Error('Waiting for this Hackmera card.')
+   }
+   // The camera clock can give consecutive boots identical FAT timestamps.
+   // Detect a new boot from its report even if the whole unplug was missed.
+   if(updatePhase&&finish&&boot[1]!==finish.version){
+    if(updatePhase!=='eject')waiting('previous')
+    return
+   }
    if(initial&&initial.report===report.trim()&&initial.bootTime===log.lastModified){misses=0;return}
    const card=await readDirectory(dir)
-   if(!card.installed||card.target!==target||(link?card.link!==link:card.pending))throw Error('Waiting for the matching installation.')
-   if(id===seq&&initial===current()){
-    misses=0
-    if(initial)lost()
-    await connected(card)
+   if(stale())return
+   if(!card.installed||card.target!==target||(link?card.link!==link:card.pending)){
+    if(finish)return waiting('unavailable')
+    throw Error('Waiting for the matching installation.')
    }
+   if(updatePhase&&finish&&card.version!==finish.version)return waiting('previous')
+   misses=0
+   if(initial)lost()
+   await connected(card)
   }catch(e){
-   if(initial&&initial===current()&&id===seq&&++misses>=2)lost()
+   if(stale())return
+   if(finish&&link){
+    if(e.name==='NotAllowedError'||e.name==='SecurityError'){
+     blocked=true
+     if(initial)lost()
+     else render()
+    }else waiting(e.name==='NotFoundError'?'restart':'unavailable')
+    return
+   }
+   if(initial&&++misses>=2)lost()
    if(gesture)throw Error('Reconnect the saved card or choose the camera drive again.')
   }finally{running=false}
  }
  if(available){
   saved('get').then(value=>{
-   if(value&&!seq){savedCard=value;render();check()}
+   if(value&&!seq){savedCard=value;resumePhase();render();check()}
   }).catch(()=>{})
-  setInterval(()=>check(),2200)
+  setInterval(()=>check(),1500)
   document.addEventListener('visibilitychange',()=>check())
  }
- return {get canRemember(){return available},get blocked(){return blocked},get saved(){return savedCard},get paused(){return !!paused},remember,forget,check,configure,matches,disconnect}
+ return {get canRemember(){return available},get blocked(){return blocked},get saved(){return savedCard},get paused(){return !!paused},get updatePhase(){return updatePhase},leaveUpdate,remember,forget,check,configure,matches,disconnect}
 }

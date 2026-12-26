@@ -75,10 +75,20 @@ export function connection(current,linking,attach,refresh,browse){
   document.querySelector('nav a[href="#install"]').textContent=card?.installed||waiting?'Overview':'Install'
   if(!card?.installed){
    panel.replaceChildren()
-   if(waiting)away.append(el('h1',{},'Finish your update'),
-    el('p',{className:'fineprint'},'Camera disconnected · Hackmera '+saved.finish.version),
-    updateGuide({stage:linking.paused?3:4,version:saved.finish.version,saved,offline:true,
-     actions:{reconnect:()=>linking.check(true),leave:()=>{leaveGuide=true;refresh()}}}))
+   if(waiting){
+    const phase=linking.updatePhase||(linking.blocked?'permission':null)
+    away.append(el('h1',{},'Finish your update'))
+    if(!phase)away.append(el('p',{role:'status'},'Checking the camera drive…'))
+    else{
+     const stage=['restart','different'].includes(phase)?5:4
+     const status=linking.blocked?'Camera access needed':phase==='eject'?'App disconnected · Eject the drive next':
+      phase==='previous'?'Restart still needed':phase==='different'?'Different card connected':
+      phase==='unavailable'?'Checking the camera drive…':'Waiting for the camera to restart'
+     away.append(el('p',{className:'update-status',role:'status'},status),
+      updateGuide({stage,version:saved.finish.version,saved,phase,blocked:linking.blocked,
+       actions:{reconnect:()=>linking.check(true),leave:()=>{leaveGuide=true;linking.leaveUpdate();refresh()}}}))
+    }
+   }
    return
   }
   leaveGuide=false
@@ -93,7 +103,7 @@ export function connection(current,linking,attach,refresh,browse){
    const complete=finished===card.link&&state==='current'
    updating=state==='available'&&preparing&&!card.pending
    if(!card.pending&&(updating||state==='restart'||complete)){
-    const stage=complete?5:state==='restart'?3:job&&percent==null?2:1
+    const stage=complete?6:state==='restart'?3:job&&percent==null?2:1
     items.push(updateGuide({stage,version:entry.version,saved,progress:percent,reason:updating?message:'',failed,
      actions:{
       busy:!!job,applied:card.settingsApplied,folder:setup,start:()=>transfer(true),cancel:()=>job?.abort(),

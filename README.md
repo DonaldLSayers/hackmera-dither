@@ -58,8 +58,9 @@ The [Restore tab](https://charmera.jakub.computer/#restore) works while the came
 
 1. **Back up your camera.** Select **Choose backup folder** and pick a folder on your computer, separate from the camera. This starts the backup and turns on automatic updates. If you already have a saved folder and automatic updates are off, click **Back up and update**.
 2. **Update the card.** Leave USB-C plugged in. The app copies the software after checking the backup, then verifies what it wrote to the card.
-3. **Restart to finish.** Select **Disconnect camera**. The guide stays visible. Eject the drive on your computer, unplug USB-C and power on with the card inside. Expect the usual menu or photo screen.
-4. **Reconnect and confirm.** Plug in USB-C and leave the tab open. When the latest startup confirms the new version, the guide shows **Update complete**. Choose **Done**.
+3. **Disconnect from Hackmera.** Select **Disconnect camera**. The app keeps the link and moves to the eject step. Refreshing this tab keeps your place.
+4. **Eject the camera drive.** Use Eject in your computer's file manager. When the drive disappears, the guide advances. Unplug USB-C.
+5. **Restart and reconnect.** Turn on the camera with the card inside. Wait for the usual menu or photo screen, then plug in USB-C. The guide shows **Update complete** once the linked card's startup record and software confirm the new version. Select **Done**.
 
 ### Copy original photos back to the camera
 

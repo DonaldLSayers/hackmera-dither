@@ -321,15 +321,17 @@ async function autoConnect(next){
 function disconnected(){
  // Keep the illustrated startup guide visible after the user ejects the drive.
  attach(null,false,!$('install-guide').hidden&&$('wizard').dataset.step!=='1')
- toast('Camera disconnected. Your edits are still here.')
+ if($('update-wait').hidden)toast('Camera disconnected. Your edits are still here.')
 }
 function connectionUI(){
  const saved=linking.saved
  $('saved-card').hidden=!saved||!!card
  $('saved-status').textContent=!saved?'':linking.paused?'Disconnected. Eject the drive on your computer before unplugging USB-C.':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
- if(!card)$('connect').replaceChildren(icon('Usb'),saved?'Reconnect':'Connect')
  $('remember-card').hidden=!linking.canRemember||!card?.installed||card.pending||!card.dir||card.dir===saved?.dir
  care.render()
+ const waiting=!$('update-wait').hidden
+ $('connect').disabled=waiting&&!linking.blocked
+ if(!card)$('connect').replaceChildren(icon('Usb'),waiting?(linking.blocked?'Allow access':'Disconnected'):saved?'Reconnect':'Connect')
  for(const id of ['sync','send','manage-card','disconnect'])$(id).disabled=care.busy
  $('disconnect').title=care.busy?'Wait for the transfer to finish':'Disconnect from Hackmera and keep the saved link'
  if(card)headerRefresh()
@@ -430,7 +432,12 @@ async function disconnect(forget=false){
   attach(null)
   if($('modal').open)close()
   if($('update-wait').hidden)toast('Disconnected. Eject the camera drive on your computer before unplugging USB-C.')
-  $('connect').focus({preventScroll:true})
+  if($('update-wait').hidden)$('connect').focus({preventScroll:true})
+  else{
+   const step=$('update-wait').querySelector('[aria-current="step"]')
+   step?.querySelector('h2')?.focus({preventScroll:true})
+   step?.scrollIntoView({block:'nearest'})
+  }
  })
 }
 function details(){
@@ -461,7 +468,8 @@ function details(){
   info.push(el('p',{},'To change settings or film simulations, download the card files, copy them beside DCIM and check the copies here.'),
    button('Review sync',()=>$('send').click(),'FolderSync'))
  }
- info.push(button(linking.saved?'Disconnect and forget card':'Disconnect',()=>disconnect(true),'X'))
+ if(linking.matches(card)&&linking.saved.finish)info.push(button('Disconnect',()=>disconnect(),'X'))
+ else info.push(button(linking.saved?'Disconnect and forget card':'Disconnect',()=>disconnect(true),'X'))
  dialog('Camera card',...info)
 }
 action('connect',details)

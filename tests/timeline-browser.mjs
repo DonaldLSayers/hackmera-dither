@@ -91,6 +91,7 @@ try{
  assert.equal(await p.locator('.day-heading').count(),4)
  assert.equal(await p.locator('.day-heading:has-text("1 May")').count(),1)
  await click('#connect');await click('#modal button:has-text("Disconnect")')
+ await p.waitForSelector('#modal',{state:'hidden'})
  assert.ok(await p.isHidden('#timeline-tools'))
  assert.equal((await names()).length,0)
  assert.deepEqual(errors,[])

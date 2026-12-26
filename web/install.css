@@ -107,7 +107,10 @@
 #update-steps .step>button.muted{min-height:26px;text-decoration:underline;text-underline-offset:3px}
 #update-steps+.care-row{padding-top:18px;border-top:1px solid var(--line)}
 #device-care .care-row button{flex-shrink:0}
-#update-wait .device-title p{overflow-wrap:anywhere}
+#update-wait .update-status,#update-steps .waiting-status{font-size:14px;color:#76401e;background:#fbeada;padding:10px 14px;border-radius:8px}
+.eject-example{display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:#fffefa}
+.eject-example strong{min-width:0;overflow-wrap:anywhere}
+.eject-example svg:last-child{margin-left:14px;color:#b63a17}
 .install-heading,.device-title,.device-links,.care-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .install-heading{justify-content:space-between;margin-bottom:28px}
 .device-title img{image-rendering:pixelated}
