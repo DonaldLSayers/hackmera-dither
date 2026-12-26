@@ -63,14 +63,6 @@ try{
    await click('#restore-change')
    assert.ok(await p.isVisible('#restore-jpeg'))
    await click('#restore-change')
-   if(!older){
-    // Restore must also ignore any folder previously set up for updates.
-    await click('nav a[href="#install"]')
-    await click('#device-care button:has-text("Choose backup folder")')
-    await wait('#device-care:has-text("Backup folder saved")')
-    await click('nav a[href="#restore"]')
-    await wait('#restore-direct')
-   }
    assert.doesNotMatch(await p.textContent('#page-restore'),/back ?up|I already have a Kodak file/i)
    assert.equal(await p.textContent('#restore-direct'),'Copy Kodak software to camera')
    await p.evaluate(()=>{

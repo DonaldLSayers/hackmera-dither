@@ -5,16 +5,18 @@ import {$,el,button,icon,download} from './ui.js'
 const count=(n,label)=>n+' '+label+(n===1?'':'s')
 const size=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.ceil(n/1000)+' KB'
 const total=card=>card.mediaFiles.reduce((n,[,file])=>n+file.size,0)
-const label='Back up photos and videos'
+export const backupLabel='Back up photos and videos'
 const photoCount=card=>(card?.photos.length||0)+(card?.copiedPhotos?.length||0)
 const hasMedia=card=>!!(photoCount(card)||card?.raw.length||card?.videos.length)
 const filename=()=>'Charmera-photos-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.zip'
+export const mediaSummary=card=>[count(photoCount(card),'photo'),card.raw.length&&card.raw.length+' RAW',card.videos.length&&count(card.videos.length,'video'),size(total(card))].filter(Boolean).join(' · ')
 
 // Use the browser's regular Downloads flow for small cards. Stream large
 // videos and collections to a save handle when available. ZIP64 avoids the
 // 4 GiB limit and the byte count catches a short read before we finish.
-export async function saveMedia(card,name,signal,progress){
+export async function saveMedia(card,signal,progress){
  if(!hasMedia(card))throw Error('No photos or videos found. Choose the camera drive containing DCIM.')
+ const name=filename()
  const seen=new Set()
  const entries=card.mediaFiles.map(([path,input])=>{
   if(/[\\:\0]/.test(path)||path.split('/').some(part=>!part||part==='..'||part==='.')||seen.has(path.toUpperCase()))
@@ -51,7 +53,7 @@ export async function saveMedia(card,name,signal,progress){
 
 export function mediaBackup(id,changed){
  const panel=$(id),heading=el('strong'),help=el('p'),bar=el('progress',{max:100,hidden:true,ariaLabel:'Photo and video backup'}),status=el('output',{hidden:true})
- const save=button(label,start,'Download')
+ const save=button(backupLabel,start,'Download')
  panel.replaceChildren(heading,help,save,bar,status)
  let card=null,job=null
  function load(next){
@@ -59,10 +61,10 @@ export function mediaBackup(id,changed){
   job=null
   card=next
   bar.hidden=status.hidden=true
-  save.replaceChildren(icon('Download'),label)
+  save.replaceChildren(icon('Download'),backupLabel)
   save.disabled=false
   const files=hasMedia(next)
-  heading.textContent=files?[count(photoCount(next),'photo'),next.raw.length&&next.raw.length+' RAW',next.videos.length&&count(next.videos.length,'video'),size(total(next))].filter(Boolean).join(' · '):'Back up your photos and videos'
+  heading.textContent=files?mediaSummary(next):'Back up your photos and videos'
   help.textContent=files?'Copy any photos still in the camera’s internal memory separately.':
    (next?'No photos or videos are visible here. ':'')+'Choose the camera drive to save its photos and videos in one ZIP on your computer.'
   changed()
@@ -80,7 +82,7 @@ export function mediaBackup(id,changed){
    bar.value=0;bar.hidden=false
    save.textContent='Cancel backup'
    report('Keep the camera connected while we copy your files.')
-   const message=await saveMedia(source,filename(),signal,n=>bar.value=n)
+   const message=await saveMedia(source,signal,n=>bar.value=n)
    if(job===controller)report(message,'success')
   }catch(e){
    if(job!==controller)return
@@ -89,7 +91,7 @@ export function mediaBackup(id,changed){
   }finally{
    if(job===controller){
     job=null;bar.hidden=true
-    save.replaceChildren(icon('Download'),label)
+    save.replaceChildren(icon('Download'),backupLabel)
     changed()
    }
   }

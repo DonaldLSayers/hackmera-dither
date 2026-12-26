@@ -92,8 +92,8 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  const copiedPhotos=media(/^SPIDCIM\/(?:[^/]+\/)?[^/]+\.JPE?G$/)
  const raw=media(/^(?:RAW\/)?(?:PICT\d{4}\.(?:BIN|RAW)|[^/]+\.(?:DNG|R10|RF16))$/)
  const videos=media(/^(?:(?:DCIM|SPIDCIM|VIDEO)\/)?(?:[^/]+\/)?[^/]+\.(?:AVI|MOV|MP4)$/)
- // Installation saves only the media. Update backups also keep the
- // separate filter records used to label JPEGs in the gallery.
+ // Downloaded ZIPs contain media only. Full folder backups also
+ // keep the separate filter records used to label JPEGs in the gallery.
  const mediaFiles=entries.filter(([path])=>mediaPaths.has(path.toUpperCase()))
  const backup=entries.filter(([path])=>mediaPaths.has(path.toUpperCase())||/^HMETA\/[^/]+\.HMR$/i.test(path))
  const report=files.has('HACKLOG.TXT')?text(await read('HACKLOG.TXT',4096)):''

@@ -80,8 +80,8 @@ export async function checkDestination(camera,dest){
  if(await readText(dest,'HACKLOG.TXT')!==null)throw Error('Choose a folder on your computer, separate from a camera card.')
 }
 const allFiles=card=>[...card.backup,...card.systemFiles]
-function inventory(card){
- return JSON.stringify(allFiles(card).map(([p,f])=>[p,f.size,f.lastModified]).sort((a,b)=>a[0].localeCompare(b[0])))
+function inventory(files){
+ return JSON.stringify(files.map(([p,f])=>[p,f.size,f.lastModified]).sort((a,b)=>a[0].localeCompare(b[0])))
 }
 const check=signal=>signal?.throwIfAborted()
 export const chunkSize=1048576
@@ -124,7 +124,7 @@ async function archive(card,dest,progress,signal,entry){
  await checkDestination(card.dir,dest)
  if(!await grant(dest))throw Error('Allow access to the backup folder to continue.')
  const files=allFiles(card)
- if(new Set(files.map(([p])=>p.toUpperCase())).size!==files.length)throw Error('Duplicate backup file names. Update stopped.')
+ if(new Set(files.map(([p])=>p.toUpperCase())).size!==files.length)throw Error('Duplicate file names. Backup stopped.')
  const total=files.reduce((n,[,f])=>n+2*f.size,0)
  const now=new Date()
  const local=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,19)
@@ -143,7 +143,7 @@ async function archive(card,dest,progress,signal,entry){
  }
  check(signal)
  const snapshot=await fresh(card)
- if(snapshot.pending||inventory(snapshot)!==inventory(card))throw Error('The camera files changed during backup. Try again.')
+ if(snapshot.pending||inventory(allFiles(snapshot))!==inventory(files))throw Error('The camera files changed during backup. Try again.')
  // A second backup can happen before the first reboot into new software.
  // Describe the module actually copied and keep the last startup separate.
  const version=entry?.sha256===card.moduleHash?entry.version:entry?.previous?.[card.moduleHash]||card.version
@@ -166,7 +166,7 @@ export async function validModule(data,target,entry){
  const strings=new TextDecoder().decode(data).split('\0')
  return strings.includes(target)&&strings.includes(entry.version)
 }
-async function replaceModule(card,next,backup,signal){
+async function replaceModule(card,next,{restore=false,signal}){
  const previous=new Uint8Array(await (await (await card.dir.getFileHandle('HACK.BIN')).getFile()).arrayBuffer())
  if(await hash(previous)!==card.moduleHash||await readText(card.dir,marker)!==card.link)throw Error('The camera card changed. Transfer stopped.')
  check(signal)
@@ -184,33 +184,49 @@ async function replaceModule(card,next,backup,signal){
     restored=true
    }
   }catch{}
-  if(!backup)throw Error(restored?'Couldn’t prepare the restore. The previous camera software is still in place.':
+  if(restore)throw Error(restored?'Couldn’t prepare the restore. The previous camera software is still in place.':
    'Keep the camera off. Use the manual ZIP to replace both restore files before restarting.')
-  throw Error(restored?'Update failed. The previous version is in place. Your backup is in '+backup+'.':
-   'Update interrupted. Keep the camera off. Restore HACK.BIN from '+backup+' before restarting.')
+  throw Error(restored?'Update failed. The previous version is in place. Try the update again.':
+   'Update interrupted. Keep the camera off. Check the drive and replace HACK.BIN with the matching card module before restarting.')
  }
 }
-// One write replaces the SD module. Never create an internal flash update,
-// touch a restore file or rewrite the user's settings as part of maintenance.
-export async function maintain(original,dest,{update=false,progress=()=>{},signal,known}={}){
+// Only the separate full-backup tool writes to a folder on the computer.
+// It never installs software or retains a grant for later transfers.
+export async function fullBackup(original,dest,progress,signal,entry){
  assertLinked(original)
  return withCardLock(async()=>{
+  check(signal)
+  const card=await fresh(original)
+  if(card.pending)throw Error('Resolve the pending update or restore before backing up.')
+  return archive(card,dest,progress,signal,entry)
+ })
+}
+
+// Called only from the Install update button. Replace the SD module alone.
+export async function installUpdate(original,{download,known,progress,signal}){
+ assertLinked(original)
+ return withCardLock(async()=>{
+  check(signal)
   const card=await fresh(original)
   if(card.pending)throw Error('An update or restore file is on the card. Resolve it before continuing.')
-  const entry=update?await release(card.target):null
-  if(update&&software(card,entry)!=='available')throw Error('The software version changed. Refresh the camera first.')
-  if(update&&!await grant(card.dir))throw Error('Allow write access to the camera before updating.')
-  const next=update?await moduleBytes(card,entry):null
-  const backup=await archive(card,dest,progress,signal,entry||known)
-  if(!update)return {backup,card}
+  // A download belongs to this connection only. Reject a changed drive
+  // even if the card was empty when the update guide opened.
+  if(original.mediaFiles.length&&download?.card!==original)throw Error('Back up the photos and videos on this camera first.')
+  // A verified rollback rewrites HACK.BIN with its original bytes and a new
+  // timestamp. fresh() already checked the module hash. The ZIP covers media.
+  if(inventory(original.mediaFiles)!==inventory(card.mediaFiles))throw Error('Camera files changed. Refresh the card and start the update again.')
+  const entry=await release(card.target)
+  if(software(card,entry)!=='available'||entry.sha256!==known.sha256)throw Error('The software version changed. Refresh the camera first.')
+  if(!await grant(card.dir))throw Error('Allow write access to the camera before updating.')
+  const next=await moduleBytes(card,entry)
   const before=await fresh(card)
-  if(before.pending||inventory(card)!==inventory(before))throw Error('The card changed after backup. Update stopped.')
-  progress('Writing and verifying Hackmera '+entry.version,null)
-  await replaceModule(card,next,backup,signal)
+  if(before.pending||inventory(allFiles(card))!==inventory(allFiles(before)))throw Error('The card changed after backup. Update stopped.')
+  progress('Writing and verifying Hackmera '+entry.version)
+  await replaceModule(card,next,{signal})
   const after=await readDirectory(card.dir)
   if(!after.installed||after.pending||after.link!==card.link||after.moduleHash!==entry.sha256)
-   throw Error('Could not confirm the update. Check the card before restarting. Your backup is in '+backup+'.')
-  return {backup,card:after,entry}
+   throw Error('Could not confirm the update. Check the card before restarting.')
+  return after
  })
 }
 
@@ -235,7 +251,7 @@ export async function copyRestore(original,kit,{progress,signal}){
   let previous=null
   if(card.moduleHash!==entry.sha256){
    progress('Preparing the camera for restore')
-   previous=await replaceModule(card,kit.module,null,signal)
+   previous=await replaceModule(card,kit.module,{restore:true,signal})
    card={...card,moduleHash:entry.sha256}
   }
   let writing=false

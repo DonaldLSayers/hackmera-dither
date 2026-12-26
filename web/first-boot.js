@@ -4,7 +4,7 @@ import {saved} from './linked-card.js'
 import {$,action} from './ui.js'
 
 // A new installation has no link ID yet. Keep the read-only folder separate
-// from the user's saved camera, backup folder and automatic update preferences.
+// from the user's saved camera link and any unfinished update.
 const key='first-boot'
 const waiting='Waiting for Hackmera to start. We’ll check this folder for up to 24 hours and open Overview automatically when you plug the camera back in.'
 const manual='Automatic detection needs access to a folder that Chrome can reopen. After startup, choose the camera drive to open Overview.'

@@ -1,6 +1,8 @@
+import {withCardLock} from './kit.js'
+import {backupLabel,mediaSummary,saveMedia} from './backup.js'
 import {updateGuide} from './update-guide.js'
 import {readDirectory,preferFileInput,sensor} from './card.js'
-import {grant,fresh,pair,software,release,cleanup,maintain,checkDestination,supportsPairedDelete} from './maintenance.js'
+import {grant,fresh,pair,software,release,cleanup,fullBackup,installUpdate,supportsPairedDelete} from './maintenance.js'
 import {planMedia,returnMedia} from './media-transfer.js'
 import {$,el,button,action,icon,dialog,close,toast} from './ui.js'
 
@@ -9,7 +11,7 @@ const syncConfirmation='Sync confirmed. The camera loaded your settings and film
 const row=(title,body,...actions)=>el('div',{className:'care-row'},el('div',{},el('h2',{},title),el('p',{className:'fineprint'},body)),...actions)
 export function connection(current,linking,attach,refresh,browse){
  let entry=null,message='',failed=false,job=null,percent=null,request=0,checked=0
- let preparing=false,finished=null,leaveGuide=false
+ let preparing=false,finished=null,leaveGuide=false,zip=null
  // The last boot confirmation can still be on screen when the next edit
  // begins. Don't cover the filter list or imply that new edits were applied.
  for(const section of ['page-camera','page-films'])$(section).addEventListener('input',()=>{
@@ -20,10 +22,6 @@ export function connection(current,linking,attach,refresh,browse){
  function show(){
   location.hash='install'
   $('installed').scrollIntoView({block:'start'})
- }
- function notice(text,error=false){
-  message=text;failed=error
-  render()
  }
  function login(){
   if(job)return show()
@@ -82,6 +80,7 @@ export function connection(current,linking,attach,refresh,browse){
  }
  function render(){
   const card=current(),saved=linking.saved,linked=linking.matches(card)
+  if(zip&&zip.card!==card)zip=null
   const waiting=!card&&saved?.link&&saved.finish&&!leaveGuide
   const away=$('update-wait'),panel=$('device-care')
   away.hidden=!waiting
@@ -122,56 +121,48 @@ export function connection(current,linking,attach,refresh,browse){
   if(!linked){
    items.push(row('Connect directly','Remember this card, sync changes in both directions and clean up the completed installer.',button('Link camera',login,'Usb','primary')))
   }else if(entry){
-   const state=software(card,entry),folder=saved.backupDir
+   const state=software(card,entry)
    const complete=finished===card.link&&state==='current'
    updating=state==='available'&&preparing&&!card.pending
    if(!card.pending&&(updating||state==='restart'||complete)){
-    const stage=complete?5:state==='restart'?3:job&&percent==null?2:1
+    const ready=!!zip||!card.mediaFiles.length
+    const stage=complete?5:state==='restart'?3:ready?2:1
     items.push(updateGuide({stage,version:entry.version,saved,progress:percent,reason:updating?message:'',failed,
+     media:stage===1?mediaSummary(card):'',download:zip,
      actions:{
-      busy:!!job,applied:card.settingsApplied,folder:setup,start:()=>transfer(true),cancel:()=>job?.abort(),
-      later:()=>{preparing=false;message='';failed=false;refresh()},
+      busy:!!job,applied:card.settingsApplied,download:downloadZip,start:startUpdate,cancel:()=>job?.abort(),
+      later:()=>{preparing=false;zip=null;message='';failed=false;refresh()},
       done:()=>{finished=null;message='';refresh();show()}
      }}))
    }else if(!card.pending&&state==='available'){
     const update=button('Update Hackmera',()=>{
-     preparing=true;message='';failed=false;refresh()
-     $('update-steps').querySelector('h2').focus({preventScroll:true})
+     preparing=true;zip=null;message='';failed=false;refresh()
+     $('update-steps').querySelector('[aria-current] h2').focus({preventScroll:true})
      $('update-steps').scrollIntoView({block:'nearest'})
     },'Download','primary')
     update.id='start-update'
     update.disabled=!!job
-    items.push(row('Hackmera '+entry.version+' available','Start with a verified backup. Your settings and film simulations stay on the camera.',update))
+    items.push(row('Hackmera '+entry.version+' available','Review the update before installing. Your settings and film simulations stay on the camera.',update))
    }else if(!card.pending){
     if(card.syncLost)items.push(row(card.syncLost==='previous'?'The camera kept the previous settings':'The settings file changed',
      'The last sync couldn’t be confirmed. Check the drive for errors before retrying. Your simulations are still in this browser.',button('Review sync',()=>$('send').click(),'FolderSync','primary')))
     else if(state==='current')items.push(row('Up to date','Hackmera '+entry.version+(card.settingsApplied?' · The camera loaded these settings.':''),
      ...(!job?[button('Check for updates',()=>online(card),null,'muted')]:[])))
     else if(state==='settings')items.push(row('Waiting for camera confirmation','After your computer finishes writing, unplug USB-C and restart. Plug back in to check that the camera loaded your settings and film simulations.'))
-    if(state==='unknown')items.push(row('Software unrecognised','Automatic changes are paused. Check the version and camera before continuing.'))
+    if(state==='unknown')items.push(row('Software unrecognised','Check the version and camera before continuing.'))
    }
-   if(!job&&!card.pending&&state!=='unknown'&&!updating){
-    if(!folder&&state!=='available'){
-     items.push(row('Automatic updates','Choose a folder on your computer to turn on automatic updates. Each update starts with a verified backup of your media, settings and previous version.',button('Choose backup folder',setup,'FolderOpen','primary')))
-    }else if(folder){
-     const title=saved.automatic?'Automatic updates on':'Automatic updates off'
-     const last=saved.lastAt?'Last verified backup '+new Date(saved.lastAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Backups are verified before every update.'
-     items.push(row(title,el('span',{title:saved.last||''},'Backup folder · '+folder.name,el('br'),last),
-      button('Back up now',()=>transfer(false),'Download')))
-     items.push(el('div',{className:'row'},
-      button('Copy photos back',chooseMedia,null,'muted'),
-      button('Change folder',setup,null,'muted'),
-      button(saved.automatic?'Turn off automatic updates':'Turn on automatic updates',async()=>{
-       await linking.configure(card,{automatic:!saved.automatic})
-       if(!saved.automatic&&state==='available')await transfer(true)
-      },null,'muted')))
-    }
+   if(!job&&!card.pending&&!complete&&['current','settings'].includes(state)){
+    if(card.mediaFiles.length)items.push(row('Media backup',mediaSummary(card),button(backupLabel,downloadZip,'Download')))
+    items.push(el('details',{className:'link-help'},el('summary',{},'Full backup and photo recovery',icon('ChevronDown')),
+     el('p',{},'Save a verified copy of your media, settings and software to a folder on your computer. Use a full backup to copy missing photos or videos back to this card.'),
+     el('div',{className:'row'},button('Create full backup',backupFolder,'FolderOpen'),
+      button('Copy photos back',chooseMedia,null,'muted'))))
    }
   }else if(!failed)items.push(el('p',{role:'status'},'Checking your camera software…'))
   if(!updating){
    if(message)items.push(el('output',{className:failed?'caution':job?'':'success',role:'status'},message))
    if(percent!=null&&job){
-    items.push(el('progress',{value:percent,max:100,ariaLabel:job.copying?'Copying to camera':'Verifying backup'}))
+    items.push(el('progress',{value:percent,max:100,ariaLabel:job.copying?'Copying to camera':'Preparing backup'}))
     if(!job.copying)items.push(button('Cancel backup',()=>job?.abort(),null,'muted'))
    }
    if(failed&&!job&&linked)items.push(button('Check again',()=>online(card),null,'secondary'))
@@ -186,19 +177,9 @@ export function connection(current,linking,attach,refresh,browse){
  function statusButton(card){
   return button(label(card),linking.matches(card)?show:login,null,'care-status'+(linking.matches(card)&&!failed&&!card.syncLost?' live':''))
  }
- async function setup(){
-  const card=current(),settings=linking.saved
-  const folder=await picker('hackmera-backups','pictures')
-  if(current()!==card||!linking.matches(card))return
-  await checkDestination(card.dir,folder)
-  if(!await grant(folder))throw Error('Choose a writable folder on your computer.')
-  await linking.configure(card,{backupDir:folder,automatic:settings.backupDir?settings.automatic:true,last:null,lastAt:null})
-  if(linking.saved.automatic&&software(card,entry)==='available')await transfer(true)
-  else notice('Backup folder saved. Your next update will start with a verified backup.')
- }
  async function chooseMedia(){
   const card=current()
-  const folder=await window.showDirectoryPicker({id:'hackmera-originals',startIn:linking.saved.backupDir,mode:'read'})
+  const folder=await window.showDirectoryPicker({id:'hackmera-originals',startIn:'pictures',mode:'read'})
   const plan=await planMedia(card,folder)
   if(card!==current()||!linking.matches(card))return
   const selected=new Set()
@@ -242,48 +223,89 @@ export function connection(current,linking,attach,refresh,browse){
    ...(items.length?[el('div',{className:'sync-list'},...items),copy]:[]),
    button('Close',close,null,'muted'))
  }
- async function transfer(update,automatic=false){
-  const card=current(),saved=linking.saved
-  if(job||!linking.matches(card)||!saved.backupDir)return
+ async function backupTask(folder){
+  const card=current()
+  if(job||!linking.matches(card)||card.pending)return
   const task=job=new AbortController()
-  if(update)preparing=true
-  let updated=null,backup
-  percent=0
+  zip=null
   function report(msg,n){
    if(task!==job)return
    percent=n
-   message=msg+(n==null?'':' · '+n+'%')+'. Leave USB-C connected.'
+   message=msg+' · '+n+'%. Keep USB-C connected.'
    failed=false
    refresh()
   }
   try{
-   report('Checking backup folder',0)
-   if(!await grant(saved.backupDir,!automatic))throw Error('Chrome needs permission for your backup folder. Choose '+(update?'Back up and update':'Back up now')+' to allow access.')
-   if(current()!==card||saved!==linking.saved)throw Error('Camera connection changed. Try again.')
-   const result=await maintain(card,saved.backupDir,{update,progress:report,signal:task.signal,known:entry})
-   if(task!==job||current()!==card)return
-   backup=result.backup;updated=result.card
-   if(result.entry)entry=result.entry
-   await linking.configure(card,{last:backup,lastAt:Date.now(),...(update?{finish:{version:entry.version,backup}}:{})})
-   message=update?'Backup and update verified. Your settings and film simulations are unchanged.':'Backup verified in '+backup+'.'
-   failed=false
-   if(!viewing())toast(message)
+   if(folder){
+    report('Checking backup folder',0)
+    const name=await fullBackup(card,folder,report,task.signal,entry)
+    if(task!==job||current()!==card)return
+    message='Backup verified in '+name+'.'
+   }else{
+    report('Preparing ZIP',0)
+    const note=await withCardLock(()=>saveMedia(card,task.signal,n=>report('Preparing ZIP',n)))
+    if(task!==job||current()!==card)return
+    // A browser download is a handoff, not proof the ZIP reached the disk.
+    // Wait for a separate, explicit install action on this same connection.
+    if(preparing){zip={card,message:note};message=''}
+    else message=note
+   }
+   if(!viewing())toast(message||'Check the photo and video ZIP, then return to Overview to install the update.')
   }catch(e){
    if(task!==job)return
    failed=true
-   message=task.signal.aborted?'Backup cancelled. The card software is unchanged.':e.message
+   message=task.signal.aborted||e.name==='AbortError'?'Backup cancelled. The card software is unchanged.':
+    e.name==='Error'?e.message:'Couldn’t finish the backup. Check free space and the camera connection, then try again.'
    if(!viewing())toast(message)
   }finally{
    if(job===task){
-    job=null;percent=null
-    if(updated&&card===current())attach(updated)
+    job=null;percent=null;refresh()
+    if(zip&&viewing())$('update-steps')?.querySelector('[aria-current] h2')?.focus({preventScroll:true})
+   }
+  }
+ }
+ const downloadZip=()=>backupTask(null)
+ async function backupFolder(){
+  const card=current()
+  const folder=await picker('hackmera-backups','pictures')
+  if(card===current()&&!preparing)return backupTask(folder)
+ }
+ async function startUpdate(){
+  const card=current()
+  if(job||!preparing||!linking.matches(card)||card.pending||software(card,entry)!=='available')return
+  if(card.mediaFiles.length&&zip?.card!==card)return
+  const task=job=new AbortController()
+  let updated
+  function report(text){
+   if(task!==job)return
+   message=text+'. Keep USB-C connected.'
+   failed=false
+   refresh()
+  }
+  try{
+   report('Checking the camera and update')
+   updated=await installUpdate(card,{download:zip,known:entry,progress:report,signal:task.signal})
+   if(task!==job||current()!==card)return
+   await linking.configure(card,{finish:{version:entry.version,media:zip?'zip':'empty'}})
+   if(task!==job||current()!==card)return
+   message=''
+   if(!viewing())toast('Update verified. Open Overview to finish the update.')
+  }catch(e){
+   if(task!==job)return
+   failed=true
+   message=e.message
+   if(!viewing())toast(message)
+  }finally{
+   if(job===task){
+    job=null
+    if(updated&&card===current()){preparing=false;zip=null;attach(updated)}
     refresh()
    }
   }
  }
  async function online(card,known){
   if(job||current()!==card||!linking.matches(card))return
-  const id=++request
+  const id=++request,previous=entry
   const stale=()=>id!==request||card!==current()||!linking.matches(card)
   entry=null;message='';failed=false;checked=Date.now();refresh()
   try{
@@ -308,17 +330,19 @@ export function connection(current,linking,attach,refresh,browse){
    if(!card.pending&&location.hash!=='#restore'){
     const state=software(card,entry)
     if(state==='restart'&&linking.saved.finish?.version!==entry.version){
-     await linking.configure(card,{finish:{version:entry.version,backup:linking.saved.last}})
+     await linking.configure(card,{finish:{version:entry.version}})
     }else if(['current','settings'].includes(state)&&linking.saved.finish?.version===card.version){
      finished=card.link
      await linking.configure(card,{finish:null})
-    }else if(state==='available'&&linking.saved.automatic&&!preparing)await transfer(true,true)
+    }else if(state==='available'&&!viewing()&&entry.sha256!==previous?.sha256){
+     toast('Hackmera '+entry.version+' is available. Open Overview to review the update.')
+    }
    }
   }catch(e){if(!stale()){message=e.message;failed=true}}
   if(id===request)refresh()
  }
  function reset(){
-  job?.abort();job=null;entry=null;message='';failed=false;percent=null;request++;preparing=false;finished=null
+  job?.abort();job=null;entry=null;message='';failed=false;percent=null;request++;preparing=false;finished=null;zip=null
  }
  action('link-camera',login)
  // A release can arrive while a camera stays plugged in. Avoid interrupting
@@ -326,7 +350,7 @@ export function connection(current,linking,attach,refresh,browse){
  function recheck(){
   const card=current()
   if(!document.hidden&&!job&&!failed&&!$('modal').open&&location.hash!=='#restore'&&linking.matches(card)&&
-   linking.saved.automatic&&Date.now()-checked>=15*60*1000)online(card)
+   !preparing&&!linking.saved.finish&&Date.now()-checked>=15*60*1000)online(card)
  }
  setInterval(recheck,60000)
  document.addEventListener('visibilitychange',recheck)

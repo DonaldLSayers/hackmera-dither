@@ -1,6 +1,6 @@
 # Hackmera 0.2.7 test checklist
 
-Start with the gallery. You can finish sections 1 and 2 in desktop Chrome or Chromium without changing your camera. For a camera already running Hackmera, go straight to section 3 to test linking, verified backups and automatic updates.
+Start with the gallery. You can finish sections 1 and 2 in desktop Chrome or Chromium without changing your camera. For a camera already running Hackmera, go straight to section 3 to test linking, media backups and user-initiated updates.
 
 ## 1. Gallery and timeline
 
@@ -37,13 +37,14 @@ For the next planned installation or update, note the date and time on the camer
 - [ ] In Chrome choose **Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and allow editing. In Overview, check the last startup version and hardware. A recognised, completed Hackmera installer should disappear. Keep the camera plugged in during transfers.
 - [ ] Scroll below the Overview links to **Using your Charmera**. Check the last simulation on the card against the **Down** shortcut from Normal. With no simulations on the card, the guide should explain how to add one. Check the settings, flash symbols and playback instructions.
 - [ ] With an update available, click **Update Hackmera** in Overview. Check that the four steps are visible. **Update later** should take you back without copying anything.
-- [ ] Click **Update Hackmera** again. Select **Choose backup folder** and pick a separate folder on the computer to start. For an existing folder, use **Back up and update**. On a current camera, use **Back up now**. Check the dated folder for your photos, previous software and `backup.json`.
+- [ ] Reconnect or reload with an update available. Even if an earlier release had permission to update automatically, the old version should stay on the card. Open **Update Hackmera** and click **Back up photos and videos**. Open the ZIP and check that it contains only JPEGs, RAW files and videos. Chrome can ask where to save a large ZIP. No folder grant is needed. The update should still be waiting.
+- [ ] **Install update** should only appear once the ZIP is ready or when the card has no media. Click it to start copying the software.
 - [ ] After the card update is verified, expect **Disconnect USB-C**. Refresh the tab before unplugging. It should stay on that step without making another backup.
 - [ ] When your computer finishes writing the update, unplug USB-C with the card inside. Expect **Restart and reconnect**. Power on the camera and reconnect after the menu appears. For a card software update there is no internal Upgrade screen.
 - [ ] Check for **Update complete** and the new startup version. Your pictures, settings and simulations should be unchanged. Click **Done**.
-- [ ] In Overview, click **Disconnect** next to the camera name. The app should stay disconnected while the cable is still plugged in. Click **Reconnect** and check that your backup folder and automatic update preference are still there.
-- [ ] Click **Copy photos back** and choose the dated backup. If the camera still has all the originals, expect no missing photos. No need to remove any photos for this check.
-- [ ] Reload the page. The app should recognise the same card or ask to renew folder access. Check that switching off automatic updates leaves manual backup available. Restore your preferred setting.
+- [ ] In Overview, click **Disconnect** next to the camera name. The app should stay disconnected while the cable is still plugged in. Click **Reconnect** and check the version.
+- [ ] For an optional recovery check, open **Full backup and photo recovery**, then **Create full backup**. Choose a folder on your computer. Check the dated folder for your photos, previous settings and `backup.json`. Choose **Copy photos back** and open that dated folder. If the camera still has all the originals, expect no missing photos. No need to remove any photos.
+- [ ] Reload the page. The app should recognise the same card or ask to renew folder access. **Back up photos and videos** should still download a ZIP when the camera is up to date.
 - [ ] Check the camera name and photos in Gallery. After a sync, look for **Settings saved**. Restart with the card inside, reconnect and check that Overview confirms the settings loaded.
 
 

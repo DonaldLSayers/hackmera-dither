@@ -15,7 +15,7 @@ The playback hint now appears in the lower-left margin of saved photos and stopp
 - **[Delete a photo or video in playback](#delete-a-photo-or-video).** Hold Play to open Kodak’s delete menu. Deleting the current JPEG also removes its verified Hackmera RAW partner.
 - **Clearer camera menus.** The controls below Date & Time are grouped into Camera Settings and Sound Settings. The installer keeps the Kodak startup picture.
 
-[Link your camera](https://charmera.jakub.computer/#install) once to sync settings and film simulations, browse media and reconnect on future visits. Choose a separate folder on your computer to enable backups before automatic updates. [See the test checklist](TESTING.md).
+[Link your camera](https://charmera.jakub.computer/#install) once to sync settings and film simulations, browse media and reconnect on future visits. Hackmera checks for updates and waits for you to start them. [See the test checklist](TESTING.md).
 
 **SP140A defaults.** Extra Detail is on for Normal and film simulations. The camera saves JPEGs only until you choose **Photo Format → RAW + JPG**. Existing saved choices take priority.
 
@@ -87,27 +87,29 @@ The [Kodak manual](https://petapixel.com/assets/uploads/manuals/kodak/kodak-char
 ## Connecting after installation
 
 1. Start the camera with the card inside, wait for the menu and plug in USB-C. In desktop Chrome, open **Install → Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and `DCIM` and allow edits. If Chrome offers to remember access, you can grant it for future visits.
-2. **Overview** shows the last startup version, the software on the card and any pending update. Linking writes a random identifier in `HMLINK.ID` and remembers the folder in this Chrome profile. The app recognises the card, even if another drive later gets the same name. Use **Overview → Disconnect** to pause the connection and keep your saved link. Wait for transfers to finish before unplugging USB-C. You can choose **Reconnect** or plug it back in after a restart. To remove the saved link and backup folder from this browser, choose **Card → Disconnect and forget card**. The identifier stays on the card.
-3. If a new version is available, click **Update Hackmera** to open the update guide. You can choose **Update later** before anything is written. If you already have the latest version, use **Choose backup folder** to enable future automatic updates. Use **Back up now** for another copy at any time.
+2. **Overview** shows the last startup version, the software on the card and any pending update. Linking writes a random identifier in `HMLINK.ID` and remembers the folder in this Chrome profile. The app recognises the card, even if another drive later gets the same name. Use **Overview → Disconnect** to pause the connection and keep your saved link. Wait for transfers to finish before unplugging USB-C. You can choose **Reconnect** or plug it back in after a restart. To remove the saved link from this browser, choose **Card → Disconnect and forget card**. The identifier stays on the card.
+3. If a new version is available, click **Update Hackmera** to review the update. You can choose **Update later** before installing. On an up-to-date camera, use **Back up photos and videos** whenever you want a media ZIP.
 4. To change settings, open **Settings** or **Film simulations**. Under **Sync to card**, review the old and new values and which film simulations to keep. Choose **Write and verify**. Hackmera checks the settings file and whether the drive still accepts writes. Wait for your computer to finish writing, then unplug USB-C and restart. Reconnect to confirm the camera actually loaded the settings and simulations.
 5. On a linked camera that reports its settings at startup, **Waiting for camera confirmation** means the app has checked the copy and is waiting for the camera to report what it loaded. If **Check sync** appears, the card returned with a different settings file. Back up your files and check the drive for errors before retrying. The app keeps the browser library and never retries a write automatically.
 
 ### Follow an update in Overview
 
-1. **Back up your camera.** Select **Choose backup folder** and pick a folder on your computer, separate from the camera. This starts the backup and turns on automatic updates. If you already have a saved folder and automatic updates are off, click **Back up and update**.
-2. **Update the card.** Leave USB-C plugged in. The app copies the software after checking the backup, then verifies what it wrote to the card.
+1. **Back up photos and videos.** Download a ZIP of the JPEGs, RAW photos and videos on your card. Open the ZIP to check the contents. Chrome may ask where to save a large ZIP. If the card has no media, the guide skips this step.
+2. **Install update.** Click **Install update** when you’re ready. Keep USB-C connected while Hackmera checks the card, writes the new software and verifies it. If files changed after the backup, refresh the card and start again.
 3. **Disconnect USB-C.** Once your computer finishes writing the update, unplug USB-C. Leave the card inside. The guide advances when the camera disconnects.
 4. **Restart and reconnect.** Turn on the camera with the card inside. Wait for the usual menu or photo screen, then plug in USB-C. The guide shows **Update complete** once the linked card's startup record and software confirm the new version. Select **Done**.
 
 ### Copy original photos back to the camera
 
-In Overview, select **Copy photos back** and open a dated Hackmera backup made with this card. Choose the missing items you want. The app checks their contents against the backup record, includes matching RAW and filter records, and verifies the copies on the camera. It skips numbers already used on the card. Only camera-named media from verified backups is offered. Older backups without file checks remain available for manual recovery.
+In Overview, open **Full backup and photo recovery**. Choose **Create full backup** for a separate, verified folder containing your media, shot records, preferences, simulations and card software. It includes a `backup.json` record for copying originals back. This optional tool works independently of software updates.
+
+Select **Copy photos back** and open a dated full backup made with this card. Choose the missing items you want. The app checks their contents against the backup record, includes matching RAW and filter records, and verifies the copies on the camera. It skips numbers already used on the card. Only camera-named media from verified backups is offered. Older backups without file checks remain available for manual recovery.
 
 ### What gets updated
 
-While the app is visible it checks the saved folder for the card and checks for releases on connection. With automatic updates enabled it also checks every 15 minutes. [Chrome may request folder access again](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access). The app only updates known older versions of the card software for the matching hardware. It leaves internal firmware, restores, unfamiliar software and unrecognised update files alone.
+While the app is visible it checks the saved folder for the card and checks for releases on connection. It checks again every 15 minutes while idle. These checks only announce available releases. Even if you enabled automatic updates in a previous version, you now start every update yourself. [Chrome may request folder access again](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access). The app only updates known older versions of the card software for the matching hardware. It leaves internal firmware, restores, unfamiliar software and unrecognised update files alone.
 
-Each update starts with a new dated folder containing JPEGs, RAW files, videos, shot records, preferences, simulations and the previous card software. Hackmera rereads and compares the files before saving a `backup.json` receipt. An interrupted or failed backup can leave a partial folder without a receipt. The update stops if verification fails. Once it succeeds the app replaces and checks only `HACK.BIN`. Once the transfer finishes, unplug USB-C and restart for it to take effect. On the next connection the startup log confirms which version and settings loaded.
+Only **Install update** replaces `HACK.BIN`. The app checks the new file and leaves your settings, film simulations and media in place. On the next connection, the startup log confirms which version and settings loaded.
 
 ### If Chrome cannot open the drive
 
@@ -234,6 +236,7 @@ node tests/restore-browser.mjs
 node tests/restore-direct.mjs
 node tests/backup-browser.mjs
 node tests/link-browser.mjs
+node tests/update-notice.mjs
 node tests/sync-browser.mjs
 python3 tests/detail.py --direct
 ```

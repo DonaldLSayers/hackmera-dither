@@ -12,9 +12,22 @@ export async function saved(operation,value,key='last'){
  })
  try{
   return await new Promise((ok,fail)=>{
-   const tx=db.transaction('devices',operation==='get'?'readonly':'readwrite')
+   const loadLink=operation==='get'&&key==='last'
+   const tx=db.transaction('devices',operation==='get'&&!loadLink?'readonly':'readwrite')
    const devices=tx.objectStore('devices')
    const result=operation==='put'?devices.put(value,key):devices[operation](key)
+   // Retire the old opt-in and folder handle in the same transaction. Keep
+   // the camera link and any reboot confirmation already in progress.
+   if(loadLink)result.onsuccess=()=>{
+    const link=result.result
+    if(!link||!('automatic' in link||'backupDir' in link))return
+    delete link.automatic
+    delete link.backupDir
+    delete link.last
+    delete link.lastAt
+    if(link.finish)delete link.finish.backup
+    devices.put(link,key)
+   }
    tx.oncomplete=()=>ok(result.result)
    tx.onabort=()=>fail(tx.error)
   })

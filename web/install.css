@@ -131,7 +131,7 @@
 .device-title #disconnect svg{width:15px;height:15px}
 .device-title p{margin-top:5px}
 .device-links,.care-row{justify-content:space-between}
-#device-care:has(#update-steps)~#camera-guide{display:none}
+#device-care:has(#update-steps)~:is(#camera-guide,#update-card){display:none}
 #camera-guide{margin-top:8px;padding:24px 0 0;border-block:1px solid var(--line);overflow-wrap:anywhere}
 #camera-guide h2{font-size:22px;letter-spacing:-.04em}
 #camera-guide>div{padding:18px 0 18px 30px}

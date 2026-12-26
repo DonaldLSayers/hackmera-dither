@@ -1,4 +1,5 @@
 import {el,button,icon} from './ui.js'
+import {backupLabel} from './backup.js'
 
 const text=(...parts)=>el('p',{},...parts)
 const hint=(...parts)=>el('p',{className:'fineprint'},...parts)
@@ -8,8 +9,8 @@ function instruction(symbol,copy){
 
 // The card may already hold a newer module than the one in the last
 // startup log. Only a new startup can complete the final step.
-export function updateGuide({stage,version,saved,phase,blocked,reason,failed,progress,actions}){
- const verified=stage>2,done=stage>4
+export function updateGuide({stage,version,saved,phase,blocked,reason,failed,progress,actions,media,download}){
+ const done=stage>4
  const list=el('ol',{className:'camera-timeline',id:'update-steps',ariaLabel:'Software update'})
  const step=(title,...content)=>{
   const n=list.children.length+1
@@ -18,29 +19,25 @@ export function updateGuide({stage,version,saved,phase,blocked,reason,failed,pro
   list.append(li)
   return li
  }
- const folder=saved.backupDir?.name
- const backup=step('Back up your camera')
+ const backup=step('Save a media backup')
  if(stage===1){
-  backup.append(text('Save your photos, videos, settings and current software on this computer. Hackmera will check every file before starting the update.'))
-  if(!actions.busy){
-   if(folder){
-    backup.append(hint('Backup folder · ',el('strong',{},folder)),button('Back up and update',actions.start,'Download','primary'),
-     button('Change folder',actions.folder,null,'muted'))
-   }else{
-    backup.append(button('Choose backup folder',actions.folder,'FolderOpen','primary'),
-     hint('Choose a folder outside the camera drive to start. Future updates will run automatically using this folder. You can turn them off in Overview.'))
-   }
-  }
+  backup.append(text('Save your photos and videos in one ZIP. It includes RAW photos and any pictures copied from internal memory.'),hint(media))
+  if(!actions.busy)backup.append(button(backupLabel,actions.download,'Download','primary'))
+ }else if(stage===2){
+  if(download)backup.append(el('output',{className:'success',role:'status'},download.message))
+  else backup.append(hint('No photos or videos on the card. You can install the update now.'))
+  if(download&&!actions.busy)backup.append(button('Download again',actions.download,null,'muted'))
  }else{
-  const backupName=saved.finish?.backup||saved.last
-  backup.append(hint(backupName&&folder?'Verified backup in '+folder+' · '+backupName:
-   verified?'The update is already on this card.':'Backup verified.'))
+  backup.append(hint(saved.finish?.media==='empty'?'No photos or videos on the card.':
+   saved.finish?.media==='zip'?'Photo and video ZIP prepared.':
+   'Your photos and videos stay on the card.'))
  }
  const write=step(stage>2?'Update the card':'Install Hackmera '+version,stage>2?hint('Hackmera '+version+' is on the card. Your date, time, settings and film simulations stay in place.'):
   text('Keep USB-C connected. Hackmera will copy the new software and check that the camera saved it correctly.'))
  if(reason&&stage<=2)(stage===1?backup:write).append(el('output',{className:failed?'caution':'',role:'status'},reason))
- if(progress!=null&&actions.busy&&stage===1)backup.append(el('progress',{value:progress,max:100,ariaLabel:'Checking backup'}),button('Cancel backup',actions.cancel,null,'muted'))
- if(stage===1&&!actions.busy)backup.append(button('Update later',actions.later,null,'muted'))
+ if(progress!=null&&actions.busy&&stage===1)backup.append(el('progress',{value:progress,max:100,ariaLabel:'Photo and video backup'}),button('Cancel backup',actions.cancel,null,'muted'))
+ if(stage===2&&!actions.busy)write.append(button('Install update',actions.start,'HardDrive','primary'))
+ if(stage<=2&&!actions.busy)(stage===1?backup:write).append(button('Update later',actions.later,null,'muted'))
  const unplug=step('Disconnect USB-C')
  if(stage===3&&actions.busy)unplug.append(hint('A transfer is in progress. Keep USB-C connected.'))
  else if(stage===3&&!blocked&&(!phase||phase==='unplug')){

@@ -2,6 +2,7 @@ import {cameraFixture} from './camera-fixture.mjs'
 // End-to-end test of the actual browser storage APIs. The only directories
 // returned by the picker belong to this isolated Chromium test profile.
 import {chromium} from 'playwright'
+import {unzipSync} from 'fflate'
 import {preview} from 'vite'
 import {resolve,join} from 'node:path'
 import {readFile} from 'node:fs/promises'
@@ -59,62 +60,100 @@ try{
    assert.ok(!(await names()).includes(installer))
    assert.ok((await names()).includes('HMLINK.ID'))
    assert.ok(old.equals(await file('HACK.BIN')))
+   // Simulate a previous release with an automatic backup and update grant.
+   await p.evaluate(async()=>{
+    const backupDir=await destination()
+    await new Promise((ok,fail)=>{
+     const req=indexedDB.open('hackmera.connections',1)
+     req.onsuccess=()=>{
+      const db=req.result,tx=db.transaction('devices','readwrite')
+      const store=tx.objectStore('devices'),record=store.get('last')
+      record.onsuccess=()=>store.put({...record.result,backupDir,automatic:true},'last')
+      tx.oncomplete=()=>{db.close();ok()}
+      tx.onabort=()=>fail(tx.error)
+     }
+     req.onerror=()=>fail(req.error)
+    })
+   })
+   await p.reload({waitUntil:'networkidle'})
+   await wait('#start-update')
+   const retained=await p.evaluate(()=>new Promise((ok,fail)=>{
+    const req=indexedDB.open('hackmera.connections',1)
+    req.onsuccess=()=>{
+     const db=req.result
+     const link=db.transaction('devices').objectStore('devices').get('last')
+     link.onsuccess=()=>{db.close();ok(Object.keys(link.result))}
+     link.onerror=()=>fail(link.error)
+    }
+    req.onerror=()=>fail(req.error)
+   }))
+   assert.ok(retained.includes('link')&&!retained.includes('automatic')&&!retained.includes('backupDir'))
+   assert.doesNotMatch(await p.innerText('#device-care'),/automatic updates|backup folder/i)
+   assert.ok(old.equals(await file('HACK.BIN')))
+   assert.deepEqual(await archives(),[])
+   await p.evaluate(()=>{
+    window.extraPickers=0
+    window.showDirectoryPicker=async()=>{extraPickers++;throw Error('Unexpected folder selection')}
+   })
    await snapshot('available')
    assert.ok(await p.isVisible('#camera-guide'))
    await click('#start-update')
    assert.ok(await p.isHidden('#camera-guide'))
-   const chooseBackup='#update-steps button:has-text("Choose backup folder")'
+   const download='#update-steps button:has-text("Back up photos and videos")'
+   const installUpdate='#update-steps button:has-text("Install update")'
    assert.equal(await p.locator('#update-steps>li').count(),4)
    assert.ok(await p.isVisible('#update-steps>li:nth-child(1)[aria-current="step"]'))
+   assert.doesNotMatch(await p.innerText('#update-steps'),/folder|automat/i)
    await snapshot('guide')
    await click('#update-steps button:has-text("Update later")')
    assert.ok(await p.isVisible('#camera-guide'))
    assert.ok(old.equals(await file('HACK.BIN')))
    await click('#start-update')
-   await p.evaluate(()=>window.nested=true)
-   await click(chooseBackup)
-   await wait('#toast:has-text("separate backup folder")')
-   await p.evaluate(()=>{window.nested=false;window.fullDisk=true})
-   await click(chooseBackup)
-   await wait('#device-care:has-text("Backup destination full")')
+   // A short read must leave the update disabled, with a way to retry.
+   await p.evaluate(()=>{
+    const stream=File.prototype.stream
+    File.prototype.stream=function(){
+     if(this.name.endsWith('.AVI')){
+      File.prototype.stream=stream
+      return this.slice(0,1).stream()
+     }
+     return stream.call(this)
+    }
+   })
+   await click(download)
+   await wait('#update-steps output.caution')
+   assert.ok(await p.isHidden(installUpdate))
    assert.ok(old.equals(await file('HACK.BIN')))
-   // Reload with permissions restored. The saved ID and directory grants
-   // must suffice without another user gesture or access to a physical disk.
-   await p.reload({waitUntil:'networkidle'})
+   const [dl]=await Promise.all([p.waitForEvent('download'),click(download)])
+   assert.match(dl.suggestedFilename(),/^Charmera-photos-.*\.zip$/)
+   const zip=unzipSync(await readFile(await dl.path()))
+   const expected=Object.keys(data).filter(name=>/^(DCIM|RAW|SPIDCIM|VIDEO)\//.test(name))
+   assert.deepEqual(Object.keys(zip).sort(),expected.sort())
+   for(const name of expected)assert.ok(Buffer.from(zip[name]).equals(Buffer.from(data[name])),name)
+   await wait(installUpdate)
+   assert.ok(await p.isVisible('#update-steps>li:nth-child(2)[aria-current="step"]'))
+   assert.ok(old.equals(await file('HACK.BIN')))
+   assert.equal(await p.evaluate(()=>extraPickers),0)
+   await snapshot('downloaded')
+   await put('DCIM/PICT9999.JPG','added since backup')
+   await click(installUpdate)
+   await wait('#update-steps output.caution:has-text("files changed")')
+   assert.ok(old.equals(await file('HACK.BIN')))
+   await p.evaluate(async()=>{await (await (await disk()).getDirectoryHandle('DCIM')).removeEntry('PICT9999.JPG')})
+   await click(installUpdate)
    const ready='#device-care #update-steps>li:nth-child(3)[aria-current="step"]:has-text("unplug USB-C")'
    await wait(ready)
-   assert.doesNotMatch(await p.innerText('#update-steps'),/\beject|Disconnect camera/i)
+   assert.equal(await p.evaluate(()=>extraPickers),0)
+   assert.doesNotMatch(await p.innerText('#update-steps'),/\beject|Disconnect camera|folder|verified backup/i)
    assert.equal(await p.locator('#update-steps>li.complete').count(),2)
    await snapshot('ready')
    assert.ok(module.equals(await file('HACK.BIN')))
-   const verified=await p.evaluate(async()=>{
-    const root=await destination()
-    for(const folder of await entries(root)){
-     const dir=await root.getDirectoryHandle(folder)
-     if((await entries(dir)).includes('backup.json'))return folder
-    }
-   })
-   assert.ok(verified)
    for(const [path,content] of Object.entries(data)){
-    const b=Buffer.from(await p.evaluate(async([name,path])=>read(await (await destination()).getDirectoryHandle(name),path),[verified,path]))
-    assert.ok(b.equals(Buffer.from(content)),path)
-    if(path!=='HACK.BIN')assert.ok(b.equals(await file(path)),path)
+    if(path!=='HACK.BIN')assert.ok(Buffer.from(content).equals(await file(path)),path)
    }
-   const backupCount=(await archives()).length
    await p.reload({waitUntil:'networkidle'})
    await wait(ready)
-   assert.equal((await archives()).length,backupCount)
-   const previousBackups=await archives()
-   await click('#device-care button:has-text("Back up now")')
-   await wait('#device-care:has-text("Backup verified in")')
-   const recent=(await archives()).find(n=>!previousBackups.includes(n))
-   const receipt=await p.evaluate(async name=>{
-    const root=await (await destination()).getDirectoryHandle(name)
-    return JSON.parse(await (await (await root.getFileHandle('backup.json')).getFile()).text())
-   },recent)
-   assert.equal(receipt.bootVersion,'0.2.4-dev')
-   assert.equal(receipt.version,manifest[target].version)
-   assert.equal(receipt.moduleHash,manifest[target].sha256)
+   assert.deepEqual(await archives(),[])
    const hash=decodeConfig(data['HACKMERA.DAT']).hash.toString(16).padStart(8,'0')
    const booted=log(manifest[target].version,'Applied config '+hash+'.\r\n')
    const active=n=>'#update-wait #update-steps>li:nth-child('+n+')[aria-current="step"]'
@@ -173,6 +212,45 @@ try{
    await snapshot('complete')
    await click('#update-steps button:has-text("Done")')
    await wait('#device-care:has-text("Up to date")')
+   const [copy]=await Promise.all([p.waitForEvent('download'),click('#device-care button:has-text("Back up photos and videos")')])
+   assert.deepEqual(Object.keys(unzipSync(await readFile(await copy.path()))).sort(),expected)
+   assert.deepEqual(await archives(),[])
+   assert.ok(module.equals(await file('HACK.BIN')))
+   // Full folder copies for returning media remain separate from updates.
+   const recovery='#device-care summary:has-text("Full backup")'
+   const full='#device-care button:has-text("Create full backup")'
+   await click(recovery)
+   await p.evaluate(()=>window.nested=true)
+   await click(full)
+   await wait('#device-care:has-text("separate backup folder")')
+   await p.evaluate(()=>{window.nested=false;window.fullDisk=true})
+   await click(recovery)
+   await click(full)
+   await wait('#device-care:has-text("Backup destination full")')
+   assert.ok(module.equals(await file('HACK.BIN')))
+   await p.evaluate(()=>window.fullDisk=false)
+   await click(recovery)
+   await click(full)
+   await wait('#device-care:has-text("Backup verified in")')
+   const verified=await p.evaluate(async()=>{
+    const root=await destination()
+    for(const folder of await entries(root)){
+     const dir=await root.getDirectoryHandle(folder)
+     if((await entries(dir)).includes('backup.json'))return folder
+    }
+   })
+   assert.ok(verified)
+   const receipt=await p.evaluate(async name=>{
+    const root=await (await destination()).getDirectoryHandle(name)
+    return JSON.parse(await (await (await root.getFileHandle('backup.json')).getFile()).text())
+   },verified)
+   assert.equal(receipt.bootVersion,manifest[target].version)
+   assert.equal(receipt.version,manifest[target].version)
+   assert.equal(receipt.moduleHash,manifest[target].sha256)
+   for(const [path,content] of Object.entries({...data,'HACK.BIN':module,'HACKLOG.TXT':booted})){
+    const b=Buffer.from(await p.evaluate(async([name,path])=>read(await (await destination()).getDirectoryHandle(name),path),[verified,path]))
+    assert.ok(b.equals(Buffer.from(content)),path)
+   }
    await p.evaluate(async name=>{
     window.backupName=name
     for(const [sub,n] of [['DCIM','PICT0001.jpg'],['RAW','PICT0001.DNG'],['HMETA','PICT0001.HMR']]){
@@ -182,6 +260,7 @@ try{
    await click('#connect')
    await click('#modal button:has-text("Refresh card")')
    await wait('#device-care:has-text("Up to date")')
+   await click(recovery)
    await click('#device-care button:has-text("Copy photos back")')
    await wait('#modal:has-text("Copy photos back")')
    assert.equal(await p.locator('#modal input[type=checkbox]').count(),1)
@@ -189,6 +268,7 @@ try{
    await click('#modal button:has-text("Copy to camera")')
    await wait('#device-care:has-text("Copied and verified")')
    for(const [path,content] of Object.entries({...data,'HACK.BIN':module,'HACKLOG.TXT':booted}))assert.ok(Buffer.from(content).equals(await file(path)),path)
+   await click(recovery)
    await click('#device-care button:has-text("Copy photos back")')
    await wait('#modal:has-text("No missing")')
    await click('#dismiss')
@@ -199,7 +279,8 @@ try{
    assert.ok(await p.isHidden('#card-strip'))
    assert.ok((await names()).includes('HMLINK.ID'))
    await click('#connect')
-   await wait('#device-care:has-text("Automatic updates on")')
+   await wait('#device-care:has-text("Up to date")')
+   assert.doesNotMatch(await p.innerText('#device-care'),/automatic updates/i)
    await click('nav a[href="#camera"]')
    await p.selectOption('#start',{index:1})
    await click('#send')
@@ -225,7 +306,7 @@ try{
    await p.reload({waitUntil:'networkidle'})
    assert.ok(await p.isHidden('#card-strip'))
    assert.deepEqual(errors,[])
-   console.log('PASS',target,'Linux link, cleanup, failed backup, verified update, media return, Overview disconnect, reconnect, sync, card swap and forget')
+   console.log('PASS',target,'Linux link, former automatic opt-in ignored, media ZIP, failed backup, explicit verified update, media return, Overview disconnect, reconnect, sync, card swap and forget')
   }catch(e){
    console.log((await p.textContent('#device-care')).slice(-450),await p.textContent('#toast'),errors)
    throw e
