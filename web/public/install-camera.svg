@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="94" viewBox="0 0 200 94">
+ <title>Illustrated Charmera startup sequence</title>
+ <defs>
+  <g id="shell" shape-rendering="crispEdges">
+   <!-- A rear view, with the small power switch to the left of the shutter. -->
+   <path fill="#29262a" d="M75 9h17v6H75zM108 8h26v7h-26z"/>
+   <path fill="#514b48" d="M77 9h13v2H77zM110 8h22v2h-22z"/>
+   <path fill="#906116" fill-rule="evenodd" d="M6 13h173v2h3v3h2v23h9v2h3v3h2v9h-2v3h-3v2h-9v27h-2v3h-3v2H6v-2H3v-3H1V18h2v-3h3zM186 48v5h5v-5z"/>
+   <path fill="#e89910" fill-rule="evenodd" d="M7 14h171v2h3v3h1v24h10v2h3v2h1v7h-1v2h-3v2h-10v28h-2v2h-3v2H7v-2H4v-3H3V19h2v-3h2zM185 47v7h7v-7z"/>
+   <path fill="#ffca2d" d="M8 16h169v2h2v66h-2v3H8v-2H5V19h3zM183 45h9v2h-9z"/>
+   <path fill="#ffe687" d="M8 16h169v2H8v3H6v61H5V19h3z"/>
+   <path fill="#f3ac17" d="M7 20h25v18H7zM34 21h117v63H34zM153 23h21v38h-21z"/>
+   <path fill="#29262a" d="M9 21h22v16H9zM37 21h111v2h2v57h-2v2H37v-2h-2V23h2z"/>
+   <path fill="#161619" d="M12 24h16v10H12zM38 24h109v55H38z"/>
+   <path fill="#353537" d="M43 27h100v50H43z"/>
+   <path fill="#3e3d40" d="M43 27h47l-28 50H43z"/>
+   <g fill="#28252b">
+    <path d="M158 23h11v2h3v3h2v8h-2v3h-3v2h-11v-2h-3v-3h-2v-8h2v-3h3z"/>
+    <path d="M158 44h11v2h3v3h2v8h-2v3h-3v2h-11v-2h-3v-3h-2v-8h2v-3h3z"/>
+    <path d="M156 65h10v2h3v3h2v8h-2v3h-3v2h-10v-2h-3v-3h-2v-8h2v-3h3z"/>
+   </g>
+   <path fill="#857c75" d="M159 33h2v-2h2v-2h2v2h2v2h2v2h-10zM159 51h10v2h-2v2h-2v2h-2v-2h-2v-2h-2zM159 70l7 4-7 4z"/>
+  </g>
+  <g id="press" shape-rendering="crispEdges">
+   <path fill="#c73e15" d="M79 0h9v3h-2v2h-2v2h-1V5h-2V3h-2zM74 8h19v6H74z"/>
+   <path fill="#ff8655" d="M76 9h15v2H76z"/>
+  </g>
+  <g id="upgrade">
+   <use href="#shell"/>
+   <path fill="#192020" d="M43 27h100v50H43z"/>
+   <text x="93" y="44" text-anchor="middle" fill="#ffffec" font-family="monospace" font-size="13" font-weight="bold">Upgrade</text>
+   <path fill="#67726e" d="M55 50h76v5H55z"/>
+  </g>
+ </defs>
+ <symbol id="power" viewBox="0 0 200 94">
+  <use href="#shell"/><use href="#press"/>
+ </symbol>
+ <symbol id="updating" viewBox="0 0 200 94">
+  <use href="#upgrade"/>
+  <path fill="#ffd136" d="M55 50h36v5H55z"/>
+  <text x="93" y="70" text-anchor="middle" fill="#ffffec" font-family="monospace" font-size="14" font-weight="bold">48%</text>
+ </symbol>
+ <symbol id="complete" viewBox="0 0 200 94">
+  <use href="#upgrade"/><use href="#press"/>
+  <path fill="#7ace90" d="M55 50h76v5H55z"/>
+  <text x="93" y="70" text-anchor="middle" fill="#ffffec" font-family="monospace" font-size="14" font-weight="bold">100%</text>
+ </symbol>
+ <symbol id="logo" viewBox="0 0 200 94">
+  <use href="#shell"/><use href="#press"/>
+  <path fill="#ffcc0c" d="M43 27h100v50H43z"/>
+  <text x="93" y="60" text-anchor="middle" fill="#d02214" font-family="sans-serif" letter-spacing="-1" font-size="23" font-weight="bold">Kodak</text>
+ </symbol>
+ <symbol id="menu" viewBox="0 0 200 94">
+  <use href="#shell"/>
+  <path fill="#fffac4" d="M43 27h100v50H43z"/>
+  <g fill="#262b2c" font-family="monospace" font-weight="bold">
+   <text x="93" y="39" text-anchor="middle" font-size="10">SELECT MODE</text>
+   <text x="139" y="73" text-anchor="end" font-size="8">SELECT</text>
+  </g>
+  <g shape-rendering="crispEdges">
+   <path fill="#384152" d="M55 48h5v-2h6v2h5v11H55zM85 50h12v3l5-3v9l-5-3v3H85zM86 45h4v4h-4zM92 45h4v4h-4zM116 46h13v12h-13zM100 66h8v8h-8z"/>
+   <path fill="#fff" d="M56 49h14v9H56zM61 47h4v2h-4zM86 51h10v7H86zM117 47h11v10h-11zM102 68l4 2-4 2z"/>
+   <path fill="#2198cd" d="M60 51h6v6h-6zM88 52h6v4h-6zM117 47h11v2h-11zM122 50h2v6h-2zM123 59l7-7h4v3h-3l-6 6z"/>
+   <path fill="#c6f6ff" d="M61 52h4v4h-4z"/>
+  </g>
+ </symbol>
+</svg>

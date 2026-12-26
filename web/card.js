@@ -64,8 +64,11 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   return found.sort(byName)
  }
  const photos=media(/^(?:DCIM\/(?:[^/]+\/)?)?[^/]+\.JPE?G$/)
+ // Internal-memory copies may reuse a DCIM filename. Keep their paths in
+ // backups without pairing them to a different shot's RAW or filter record.
+ const copiedPhotos=media(/^SPIDCIM\/(?:[^/]+\/)?[^/]+\.JPE?G$/)
  const raw=media(/^(?:RAW\/)?(?:PICT\d{4}\.(?:BIN|RAW)|[^/]+\.(?:DNG|R10|RF16))$/)
- const videos=media(/^(?:DCIM\/|VIDEO\/)?(?:[^/]+\/)?[^/]+\.(?:AVI|MOV|MP4)$/)
+ const videos=media(/^(?:(?:DCIM|SPIDCIM|VIDEO)\/)?(?:[^/]+\/)?[^/]+\.(?:AVI|MOV|MP4)$/)
  // Retain original folder paths and case. A ZIP can be extracted and opened
  // in Gallery with the same RAW pairs and simulation names as the card.
  const backup=entries.filter(([path])=>mediaPaths.has(path.toUpperCase())||/^HMETA\/[^/]+\.HMR$/i.test(path))
@@ -84,8 +87,8 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
  const pending=[...files.keys()].some(p=>/^JH_/.test(p))
  const staged=files.has('HMXFER.DAT')
  if(log&&config?.target&&log[2]!==config.target)warning='The boot log and the card target disagree. Check which camera this card belongs to.'
- if(!photos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
- if(staged&&!warning)warning='There’s an unfinished transfer on this card. Leave HMXFER.DAT unchanged. For installation, repeat the checks and choose “Already copied the files?” in Transfer. For Kodak software, open Restore.'
+ if(!photos.length&&!copiedPhotos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
+ if(staged&&!warning)warning='There’s an unfinished transfer on this card. Leave HMXFER.DAT unchanged. To install, repeat the setup checks and check the existing copy in step 5. For Kodak software, open Restore.'
  const installed=!!(ready&&config&&files.get('HACK.BIN')?.size===65536&&!warning)
  const modified=!!(log||files.has('HACK.BIN')||files.has('HACKMERA.DAT')||pending||staged)
  if(modified&&!installed&&!warning)warning='Camera files are present, but a successful Hackmera startup could not be verified.'
@@ -131,7 +134,7 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   const {capacity,cluster}=JSON.parse(text(await read('HMVOL.TXT',200)))
   if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
  }catch{}
- return {dir,photos,raw,videos,backup,config,configData,warning,pending,staged,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
+ return {dir,photos,copiedPhotos,raw,videos,backup,config,configData,warning,pending,staged,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
   sizes:entries.map(([,f])=>f.size),report}
 }
 // A removal edits only the existing card layout. Never merge browser drafts,
@@ -178,7 +181,7 @@ export async function readDirectory(dir){
    const path=prefix+name
    if(h.kind==='directory'&&path.toUpperCase()==='DCIM')hasDCIM=true
    if(h.kind==='file')found.push([path,h])
-   else if(/^(?:DCIM|RAW|HMETA|VIDEO|DCIM\/[^/]+)$/i.test(path))await scan(h,path+'/')
+   else if(/^(?:RAW|HMETA|VIDEO|(?:DCIM|SPIDCIM)(?:\/[^/]+)?)$/i.test(path))await scan(h,path+'/')
   }
  }
  await scan(dir)

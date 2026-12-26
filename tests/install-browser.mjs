@@ -2,10 +2,10 @@
 // into an isolated tab and use only temporary directories, never a camera.
 // LIVE_REFERENCE=1 exercises the two fixed GitHub URLs instead of local fixtures.
 import {chromium} from 'playwright'
-import {testDrive} from './browser-drive.mjs'
+import {tmpdir} from 'node:os'
 import {preview} from 'vite'
 import {resolve,join} from 'node:path'
-import {readFile} from 'node:fs/promises'
+import {readFile,mkdtemp,writeFile,mkdir,rm} from 'node:fs/promises'
 import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {references} from '../web/reference.js'
@@ -63,24 +63,42 @@ try{
    await p.keyboard.press('Escape')
    assert.ok(await hardware.evaluate(el=>document.activeElement===el))
    assert.ok(await p.isVisible('#step-0'))
-   await click('#manual')
+   const timeline=p.locator('#install-steps>.step')
+   assert.equal(await timeline.count(),7)
+   assert.ok(await timeline.evaluateAll(steps=>steps.every((step,i)=>step.offsetHeight>0&&(!i||step.offsetTop>steps[i-1].offsetTop))))
+   assert.equal(await p.locator('#install-links button').count(),7)
+   assert.equal(await p.locator('.camera-view').count(),5)
+   assert.ok(await p.locator('.camera-view use').evaluateAll(nodes=>nodes.every(node=>node.getBBox().width>150)))
+   assert.equal(await p.textContent('#step-count'),'Step 1 of 7')
+   await click('#install-links li:last-child button')
+   assert.ok(await p.locator('#step-6 h2').evaluate(h=>h===document.activeElement&&h.getBoundingClientRect().top<innerHeight))
+   assert.equal(await p.textContent('#step-count'),'Step 1 of 7')
+   assert.ok(await p.isDisabled('#finish-card'))
+   assert.ok(await p.isDisabled('#get-reference'))
+   await click('#install-links li:nth-child(2) button')
+   if(ref===references.early){
+    await click('nav a[href="#camera"]')
+    await pick('#animation',['web/public/sunset.jpg','web/public/sunset.jpg'])
+    await p.waitForSelector('#clear-animation:visible')
+    await click('nav a[href="#install"]')
+   }
    await click('#manual-sensor')
    await click('#modal button:has-text("'+ref.sensor+'")')
    await inspect('sensor')
-   await click('#next-family')
+   assert.equal(await p.textContent('#step-count'),'Step 3 of 7')
    await inspect('firmware')
    assert.equal(requests.length,0)
    await click('#get-reference')
    await p.waitForSelector('#build-id.caution')
-   assert.ok(await p.isDisabled('#next-base'))
+   assert.ok(await p.isDisabled('#confirm'))
    assert.match(await p.textContent('#build-id'),/discarded/)
    await pick('#base',fixture(ref===references.early?references.late:references.early))
    await p.waitForSelector('#build-id:has-text("blocked")')
-   assert.ok(await p.isDisabled('#next-base'))
+   assert.ok(await p.isDisabled('#confirm'))
    fail=false
    await click('#get-reference')
    await p.waitForSelector('#build-id:not(:has-text("Getting")):visible',{timeout:35000})
-   assert.equal(await p.isEnabled('#next-base'),true,await p.textContent('#build-id'))
+   assert.equal(await p.isEnabled('#confirm'),true,await p.textContent('#build-id'))
    assert.equal(requests.length,2)
    for(const req of requests){
     assert.equal(req.method(),'GET')
@@ -88,41 +106,59 @@ try{
     assert.equal(req.url(),'https://raw.githubusercontent.com/the-dumping-grounds/'+ref.repo+'/'+ref.revision+'/'+ref.file)
    }
    await inspect('verified')
-   await click('#next-base')
-   assert.equal(await p.textContent('#step-count'),'Step 3 of 4')
-   assert.equal(await p.locator('#progress li').count(),4)
-   assert.doesNotMatch(await p.textContent('#wizard'),/Save a way back|FAT32|Try direct access|Download recovery ZIP/i)
-   assert.ok(await p.isDisabled('#stage')&&await p.isDisabled('#package'))
+   assert.equal(await p.textContent('#step-count'),'Step 4 of 7')
+   assert.doesNotMatch(await p.textContent('#wizard'),/Save a way back|FAT32|Try direct access|Download recovery ZIP|Other ways to copy|Copy installer to camera|card reader/i)
+   assert.ok(await p.isDisabled('#stage'))
    await click('#confirm')
-   assert.ok(await p.isEnabled('#stage')&&await p.isEnabled('#package'))
+   assert.ok(await p.isEnabled('#stage'))
    await inspect('copy')
    await click('nav a[href="#restore"]')
    await p.waitForSelector('#page-restore:visible')
    await click('nav a[href="#install"]')
    await p.waitForSelector('#step-3:visible')
    assert.ok(await p.isChecked('#confirm'))
-   await click('#reader-guide summary')
-   const installer=await download('#package')
+   const installer=await download('#stage')
    const config=decodeConfig(installer['HACKMERA.DAT'])
    assert.equal(config.target,ref.target)
    assert.equal(config.settings.raw,false)
    assert.equal(config.settings.detail,ref===references.early)
    await inspect('transfer')
-   {
-    const put=await testDrive(p)
+   const root=await mkdtemp(join(tmpdir(),'hackmera-copy-'))
+   try{
+    await mkdir(join(root,'DCIM'))
+    await writeFile(join(root,'DCIM/PICT0001.jpg'),'test file')
+    const put=(name,b)=>writeFile(join(root,name),b)
+    const expected=['HACK.BIN','HACKMERA.DAT','HMXFER.DAT']
+    if(ref===references.early)expected.splice(2,0,'HMINTRO.DAT')
+    assert.deepEqual(Object.keys(installer).sort(),expected)
+    assert.deepEqual(await p.locator('#drive-files .added code').allTextContents(),expected)
     for(const [name,b] of Object.entries(installer))await put(name,b)
     await put('HACK.BIN',Buffer.alloc(10))
-    await click('#verify-reader')
+    await pick('#verify-stage',root)
     await p.waitForSelector('#transfer-status:has-text("Copy mismatch")')
-    assert.ok(await p.isHidden('#step-4'))
+    assert.equal(await p.textContent('#update-name'),'')
+    assert.ok(await p.isDisabled('#renamed'))
     await put('HACK.BIN',installer['HACK.BIN'])
-    await click('#verify-reader')
-    await p.waitForSelector('#step-4:visible')
-    assert.ok(await p.isHidden('#activate-update'))
+    await pick('#verify-stage',root)
+    await p.waitForSelector('#update-name:visible')
+    assert.equal(await p.textContent('#step-count'),'Step 6 of 7')
+    assert.match(await p.textContent('#update-name'),/^JH_5408\d{12}_[A-F0-9]{8}\.bin$/)
+    assert.equal(parseInt((await p.textContent('#update-name')).slice(-12,-4),16),installer['HMXFER.DAT'].reduce((a,b)=>a+b,0))
+    await click('#renamed')
+    assert.ok(await p.isEnabled('#finish-card'))
     await inspect('startup')
-   }
+    // A repeat check of a different or incomplete drive must revoke the earlier activation.
+    await put('HMXFER.DAT',Buffer.alloc(5))
+    await pick('#verify-stage',root)
+    await p.waitForSelector('#transfer-status.caution')
+    assert.equal(await p.textContent('#update-name'),'')
+    assert.ok(await p.isDisabled('#copy-name')&&await p.isDisabled('#finish-card'))
+    assert.ok(!await p.isChecked('#renamed'))
+    await click('#confirm')
+    assert.ok(await p.isDisabled('#verify-stage'))
+   }finally{await rm(root,{recursive:true,force:true})}
    assert.deepEqual(errors,[])
-   console.log('PASS',engine.name(),ref.target,process.env.LIVE_REFERENCE?'live GitHub':'local references','CSP, corrupt/mismatched firmware, four-step installation','and microSD verification')
+   console.log('PASS',engine.name(),ref.target,process.env.LIVE_REFERENCE?'live GitHub':'local references','CSP, corrupt/mismatched firmware, seven-step visual timeline, ZIP and repeat verification')
   }finally{await browser.close()}
  }
 }finally{await service.close()}

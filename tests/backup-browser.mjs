@@ -47,9 +47,8 @@ try{
  await pick('#choose-card',root)
  await click('#manual-sensor')
  await click('#modal button:has-text("SP140A")')
- await click('#next-family')
  await pick('#base',join('.research/repos',references.early.repo,references.early.file))
- await click('#next-base')
+ await p.waitForSelector('#confirm:enabled')
  const backup='#install-backup button'
  await click(backup)
  await p.waitForSelector('#install-backup output:has-text("cancelled")')

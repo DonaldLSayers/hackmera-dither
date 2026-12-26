@@ -44,9 +44,12 @@ if(supported){
  // Keep the feature list and recovery instructions readable. The editor,
  // storage, drive access and firmware builder are never started here.
  document.title='Chromium required · Hackmera'
- $('wizard').classList.add('welcome')
+ $('install-index').hidden=true
+ for(const step of document.querySelectorAll('#install-steps>li:not(:first-child)'))step.hidden=true
+ $('wizard').classList.add('unsupported')
  $('manual').hidden=document.querySelector('.skip').hidden=true
- document.querySelector('.connection h1').textContent='Chromium required'
+ document.querySelector('.install-heading h1').textContent='Chromium required'
+ document.querySelector('.connection h2').textContent='Open Hackmera on your computer'
  document.querySelector('.connection p').textContent='Use desktop Chromium or Google Chrome to open Hackmera.'
  document.querySelector('.connection .fineprint').textContent='You can still read the features or open Restore for instructions.'
  $('restore-work').hidden=true

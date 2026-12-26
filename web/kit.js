@@ -156,31 +156,15 @@ export async function checkDestination(dir){
  await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Select the camera drive one level above DCIM. Keep at least one photo in DCIM so Chrome can see it.')})
  return names
 }
-export async function stageCard(dir,install,verifyOnly=false){
+export async function verifyInstaller(dir,install){
  const files=Object.entries(inactiveFiles(install))
- const names=await checkDestination(dir)
- if(!verifyOnly){
-  if(names.includes('HACKLOG.TXT')||files.some(([name])=>names.includes(name)))throw Error('Existing Hackmera files found. If you already copied the installer, reconnect and choose “Already copied the files?”. Otherwise, back up the card and move the old files off it first.')
-  for(const [name,b] of files)await writeChecked(dir,name,b)
- }
+ await checkDestination(dir)
  await compareFiles(dir,files)
- return verifyOnly?Object.keys(install).find(n=>/^JH_/.test(n)):null
+ return Object.keys(install).find(n=>/^JH_/.test(n))
 }
 export async function compareFiles(dir,files){
  for(const [name,b] of files){
   const file=await (await dir.getFileHandle(name)).getFile()
   if(file.size!==b.length||await hash(await file.arrayBuffer())!==await hash(b))throw Error('Copy mismatch in '+name+'.')
  }
-}
-export async function verifyReader(dir,install){
- inactiveFiles(install) // check bundle shape and the exact update size
- const expected=Object.keys(install).find(n=>/^JH_/.test(n))
- const names=[]
- for await(const n of dir.keys())names.push(n.toUpperCase())
- const updates=names.filter(n=>n.startsWith('JH_'))
- if(updates.length!==1||updates[0]!==expected.toUpperCase()||names.includes('HMXFER.DAT'))
-  throw Error('Use exactly one update from the installation ZIP, with no inactive copy.')
- await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Select the card’s top folder containing DCIM.')})
- await compareFiles(dir,Object.entries(install))
- return expected
 }

@@ -5,7 +5,8 @@ import {$,el,button,icon,download} from './ui.js'
 const count=(n,label)=>n+' '+label+(n===1?'':'s')
 const size=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':Math.ceil(n/1000)+' KB'
 const total=card=>card.backup.reduce((n,[,file])=>n+file.size,0)
-const hasMedia=card=>!!(card?.photos.length||card?.raw.length||card?.videos.length)
+const photoCount=card=>(card?.photos.length||0)+(card?.copiedPhotos?.length||0)
+const hasMedia=card=>!!(photoCount(card)||card?.raw.length||card?.videos.length)
 const filename=()=>'Charmera-photos-'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.zip'
 
 // Use the browser's regular Downloads flow for small cards. Stream large
@@ -60,7 +61,7 @@ export function mediaBackup(id,changed){
   save.replaceChildren(icon('Download'),'Back up photos')
   save.disabled=false
   const files=hasMedia(next)
-  heading.textContent=files?[count(next.photos.length,'photo'),next.raw.length&&next.raw.length+' RAW',next.videos.length&&count(next.videos.length,'video'),size(total(next))].filter(Boolean).join(' · '):'Back up your photos and videos'
+  heading.textContent=files?[count(photoCount(next),'photo'),next.raw.length&&next.raw.length+' RAW',next.videos.length&&count(next.videos.length,'video'),size(total(next))].filter(Boolean).join(' · '):'Back up your photos and videos'
   help.textContent=files?'Save a ZIP of the files on this card to your computer. Back up any photos in the camera’s internal memory separately.':
    (next?'No photos or videos are visible here. ':'')+'Choose the camera drive to save its photos and videos in one ZIP on your computer.'
   changed()

@@ -127,20 +127,17 @@ test('Compiled image engine is deterministic and covers both 4:3 modes',async()=
  }
 })
 test('Staged installation never writes a trigger and only discloses its name after a clean read-back',async()=>{
- const {stageCard}=await import('../web/kit.js')
- const install=(await pack(req)).files,store={}
+ const {verifyInstaller,inactiveFiles}=await import('../web/kit.js')
+ const install=(await pack(req)).files
  const name='JH_5408202612250101_00000000.bin'
  install[name]=new Uint8Array(0x169000)
- const dir={getDirectoryHandle:async()=>({}),keys:async function*(){yield* Object.keys(store)},async getFileHandle(n){return {
-  getFile:async()=>new Blob([store[n]]),
-  async createWritable(){return {write:async data=>{store[n]=data.slice()},close:async()=>{}}}
- }}}
- assert.equal(await stageCard(dir,install),null)
+ const store=structuredClone(inactiveFiles(install))
+ const dir={getDirectoryHandle:async()=>({}),keys:async function*(){yield* Object.keys(store)},
+  getFileHandle:async n=>({getFile:async()=>new Blob([store[n]])})}
  assert.ok('HMXFER.DAT' in store&&!(name in store))
- await assert.rejects(stageCard(dir,install),/Existing/)
- assert.equal(await stageCard(dir,install,true),name)
+ assert.equal(await verifyInstaller(dir,install),name)
  store['HMXFER.DAT'][0]^=1
- await assert.rejects(stageCard(dir,install,true),/mismatch/)
+ await assert.rejects(verifyInstaller(dir,install),/mismatch/)
  store[name]=new Uint8Array()
- await assert.rejects(stageCard(dir,install,true),/Remove existing/)
+ await assert.rejects(verifyInstaller(dir,install),/Remove existing/)
 })

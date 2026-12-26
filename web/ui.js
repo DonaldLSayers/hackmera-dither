@@ -55,9 +55,6 @@ export function pick(accept,callback,multiple=false){
  input.onchange=safe(async()=>{if(input.files.length)await callback(multiple?[...input.files]:input.files[0])})
  input.click()
 }
-export async function folder(mode='read'){
- return window.showDirectoryPicker({mode,id:'charmera'})
-}
 export function download(data,name,type){
  const url=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}))
  el('a',{href:url,download:name}).click()

@@ -290,5 +290,5 @@ export function camera(state,save,onRestore,onWritten,connect){
   recovery.load(next)
  }
  mirror()
- return {load,mirror,hasEdits}
+ return {load,mirror,hasEdits,get installTarget(){return wizard.target}}
 }

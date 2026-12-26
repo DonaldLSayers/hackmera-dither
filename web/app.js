@@ -298,7 +298,7 @@ const photos=gallery(async(f,shot)=>{
  location.hash='films'
 },connect)
 const device=camera(state,save,builtins,attach,connect)
-const idle=()=>!card&&!$('step-0').hidden&&!$('modal').open&&location.hash!=='#restore'
+const idle=()=>!card&&$('wizard').dataset.step==='1'&&!$('modal').open&&location.hash!=='#restore'
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
 function autoConnect(next){
  if(!idle())return
@@ -309,7 +309,7 @@ function autoConnect(next){
 function disconnected(){
  // USB ejection is part of the transfer procedure. Keep its verification
  // state and reference bytes even while the drive is absent.
- attach(null,false,!$('step-nav').hidden)
+ attach(null,false,!$('install-guide').hidden&&$('wizard').dataset.step!=='1')
  toast('Camera disconnected. Your edits are still here.')
 }
 function connectionUI(){
@@ -389,7 +389,7 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
    $('modal').addEventListener('close',cancel,{once:true})
   })
  }
- if(destination==='finish'&&!next.installed)throw Error('No successful Hackmera startup found. Check the card and the startup log before removing any files.')
+ if(destination==='finish'&&(!next.installed||next.target!==device.installTarget))throw Error('No successful Hackmera startup found. Check the card and the startup log before removing any files.')
  attach(next,device.hasEdits()&&(!card?.target||next.target===card.target))
  if(destination==='auto')location.hash=next.installed&&!next.pending?'gallery':'install'
  if(destination==='finish')location.hash='install'
@@ -433,8 +433,19 @@ action('settings-connect',async()=>{
  if(!next.installed)location.hash='install'
 })
 action('choose-card',()=>connect())
-if(preferFileInput())$('access-info').textContent='On Linux, Chrome may ask you to confirm “Upload”. Your photos stay on this computer. Hackmera checks the card and may read one photo to identify your camera. Connecting won’t change any files.'
-action('finish-card',()=>connect('finish'))
+if(preferFileInput())$('access-info').textContent='On Linux, confirm “Upload” if Chrome asks. We’ll check the card and one photo on this computer. Your files stay private and unchanged.'
+action('finish-card',async()=>{
+ const status=$('finish-status')
+ status.hidden=true
+ try{await connect('finish')}
+ catch(e){
+  if(e.name==='AbortError')return
+  status.textContent=e.message
+  status.className='caution'
+  status.hidden=false
+  status.scrollIntoView({block:'nearest'})
+ }
+})
 builtins();refresh();connectionUI()
 
 function headerRefresh(){
