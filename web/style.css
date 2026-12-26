@@ -112,7 +112,6 @@ details[open] summary svg{transform:rotate(180deg)}
 .caption{margin-top:11px;justify-content:space-between;font-size:11px}
 #photo-name{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #photo-type{white-space:nowrap}
-#raw-detail{width:auto;flex:none;font:inherit;color:var(--ink);border:1px solid #c9cac2;border-radius:6px;padding:5px 6px;background:var(--soft)}
 .under{justify-content:space-between;gap:25px;border-top:1px solid #d6d7ce;padding-top:19px;margin-top:22px}
 #hist{width:37%;max-width:208px;min-width:0}
 .swatches{display:flex;width:44%;max-width:244px;height:clamp(25px,2.8vw,40px);overflow:hidden;border-radius:5px}

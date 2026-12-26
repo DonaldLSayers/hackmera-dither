@@ -138,7 +138,7 @@ A Hackmera DNG can carry its development width, simulation name and all 56 adjus
 
 In **Film simulations**, choose a Charmera RAW file, drop it on the canvas or select **Latest RAW from card**. Use **Preview source** above the image to switch files. **Try sample JPEG** lets you explore the controls without a camera. The sample is already processed and can only give an approximate preview.
 
-The editor reads compatible single-strip Charmera DNGs, R10 and RF16 files. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. With a RAW open, use the size selector beneath the preview to compare both sizes on that single exposure. “As shot” marks the recorded setting. Changing the preview leaves the camera preference alone.
+The editor reads compatible single-strip Charmera DNGs, R10 and RF16 files. RAW processing uses the same C code in the browser and camera for custom film simulations. Final JPEG compression, display scaling and device colour can differ. The small LCD uses a faster approximation. The preview automatically uses the size recorded in the RAW file and labels it “as shot”. If the file has no recorded size, the preview uses the current **Extra detail** setting.
 
 ### Measured capture times
 

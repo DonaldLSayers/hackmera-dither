@@ -6,8 +6,6 @@ const rawFormats=['.dng','.r10','.rf16','.raw','.bin']
 
 export function viewer(current,importFilm,useRecipe,latestRaw,settings){
  const output=$('output'),ctx=output.getContext('2d')
- const detail=$('raw-detail')
- let source=null
  let engine,loaded=false,compare=false,hold=false,frame=0,stamp=0
  const swatches=Array.from({length:6},()=>{
   const chip=el('button',{onclick:safe(async()=>{await navigator.clipboard.writeText(chip.title);toast('Copied '+chip.title)})})
@@ -59,32 +57,6 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   for(const id of ['output','preview-tools','preview-caption','preview-stats'])$(id).hidden=false
   loaded=true;render()
  }
- function dimensions(width,shot){
-  if(output.width!==width){output.width=width;output.height=width*3/4}
-  output.style.setProperty('--native-width',width+'px')
-  detail.hidden=!source
-  if(source){
-   detail.value=String(width)
-   for(const option of detail.options){
-    const n=Number(option.value)
-    option.textContent=n+' × '+n*3/4+(n===shot?.width?' · as shot':'')
-   }
-  }
-  $('as-shot').hidden=!shot?.look
-  if(shot?.look){
-   $('as-name').textContent='Captured with '+shot.name
-   action('use-shot',()=>useRecipe(shot))
-  }
- }
- detail.onchange=safe(()=>{
-  if(!source)return
-  const width=Number(detail.value),p=$('photo')
-  const x=(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=(p.scrollTop+p.clientHeight/2)/p.scrollHeight
-  engine.raw(source.data,width)
-  dimensions(width,source.shot)
-  if(p.classList.contains('zoom'))p.scrollTo(x*p.scrollWidth-p.clientWidth/2,y*p.scrollHeight-p.clientHeight/2)
-  render()
- })
  async function loadPhoto(f){
   if(f&&!rawFormats.some(ext=>f.name.toLowerCase().endsWith(ext)))throw Error('Choose a Charmera RAW file (.DNG). You can view JPEGs in Gallery.')
   if(f?.size>30000000)throw Error('Choose a RAW file under 30 MB.')
@@ -102,11 +74,17 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   const data=f?decodeRaw(packed):await picture(await (await fetch('/sunset.jpg')).blob(),800,600)
   if(stamp!==id)return
   hold=compare=false
-  source=f?{data,shot}:null
-  dimensions(width,shot)
   if(f)engine.raw(data,width)
   else engine.rgba(data.getContext('2d').getImageData(0,0,800,600).data)
-  label(f?.name||'Sunset.jpg',f?'RAW preview':'Sample JPEG · 4:3',!f)
+  if(output.width!==width){output.width=width;output.height=width*3/4}
+  output.style.setProperty('--native-width',width+'px')
+  $('as-shot').hidden=!shot?.look
+  if(shot?.look){
+   $('as-name').textContent='Captured with '+shot.name
+   action('use-shot',()=>useRecipe(shot))
+  }
+  const rawCaption='RAW · '+width+' × '+output.height+(shot?.width?' · as shot':'')
+  label(f?.name||'Sunset.jpg',f?rawCaption:'Sample JPEG · 4:3',!f)
  }
  function sourceOptions(modal=false){
   const show=async file=>{
