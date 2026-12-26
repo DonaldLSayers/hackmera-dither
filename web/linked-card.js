@@ -37,8 +37,9 @@ export function linkedCard(current,connected,lost,render,canOpen){
  function resumePhase(){
   try{
    const value=JSON.parse(sessionStorage.getItem(pauseKey))
+   if(value?.phase==='eject')value.phase='unplug'
    if(value&&savedCard.link&&value.link===savedCard.link&&value.version===savedCard.finish?.version&&
-    ['eject','restart','previous','different','unavailable'].includes(value.phase))updatePhase=value.phase
+    ['unplug','restart','previous','different','unavailable'].includes(value.phase))updatePhase=value.phase
   }catch{}
  }
  const available=!!window.showDirectoryPicker&&!!window.indexedDB
@@ -67,7 +68,7 @@ export function linkedCard(current,connected,lost,render,canOpen){
  }
  function disconnect(card){
   seq++;misses=0
-  if(matches(card)&&savedCard.finish)setPhase('eject')
+  if(matches(card)&&savedCard.finish)setPhase('unplug')
   else paused=savedCard?{time:card.bootTime}:null
  }
  function leaveUpdate(){
@@ -82,7 +83,7 @@ export function linkedCard(current,connected,lost,render,canOpen){
   const {dir,target,link,finish}=savedCard,initial=current(),id=seq
   if(initial?dir!==initial.dir:!canOpen())return
   const stale=()=>id!==seq||initial!==current()
-  // Only disappearance moves the eject instruction forward. Losing access,
+  // Only disappearance moves the unplug instruction forward. Losing access,
   // finding the wrong card and restarting on the old version need different UI.
   function waiting(phase){
    if(stale()||!finish||!link)return
@@ -135,7 +136,7 @@ export function linkedCard(current,connected,lost,render,canOpen){
    // The camera clock can give consecutive boots identical FAT timestamps.
    // Detect a new boot from its report even if the whole unplug was missed.
    if(updatePhase&&finish&&boot[1]!==finish.version){
-    if(updatePhase!=='eject')waiting('previous')
+    if(updatePhase!=='unplug')waiting('previous')
     return
    }
    if(initial&&initial.report===report.trim()&&initial.bootTime===log.lastModified){misses=0;return}

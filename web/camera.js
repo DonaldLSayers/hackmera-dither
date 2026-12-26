@@ -259,7 +259,7 @@ export function camera(state,save,onRestore,onWritten,connect,restoreAccess,firs
     const {files}=await kit(original.target,null,chosen())
     const written=await writeSettings(original,files,()=>card===reviewed&&btn.isConnected&&$('modal').open)
     finish(written)
-    toast(written.config.hash===original.config.hash?'Your settings and film simulations are already synced.':'Verified. Eject before disconnecting. Changes apply at startup.')
+    toast(written.config.hash===original.config.hash?'Your settings and film simulations are already synced.':'Verified. Once the transfer finishes, unplug USB-C and restart to apply changes.')
   })
   transfer('Download card files','Package',card?.dir?'secondary':'primary',async btn=>{
    if(!select.value)throw Error('Choose the version already installed on your camera.')
@@ -267,7 +267,7 @@ export function camera(state,save,onRestore,onWritten,connect,restoreAccess,firs
    const {files}=await kit(target,null,chosen())
    if(card!==reviewed||!btn.isConnected||!$('modal').open)return
    zip(files,target+'-card')
-   dialog('Copy the card files',el('p',{},'Extract the ZIP on your computer. Copy the files below to the top folder of the card, replacing the existing copies. Eject safely before disconnecting.'),
+   dialog('Copy the card files',el('p',{},'Extract the ZIP on your computer. Copy the files below to the top folder of the card, replacing the existing copies. Wait for the transfer to finish before unplugging USB-C.'),
     el('code',{},Object.keys(files).join(' · ')),el('p',{},'Reconnect and select the camera folder to check the copy. Changes take effect at the next startup.'),
     button('Verify copied files',async()=>{
      const snapshot=await verificationFolder()
@@ -276,7 +276,7 @@ export function camera(state,save,onRestore,onWritten,connect,restoreAccess,firs
      await compareFiles(snapshot,Object.entries(files))
      if(card!==reviewed)throw Error('The connected card changed. Reconnect and review your settings.')
      finish(fresh)
-     toast('Copy verified. Eject safely before restarting.')
+     toast('Copy verified. Once the transfer finishes, unplug USB-C and restart.')
     },'Check','primary'),button('Done',close,null,'muted'))
   })
   update()

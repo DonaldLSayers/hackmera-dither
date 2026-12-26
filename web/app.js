@@ -353,14 +353,14 @@ async function autoConnect(next){
  await care.online(next)
 }
 function disconnected(){
- // Keep the illustrated startup guide visible after the user ejects the drive.
+ // Keep the illustrated startup guide visible after unplugging.
  attach(null,false,!$('install-guide').hidden&&$('wizard').dataset.step!=='1')
  if($('update-wait').hidden)toast('Camera disconnected. Your edits are still here.')
 }
 function connectionUI(){
  const saved=linking.saved
  $('saved-card').hidden=!saved||!!card||startupCheck.active
- $('saved-status').textContent=!saved?'':linking.paused?'Disconnected. Eject the drive on your computer before unplugging USB-C.':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
+ $('saved-status').textContent=!saved?'':linking.paused?'Disconnected. Your camera link is saved.':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
  $('remember-card').hidden=!linking.canRemember||!card?.installed||card.pending||!card.dir||card.dir===saved?.dir
  care.render()
  const active=document.querySelector('nav a[aria-current]')
@@ -469,7 +469,7 @@ async function disconnect(forget=false){
   else linking.disconnect(original)
   attach(null)
   if($('modal').open)close()
-  if($('update-wait').hidden)toast('Disconnected. Eject the camera drive on your computer before unplugging USB-C.')
+  if($('update-wait').hidden)toast('Disconnected. Wait for any transfers to finish before unplugging USB-C.')
   if($('update-wait').hidden)$('connect').focus({preventScroll:true})
   else{
    const step=$('update-wait').querySelector('[aria-current="step"]')

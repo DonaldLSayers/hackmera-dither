@@ -87,8 +87,8 @@ export function connection(current,linking,attach,refresh,browse){
     away.append(el('h1',{},'Finish your update'))
     if(!phase)away.append(el('p',{role:'status'},'Checking the camera drive…'))
     else{
-     const stage=['restart','different'].includes(phase)?5:4
-     const status=linking.blocked?'Camera access needed':phase==='eject'?'App disconnected · Eject the drive next':
+     const stage=['restart','different'].includes(phase)?4:3
+     const status=linking.blocked?'Camera access needed':phase==='unplug'?'Disconnected from Hackmera':
       phase==='previous'?'Restart still needed':phase==='different'?'Different card connected':
       phase==='unavailable'?'Checking the camera drive…':'Waiting for the camera to restart'
      away.append(el('p',{className:'update-status',role:'status'},status),
@@ -110,7 +110,7 @@ export function connection(current,linking,attach,refresh,browse){
    const complete=finished===card.link&&state==='current'
    updating=state==='available'&&preparing&&!card.pending
    if(!card.pending&&(updating||state==='restart'||complete)){
-    const stage=complete?6:state==='restart'?3:job&&percent==null?2:1
+    const stage=complete?5:state==='restart'?3:job&&percent==null?2:1
     items.push(updateGuide({stage,version:entry.version,saved,progress:percent,reason:updating?message:'',failed,
      actions:{
       busy:!!job,applied:card.settingsApplied,folder:setup,start:()=>transfer(true),cancel:()=>job?.abort(),
@@ -129,7 +129,7 @@ export function connection(current,linking,attach,refresh,browse){
    }else if(!card.pending){
     if(state==='current')items.push(row('Up to date','Hackmera '+entry.version+(card.settingsApplied?' · The camera loaded these settings.':''),
      ...(!job?[button('Check for updates',()=>online(card),null,'muted')]:[])))
-    if(state==='settings')items.push(row('Settings saved','Safely eject, unplug and restart to apply your changes.'))
+    if(state==='settings')items.push(row('Settings saved','Once the transfer finishes, unplug USB-C and restart to apply your changes.'))
     if(state==='unknown')items.push(row('Software unrecognised','Automatic changes are paused. Check the version and camera before continuing.'))
    }
    if(!job&&!card.pending&&state!=='unknown'&&!updating){

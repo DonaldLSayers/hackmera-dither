@@ -315,6 +315,8 @@ export async function clearRestore(original,dir,completed=false){
   }
   const after=await readDirectory(dir)
   if(after.pending)throw Error('An update remains on the drive. Check the card before starting the camera.')
+  if(completed&&(after.link!==card.link||after.systemFiles.some(([name])=>name.toUpperCase()==='HACK.BIN')))
+   throw Error('Could not confirm removal of both restore files. Check the camera drive.')
   return after
  })
 }

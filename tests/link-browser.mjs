@@ -62,7 +62,7 @@ try{
    await snapshot('available')
    await click('#start-update')
    const chooseBackup='#update-steps button:has-text("Choose backup folder")'
-   assert.equal(await p.locator('#update-steps>li').count(),5)
+   assert.equal(await p.locator('#update-steps>li').count(),4)
    assert.ok(await p.isVisible('#update-steps>li:nth-child(1)[aria-current="step"]'))
    await snapshot('guide')
    await click('#update-steps button:has-text("Update later")')
@@ -78,7 +78,10 @@ try{
    // Reload with permissions restored. The saved ID and directory grants
    // must suffice without another user gesture or access to a physical disk.
    await p.reload({waitUntil:'networkidle'})
-   await wait('#device-care:has-text("Disconnect from Hackmera")')
+   const ready='#device-care #update-steps>li:nth-child(3)[aria-current="step"]:has-text("unplug USB-C")'
+   await wait(ready)
+   assert.doesNotMatch(await p.innerText('#update-steps'),/\beject|Disconnect camera/i)
+   assert.equal(await p.locator('#update-steps>li.complete').count(),2)
    await snapshot('ready')
    assert.ok(module.equals(await file('HACK.BIN')))
    const verified=await p.evaluate(async()=>{
@@ -96,7 +99,7 @@ try{
    }
    const backupCount=(await archives()).length
    await p.reload({waitUntil:'networkidle'})
-   await wait('#device-care:has-text("Disconnect from Hackmera")')
+   await wait(ready)
    assert.equal((await archives()).length,backupCount)
    const previousBackups=await archives()
    await click('#device-care button:has-text("Back up now")')
@@ -112,17 +115,17 @@ try{
    const hash=decodeConfig(data['HACKMERA.DAT']).hash.toString(16).padStart(8,'0')
    const booted=log(manifest[target].version,'Applied config '+hash+'.\r\n')
    const active=n=>'#update-wait #update-steps>li:nth-child('+n+')[aria-current="step"]'
-   await click(target==='v008'?'#update-steps button:has-text("Disconnect camera")':'#disconnect')
-   await wait(active(4))
-   assert.equal(await p.locator('#update-steps>li.complete').count(),3)
-   assert.ok(await p.isDisabled('#connect'))
-   assert.equal(await p.locator('#update-wait button:has-text("Reconnect now")').count(),0)
-   await snapshot('eject')
-   await p.reload({waitUntil:'networkidle'})
-   await wait(active(4))
-   assert.ok(await p.isHidden('#card-strip'))
-   assert.ok(await p.isHidden('#install-guide'))
    if(target==='v008'){
+    // The optional Overview disconnect still works and survives a reload.
+    await click('#disconnect')
+    await wait(active(3))
+    assert.ok(await p.isDisabled('#connect'))
+    assert.equal(await p.locator('#update-wait button:has-text("Reconnect now")').count(),0)
+    await snapshot('unplug')
+    await p.reload({waitUntil:'networkidle'})
+    await wait(active(3))
+    assert.ok(await p.isHidden('#card-strip'))
+    assert.ok(await p.isHidden('#install-guide'))
     // Losing permission or seeing a different drive must never count as a boot.
     await p.evaluate(()=>{
      const query=FileSystemDirectoryHandle.prototype.queryPermission
@@ -134,10 +137,10 @@ try{
     await wait('#update-wait button:has-text("Allow camera access")')
     await p.evaluate(()=>{window.blocked=false})
     await click('#update-wait button:has-text("Allow camera access")')
-    await wait(active(4))
+    await wait(active(3))
     const link=await file('HMLINK.ID')
     await p.evaluate(async()=>{await (await disk()).removeEntry('HACKLOG.TXT')})
-    await wait(active(5))
+    await wait(active(4))
     await snapshot('restart')
     await put('HMLINK.ID','some other card')
     await put('HACKLOG.TXT',booted)
@@ -146,10 +149,10 @@ try{
     await put('HACKLOG.TXT',original)
     await put('HMLINK.ID',link)
     await wait('#update-wait:has-text("still reports the previous version")')
-    await wait(active(4))
+    await wait(active(3))
     assert.ok(await p.isHidden('#card-strip'))
    }else{
-    // A quick replug can occur entirely between polls. The camera can reuse
+    // No disconnect click. A quick replug can occur between polls. The camera can reuse
     // the same date, so the version inside the log must decide completion.
     await p.evaluate(async()=>{
      const before=await (await (await disk()).getFileHandle('HACKLOG.TXT')).getFile()
@@ -163,7 +166,7 @@ try{
    }
    await put('HACKLOG.TXT',booted)
    await wait('#device-care:has-text("Update complete")')
-   assert.equal(await p.locator('#update-steps>li.complete').count(),5)
+   assert.equal(await p.locator('#update-steps>li.complete').count(),4)
    await snapshot('complete')
    await click('#update-steps button:has-text("Done")')
    await wait('#device-care:has-text("Up to date")')

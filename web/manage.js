@@ -46,7 +46,7 @@ export function manage(original,exportFilm,onVerified){
    throw Error('This card does not match the prepared change. Check HACKMERA.DAT and reconnect.')
   onVerified(fresh,ids)
   close()
-  toast('Card verified. '+fresh.config.films.length+' simulations remain. Eject safely before restarting.')
+  toast('Card verified. '+fresh.config.films.length+' simulations remain. Restart after the transfer finishes.')
  }
  const apply=button('Apply removals and verify',async()=>{
   const data=current(),ids=new Set(remove)

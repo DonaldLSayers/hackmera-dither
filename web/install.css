@@ -63,7 +63,10 @@
 #restore-steps .agree:has(input:checked){color:#225238}
 #restore-steps .agree:has(input:disabled:checked) input{opacity:.7}
 #restore-steps #restore-version p{margin-top:4px}
-#restore-steps :is(#restore-copy,#restore-manual-check,#restore-instructions){display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#restore-steps :is(#restore-copy,#restore-manual-check,#restore-instructions,#restore-last-files){display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#restore-last-files .actions{flex-wrap:wrap;justify-content:flex-start}
+.restore-files{display:grid;gap:6px;margin:0;padding:12px 15px 12px 38px;border:1px solid var(--line);border-radius:8px;background:#fffefa}
+.restore-files code{overflow-wrap:anywhere;color:var(--ink);font-size:13px}
 #restore-steps :is(output,p,h3,button){overflow-wrap:anywhere}
 #restore-steps details p+p{margin-top:10px}
 #restore-options{gap:9px 12px}
@@ -118,9 +121,6 @@
 #update-steps+.care-row{padding-top:18px;border-top:1px solid var(--line)}
 #device-care .care-row button{flex-shrink:0}
 #update-wait .update-status,#update-steps .waiting-status{font-size:14px;color:#76401e;background:#fbeada;padding:10px 14px;border-radius:8px}
-.eject-example{display:flex;align-items:center;gap:12px;width:fit-content;max-width:100%;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:#fffefa}
-.eject-example strong{min-width:0;overflow-wrap:anywhere}
-.eject-example svg:last-child{margin-left:14px;color:#b63a17}
 .install-heading,.device-title,.device-links,.care-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .install-heading{justify-content:space-between;margin-bottom:28px}
 .device-title img{image-rendering:pixelated}
@@ -267,6 +267,7 @@
  :is(#install-steps,#update-steps,#restore-steps)>.step{padding-bottom:28px;gap:12px}
  :is(#install-steps,#update-steps,#restore-steps) .step>.actions{gap:3px}
  :is(#install-steps,#update-steps,#restore-steps) .step>button{width:100%}
+ #restore-last-files button{width:100%;white-space:normal}
  :is(#install-steps,#update-steps,#restore-steps) .step .actions .muted{min-height:36px}
  .plug-in{gap:14px}
  .startup{padding-inline:13px}
@@ -286,22 +287,14 @@
  :is(#install-steps,#update-steps,#restore-steps){--gutter:35px;--marker:25px}
 }
 
-#restore-interrupted,#restore-eject-panel{
+#restore-interrupted{
  display:grid;gap:11px;padding:17px 18px;font-size:14px;line-height:1.55;
  background:#fff0e6;border:1px solid #e59675;border-radius:11px;color:#562c17;overflow-wrap:anywhere
 }
 #restore-interrupted,#restore-repair-status{margin:0 0 24px}
 #restore-interrupted code{overflow-wrap:anywhere}
-#restore-interrupted :is(h2,p),#restore-eject-panel p{color:inherit}
+#restore-interrupted :is(h2,p){color:inherit}
 #restore-remove-info,#restore-cleanup p{font-size:13px}
 #restore-cleanup{display:grid;gap:12px}
 #restore-cleanup .agree input{flex-shrink:0}
-#restore-eject-panel>strong{display:flex;align-items:center;gap:10px;font-size:16px}
-#restore-eject-panel svg{flex:none}
-#restore-eject-panel:has(input:checked){color:#225238;background:#e6efe6;border-color:#accbb4}
-#restore-steps #restore-eject-panel .agree{border-top:1px solid #0002;padding-top:12px}
-#restore-start-heading{margin:14px 0}
 #restore-steps #restore-start .startup li:first-child{border-top:1px solid var(--line)}
-#restore-start:not(:has(#restore-ejected:checked)) .startup{opacity:.72}
-#restore-steps #restore-unplug{font-size:16px}
-#restore-unplug strong{color:#225238}
