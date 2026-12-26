@@ -142,7 +142,8 @@ export function makeWav(samples,index){
 }
 
 // A staged copy cannot start a stock update. Keep the final name off the card
-// until every byte has been checked again after a physical reconnect.
+// until every byte has been checked. The folder picker cannot attest that
+// the user physically reconnected the drive before selecting it.
 export function inactiveFiles(install){
  validBundle(install)
  const update=Object.keys(install).find(n=>/^JH_/.test(n))

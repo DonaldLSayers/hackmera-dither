@@ -68,6 +68,14 @@ function route(){
  window.scrollTo(0,0)
 }
 window.addEventListener('hashchange',route)
+// Normal home clicks keep the current card and installer in this tab.
+// The link itself still opens the site root for a new tab or window.
+document.querySelector('.brand').addEventListener('click',event=>{
+ if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return
+ event.preventDefault()
+ if(location.href!==event.currentTarget.href)window.history.pushState(null,'',event.currentTarget.href)
+ route()
+})
 route()
 function renderList(){
  $('film-count').hidden=!card?.installed

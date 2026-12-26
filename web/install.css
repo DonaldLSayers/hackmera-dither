@@ -134,7 +134,22 @@
 #install-steps button:disabled{background:var(--soft);box-shadow:none;border-color:var(--line);color:#666960;opacity:1}
 #install-steps .muted:disabled{background:none;text-decoration:none}
 #install-steps .fineprint,#install-steps .fineprint a,#install-steps .media-backup p{color:var(--muted)}
-#install-steps .reconnect-title{font-size:17px;margin-top:8px}
+#install-steps #family.success{background:none;color:#454941;padding:0;border:none}
+#install-steps #original-label{
+ gap:12px;padding:14px 16px;border:1px solid #e59675;border-radius:10px;
+ color:#492e23;background:#fff0e6;align-items:flex-start
+}
+#original-label input{width:20px;height:20px;margin-top:1px;accent-color:#29674b}
+#original-label>span{display:grid;gap:4px}
+#install-steps #original-hint{color:#9e3214;font-weight:690}
+#install-steps #original-label:has(input:checked){color:#225238;background:#e6efe6;border-color:#accbb4}
+#install-steps #original-label:has(input:checked) strong{color:inherit}
+#original-label input:focus-visible{outline:none}
+#original-label:focus-within{outline:2px solid #b63a17;outline-offset:3px}
+#original-label:has(input:checked):focus-within{outline-color:#29674b}
+#get-reference{transition:none}
+#install-steps #photo-reminder{color:#842d0e;font-size:13px;font-weight:610;text-align:left;text-decoration:underline;text-underline-offset:3px}
+#install-steps details p+h3{margin:14px 0 4px}
 #install-steps .step[aria-current]~.step .safety{color:#703816}
 #install-steps .step[aria-current]~.step .added{color:#18482e}
 #install-steps .agree:has(input:disabled){cursor:default}

@@ -43,7 +43,10 @@ export function installer(kit,zip){
   }
   $('manual').hidden=n>1
   for(const id of ['manual','manual-sensor','check-jpeg','choose-card'])$(id).disabled=waiting
-  $('original-photo').disabled=waiting
+  $('original-photo').disabled=waiting||$('original-label').hidden
+  $('original-hint').textContent=$('original-photo').checked?
+   'Confirmed · Step 3 unlocked':'Required · Tick this box to continue to step 3'
+  $('photo-reminder').hidden=$('original-label').hidden||$('original-photo').checked
   $('get-reference').disabled=$('base').disabled=waiting||!confirmed()
   backup.disabled=busy||!compatible()
   $('confirm').disabled=waiting||!compatible()
@@ -112,7 +115,7 @@ export function installer(kit,zip){
   $('check-jpeg').querySelector('span').textContent=file?'Choose another JPEG':'Choose an original JPEG'
   if(manual)note('family',references[family].sensor+' selected manually. Only continue if you have independently confirmed this sensor.','caution')
   else if(file)note('family','Checked '+file.name+' on this computer. '+(result==='early'?
-   'The photo matches SP140A (v006 or v008). Confirm where it came from below.':
+   'The photo matches SP140A (v006 or v008).':
    'No reliable sensor match. Try another original JPEG. A missing match does not prove this is an OV9732.'),result?'success':'caution')
   else note('family',card?'Choose an unedited Kodak JPEG from this camera or from a backup.':'','caution')
   forgetFile()
@@ -137,6 +140,10 @@ export function installer(kit,zip){
  }
  load(null)
  $('original-photo').onchange=forgetFile
+ action('photo-reminder',()=>{
+  $('original-photo').focus({preventScroll:true})
+  $('original-label').scrollIntoView({block:'center'})
+ })
  $('confirm').onchange=()=>{clearTransfer();refresh()}
  $('renamed').onchange=()=>{note('finish-status','');refresh()}
  function choosePhoto(){
