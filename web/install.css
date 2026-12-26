@@ -95,7 +95,19 @@
    whole sequence remains available to read and to navigate by heading. */
 #page-install{max-width:1170px;padding-top:clamp(24px,4vh,46px)}
 #wizard{max-width:none}
-#installed{max-width:620px;margin:auto}
+#installed,#update-wait{max-width:640px;margin:auto}
+#wizard:has(>#update-wait:not([hidden]))>:is(.install-heading,#install-guide){display:none}
+#device-care:has(#update-steps){padding:0;border:0;background:transparent;gap:22px}
+#device-care #update-steps h2{font-size:clamp(18px,1.65vw,22px)}
+#update-steps .step{gap:9px;padding-bottom:26px}
+#update-steps .step.complete p{overflow-wrap:anywhere}
+#update-steps .restart-actions{padding:0;list-style:none;margin:0;display:grid;gap:10px}
+.restart-actions li{display:flex;align-items:flex-start;gap:10px;color:#42463f;margin:0;font-size:14px}
+.restart-actions svg{margin-top:2px;color:#985033}
+#update-steps .step>button.muted{min-height:26px;text-decoration:underline;text-underline-offset:3px}
+#update-steps+.care-row{padding-top:18px;border-top:1px solid var(--line)}
+#device-care .care-row button{flex-shrink:0}
+#update-wait .device-title p{overflow-wrap:anywhere}
 .install-heading,.device-title,.device-links,.care-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .install-heading{justify-content:space-between;margin-bottom:28px}
 .device-title img{image-rendering:pixelated}
@@ -117,41 +129,41 @@
 #card-strip .care-status{font:inherit;text-decoration:underline;text-underline-offset:3px;color:#ffdc91}
 #card-strip .care-status.live{color:#b0f2c8}
 #install-guide{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:clamp(32px,5.25vw,80px)}
-#install-steps,.startup ol,.drive-tree ul{padding:0;margin:0;list-style:none}
-#install-steps{--marker:35px;--gutter:56px;counter-reset:guide-step}
-#install-steps>.step{
+:is(#install-steps,#update-steps),.startup ol,.drive-tree ul{padding:0;margin:0;list-style:none}
+:is(#install-steps,#update-steps){--marker:35px;--gutter:56px;counter-reset:guide-step}
+:is(#install-steps,#update-steps)>.step{
  position:relative;counter-increment:guide-step;scroll-margin-top:24px;
  margin:0;padding:0 0 38px var(--gutter);gap:13px;color:var(--ink);font-size:14px;line-height:1.55
 }
-#install-steps>.step:last-child{padding-bottom:0}
-#install-steps output{scroll-margin-bottom:24px}
-#install-steps>.step::before{
+:is(#install-steps,#update-steps)>.step:last-child{padding-bottom:0}
+:is(#install-steps,#update-steps) output{scroll-margin-bottom:24px}
+:is(#install-steps,#update-steps)>.step::before{
  content:counter(guide-step);position:absolute;left:0;top:0;
  display:grid;place-items:center;border:1px solid #c3c4ba;border-radius:50%;
  width:var(--marker);height:var(--marker);box-sizing:border-box;font:15px var(--mono);color:#54574e;background:var(--paper)
 }
-#install-steps>.step:not(:last-child)::after{
+:is(#install-steps,#update-steps)>.step:not(:last-child)::after{
  content:'';position:absolute;left:calc(var(--marker)/2 - 1px);width:2px;background:var(--line);
  top:calc(var(--marker) + 6px);bottom:6px
 }
-#install-steps>.step.complete::before{content:'✓';font:600 17px 'Inter Variable',sans-serif;color:#256045;background:#dfede1;border-color:#accbb4}
-#install-steps>.step.complete::after{background:#b4cfb9}
-#install-steps>.step[aria-current]::before{background:#c73e19;border-color:#c73e19;color:#fff;box-shadow:0 0 0 4px var(--peach)}
-#install-steps h2{font-size:clamp(20px,1.7vw,23px);line-height:1.25;min-height:var(--marker);display:flex;align-items:center;letter-spacing:-.04em}
-#install-steps h2:focus{outline:none}
-#install-steps .step>p:not(.safety,.fineprint),#install-steps .plug-in p{color:#454941}
-#install-steps .step>p.fineprint{font-size:13px}
-#install-steps strong{font-weight:620;color:var(--ink)}
-#install-steps .step>.actions{justify-content:flex-start;gap:8px 14px}
-#install-steps .step .actions .secondary{flex:none}
-#install-steps .step>button{justify-self:start}
-#install-steps button.primary,#install-steps button.secondary{padding-inline:19px}
-#install-steps .step .muted{color:#4d5148}
-#install-steps .step[aria-current]~.step{opacity:.85;--muted:#4e514a}
-#install-steps .step[aria-current]~.step:hover,#install-steps .step[aria-current]~.step:focus-within{opacity:1}
-#install-steps button:disabled{background:var(--soft);box-shadow:none;border-color:var(--line);color:#666960;opacity:1}
-#install-steps .muted:disabled{background:none;text-decoration:none}
-#install-steps .fineprint,#install-steps .fineprint a,#install-steps .media-backup p{color:var(--muted)}
+:is(#install-steps,#update-steps)>.step.complete::before{content:'✓';font:600 17px 'Inter Variable',sans-serif;color:#256045;background:#dfede1;border-color:#accbb4}
+:is(#install-steps,#update-steps)>.step.complete::after{background:#b4cfb9}
+:is(#install-steps,#update-steps)>.step[aria-current]::before{background:#c73e19;border-color:#c73e19;color:#fff;box-shadow:0 0 0 4px var(--peach)}
+:is(#install-steps,#update-steps) h2{font-size:clamp(20px,1.7vw,23px);line-height:1.25;min-height:var(--marker);display:flex;align-items:center;letter-spacing:-.04em}
+:is(#install-steps,#update-steps) h2:focus{outline:none}
+:is(#install-steps,#update-steps) .step>p:not(.safety,.fineprint),:is(#install-steps,#update-steps) .plug-in p{color:#454941}
+:is(#install-steps,#update-steps) .step>p.fineprint{font-size:13px}
+:is(#install-steps,#update-steps) strong{font-weight:620;color:var(--ink)}
+:is(#install-steps,#update-steps) .step>.actions{justify-content:flex-start;gap:8px 14px}
+:is(#install-steps,#update-steps) .step .actions .secondary{flex:none}
+:is(#install-steps,#update-steps) .step>button{justify-self:start}
+:is(#install-steps,#update-steps) button.primary,:is(#install-steps,#update-steps) button.secondary{padding-inline:19px}
+:is(#install-steps,#update-steps) .step .muted{color:#4d5148}
+:is(#install-steps,#update-steps) .step[aria-current]~.step{opacity:.85;--muted:#4e514a}
+:is(#install-steps,#update-steps) .step[aria-current]~.step:hover,:is(#install-steps,#update-steps) .step[aria-current]~.step:focus-within{opacity:1}
+:is(#install-steps,#update-steps) button:disabled{background:var(--soft);box-shadow:none;border-color:var(--line);color:#666960;opacity:1}
+:is(#install-steps,#update-steps) .muted:disabled{background:none;text-decoration:none}
+:is(#install-steps,#update-steps) .fineprint,:is(#install-steps,#update-steps) .fineprint a,:is(#install-steps,#update-steps) .media-backup p{color:var(--muted)}
 #install-steps #family.success{background:none;color:#454941;padding:0;border:none}
 #install-steps #original-label{
  gap:12px;padding:14px 16px;border:1px solid #e59675;border-radius:10px;
@@ -237,11 +249,11 @@
  .progress li{font-size:clamp(10px,2.7vw,13px)}
  .wizard .actions{gap:4px 12px}
  .wizard .actions button{width:100%}
- #install-steps{--gutter:40px;--marker:28px}
- #install-steps>.step{padding-bottom:28px;gap:12px}
- #install-steps .step>.actions{gap:3px}
- #install-steps .step>button{width:100%}
- #install-steps .step .actions .muted{min-height:36px}
+ :is(#install-steps,#update-steps){--gutter:40px;--marker:28px}
+ :is(#install-steps,#update-steps)>.step{padding-bottom:28px;gap:12px}
+ :is(#install-steps,#update-steps) .step>.actions{gap:3px}
+ :is(#install-steps,#update-steps) .step>button{width:100%}
+ :is(#install-steps,#update-steps) .step .actions .muted{min-height:36px}
  .plug-in{gap:14px}
  .startup{padding-inline:13px}
 }
@@ -257,5 +269,5 @@
 @media(max-width:375px){
  #page-install,#page-restore{padding-inline:13px}
  .brand img{width:32px}
- #install-steps{--gutter:35px;--marker:25px}
+ :is(#install-steps,#update-steps){--gutter:35px;--marker:25px}
 }

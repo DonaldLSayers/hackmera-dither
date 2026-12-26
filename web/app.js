@@ -314,8 +314,8 @@ const care=connection(()=>card,linking,next=>attach(next,device.hasEdits()&&(!ca
 async function autoConnect(next){
  if(!idle())return
  attach(next,device.hasEdits())
- if(!location.hash&&next.installed&&!next.pending)location.hash='gallery'
- toast('Reconnected to Hackmera '+next.target+'.')
+ if(!location.hash&&next.installed)location.hash=linking.matches(next)||next.pending?'install':'gallery'
+ if(location.hash!=='#install')toast('Reconnected to Hackmera '+next.target+'.')
  await care.online(next)
 }
 function disconnected(){
@@ -429,7 +429,7 @@ async function disconnect(forget=false){
   else linking.disconnect(original)
   attach(null)
   if($('modal').open)close()
-  toast('Disconnected. Eject the camera drive on your computer before unplugging USB-C.')
+  if($('update-wait').hidden)toast('Disconnected. Eject the camera drive on your computer before unplugging USB-C.')
   $('connect').focus({preventScroll:true})
  })
 }

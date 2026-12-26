@@ -51,8 +51,15 @@ The [Restore tab](https://charmera.jakub.computer/#restore) works while the came
 
 1. Start the camera with the card inside, wait for the menu and plug in USB-C. In desktop Chrome, open **Install → Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and `DCIM` and allow edits. If Chrome offers to remember access, you can grant it for future visits.
 2. **Overview** shows the last startup version, the software on the card and any pending update. Linking writes a random identifier in `HMLINK.ID` and remembers the folder in this Chrome profile. The app recognises the card, even if another drive later gets the same name. Use **Overview → Disconnect** to pause the connection and keep your saved link. Eject the drive on your computer before unplugging USB-C. You can choose **Reconnect** or plug it back in after a restart. To remove the saved link and backup folder from this browser, choose **Card → Disconnect and forget card**. The identifier stays on the card.
-3. Choose **Choose backup folder**. Pick a separate folder on your computer. This enables automatic updates and starts any available update immediately. Leave USB-C connected until the backup and update are verified. Use **Back up now** for another copy at any time, or turn off automatic updates in Overview.
+3. If a new version is available, click **Update Hackmera** to open the update guide. You can choose **Update later** before anything is written. If you already have the latest version, use **Choose backup folder** to enable future automatic updates. Use **Back up now** for another copy at any time.
 4. To change settings, open **Camera** or **Film simulations**. Review the changes under **Sync to card → Write and verify**. This changes settings, simulations and any selected startup animation. The camera loads them at startup. Safely eject, unplug and restart. Reconnect to see the latest camera preferences.
+
+### Follow an update in Overview
+
+1. **Back up your camera.** Select **Choose backup folder** and pick a folder on your computer, separate from the camera. This starts the backup and turns on automatic updates. If you already have a saved folder and automatic updates are off, click **Back up and update**.
+2. **Update the card.** Leave USB-C plugged in. The app copies the software after checking the backup, then verifies what it wrote to the card.
+3. **Restart to finish.** Select **Disconnect camera**. The guide stays visible. Eject the drive on your computer, unplug USB-C and power on with the card inside. Expect the usual menu or photo screen.
+4. **Reconnect and confirm.** Plug in USB-C and leave the tab open. When the latest startup confirms the new version, the guide shows **Update complete**. Choose **Done**.
 
 ### Copy original photos back to the camera
 

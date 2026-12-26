@@ -119,7 +119,7 @@ export async function copyAndVerify(root,path,file,advance,signal){
  }
  return digests
 }
-async function archive(card,dest,progress,signal){
+async function archive(card,dest,progress,signal,entry){
  await checkDestination(card.dir,dest)
  if(!await grant(dest))throw Error('Allow access to the backup folder to continue.')
  const files=allFiles(card)
@@ -143,7 +143,11 @@ async function archive(card,dest,progress,signal){
  check(signal)
  const snapshot=await fresh(card)
  if(snapshot.pending||inventory(snapshot)!==inventory(card))throw Error('The camera files changed during backup. Try again.')
- const receipt=JSON.stringify({target:card.target,version:card.version,saved:new Date().toISOString(),source:await cardKey(card),
+ // A second backup can happen before the first reboot into new software.
+ // Describe the module actually copied and keep the last startup separate.
+ const version=entry?.sha256===card.moduleHash?entry.version:entry?.previous?.[card.moduleHash]||card.version
+ const receipt=JSON.stringify({target:card.target,version,bootVersion:card.version,moduleHash:card.moduleHash,
+  saved:new Date().toISOString(),source:await cardKey(card),
   files:files.map(([path,f])=>[path,f.size]),chunks},null,2)
  await writeChecked(folder,'backup.json',new TextEncoder().encode(receipt),true)
  return name
@@ -163,7 +167,7 @@ export async function validModule(data,target,entry){
 }
 // One write replaces the SD module. Never create an internal flash update,
 // touch a restore file or rewrite the user's settings as part of maintenance.
-export async function maintain(original,dest,{update=false,progress=()=>{},signal}={}){
+export async function maintain(original,dest,{update=false,progress=()=>{},signal,known}={}){
  assertLinked(original)
  return withCardLock(async()=>{
   const card=await fresh(original)
@@ -172,7 +176,7 @@ export async function maintain(original,dest,{update=false,progress=()=>{},signa
   if(update&&software(card,entry)!=='available')throw Error('The software version changed. Refresh the camera first.')
   if(update&&!await grant(card.dir))throw Error('Allow write access to the camera before updating.')
   const next=update?await moduleBytes(card,entry):null
-  const backup=await archive(card,dest,progress,signal)
+  const backup=await archive(card,dest,progress,signal,entry||known)
   if(!update)return {backup,card}
   const before=await fresh(card)
   if(before.pending||inventory(card)!==inventory(before))throw Error('The card changed after backup. Update stopped.')
