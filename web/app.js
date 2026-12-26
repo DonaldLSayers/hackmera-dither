@@ -419,9 +419,9 @@ function details(){
  if(!$('remember-card').hidden)info.push(button('Remember this card for automatic reconnection',rememberCard,'Usb'))
  if(linking.saved)info.push(button('Forget saved card',async()=>{await linking.forget();close()}))
  info.push(button(card.dir?'Refresh card':'Reconnect card',async()=>{await connect('stay');close()},'FolderOpen'))
- if(card.installed&&!card.dir){
-  info.push(el('p',{},'Want Hackmera to copy settings for you? Choose the drive again using Chrome’s other folder picker. If Chrome blocks it, you can still download and copy your settings yourself.'),
-   button('Choose drive for syncing',async()=>{close();await connect('stay',false)},'Usb'))
+ if(card.installed&&!card.dir&&!card.pending){
+  info.push(el('p',{},'To change settings or film simulations, download the card files, copy them beside DCIM and check the copies here.'),
+   button('Review sync',()=>$('send').click(),'FolderSync'))
  }
  info.push(button(linking.saved?'Disconnect and forget card':'Disconnect',async()=>{await linking.forget();attach(null);close()},'X'))
  dialog('Camera card',...info)

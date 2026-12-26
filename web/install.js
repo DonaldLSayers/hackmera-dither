@@ -8,17 +8,21 @@ import {$,el,icon,action,pick,folder} from './ui.js'
 export function installer(kit,zip){
  let card=null,step=0,family=null,manual=false,base=null,target=null
  let request=null,revision=0,staged=null,reader=null,copyManually=false,busy=false
+ let downloaded=false
  const backup=mediaBackup('install-backup',gate)
  const direct='Choose the camera drive. When Chrome asks, allow Hackmera to save files there. We’ll copy the installer for you. You decide when to start the update.'
  const manualCopy='Download the installer to your computer. Next, we’ll show you where to copy its files on the camera.'
  function setTransferMode(useFiles){
   copyManually=useFiles
   $('method-title').textContent=useFiles?'Copy over USB-C using your file manager':'Let Hackmera copy the files over USB-C'
-  $('install-method').textContent=useFiles?manualCopy:direct
+  $('install-method').textContent=!useFiles?direct:preferFileInput()?
+   'Chrome on Linux can treat the camera drive as a system folder. Download the ZIP, then use your file manager to copy the files. We’ll show you where.':manualCopy
   $('stage').querySelector('svg').replaceWith(icon(useFiles?'Download':'Usb'))
   $('stage-label').textContent=useFiles?'Download installer ZIP':'Copy installer to camera'
-  $('alternative-method').textContent=useFiles?direct+' Some versions of Chrome block this on USB drives.':manualCopy
-  $('switch-transfer').replaceChildren(icon(useFiles?'Usb':'Download'),useFiles?'Copy installer to camera':'Download installer ZIP')
+  // The folder input grants read access only. Retrying the directory picker
+  // here causes Chrome's protected-folder dialog before JS can handle it.
+  $('alternative-method').textContent=useFiles?'Prefer to skip the ZIP? Save each installer file separately, then check the copies here.':manualCopy
+  $('switch-transfer').replaceChildren(icon(useFiles?'File':'Download'),useFiles?'Show individual files':'Download installer ZIP')
  }
  const confirmed=()=>family&&(manual||$('original-photo').checked)
  const compatible=()=>confirmed()&&base&&references[family].target===target
@@ -63,7 +67,12 @@ export function installer(kit,zip){
   $('reader-guide').open=$('file-guide').open=false
   note('transfer-status','')
   $('update-name').textContent=''
-  if(!mode)staged=reader=null
+  if(!mode){
+   staged=reader=null
+   downloaded=false
+   for(const link of $('transfer-copy').querySelectorAll('a[download]'))URL.revokeObjectURL(link.href)
+   $('transfer-copy').replaceChildren()
+  }
  }
  function forgetFile(){
   revision++
@@ -160,8 +169,21 @@ export function installer(kit,zip){
  }
  action('get-reference',()=>readBase(null))
  action('base',()=>pick('.bin',readBase))
+ function showFiles(files){
+  // Only expose the same inactive files as the USB ZIP. Each link is a
+  // local download initiated by the user, with no directory access request.
+  const links=el('div',{className:'installer-files'})
+  for(const [name,data] of Object.entries(files)){
+   const href=URL.createObjectURL(new Blob([data],{type:'application/octet-stream'}))
+   links.append(el('a',{href,download:name},icon('Download'),el('code',{},name),
+    el('small',{},data.length>=1048576?(data.length/1048576).toFixed(1)+' MB':Math.ceil(data.length/1024)+' KB')))
+  }
+  $('transfer-copy').replaceChildren(el('strong',{},'Save all '+links.childElementCount+' files beside DCIM.'),
+   'Right-click each filename and choose “Save link as…” to select the camera drive. You can also download them to your computer and copy them over.',links,
+   'Keep the names exactly as shown. The camera ignores HMXFER.DAT until you rename it after the check.')
+ }
  async function transfer(method){
-  if(!ready()||step!==3||busy)return
+  if(!ready()||step!==3||busy||backup.active||(method==='direct'&&copyManually))return
   const id=revision
   busy=true;gate()
   let destination
@@ -179,7 +201,7 @@ export function installer(kit,zip){
     }
    }
    if(id!==revision||step!==3)return
-   note('transfer-status',destination?'Copying and checking the installer. Keep the cable connected.':'Preparing the ZIP on this computer…')
+   note('transfer-status',destination?'Copying and checking the installer. Keep the cable connected.':'Preparing the installer on this computer…')
    const {install}=await kit(target,base)
    if(id!==revision||step!==3)return
    if(method==='reader'){
@@ -192,6 +214,8 @@ export function installer(kit,zip){
      await stageCard(destination,install)
      if(id!==revision||step!==3)return
      $('transfer-copy').replaceChildren(el('strong',{},'The files are on the camera.'),'Leave HMXFER.DAT under that name for now. This keeps the camera from starting an unchecked update.')
+    }else if(method==='files'){
+     showFiles(files)
     }else{
      zip(files,target+'-installer-usb')
      $('transfer-copy').replaceChildren(el('strong',{},'Extract Hackmera-'+target+'-installer-usb.zip on your computer.'),
@@ -200,9 +224,10 @@ export function installer(kit,zip){
     $('drive-files').replaceChildren(
      el('li',{},icon('FolderOpen'),el('code',{},'DCIM'),'Your photo folder'),
      ...Object.keys(files).map(name=>el('li',{},icon('File'),el('code',{},name))))
-    setTransferMode(!destination)
+    downloaded=!destination
     staged=install
     transferView('usb')
+    if(method==='files')$('transfer-title').textContent='Save the installer files'
    }
    showStep(3)
   }catch(e){
@@ -217,9 +242,10 @@ export function installer(kit,zip){
   busy=true;gate()
   let dir
   try{
-   try{dir=copyManually?await verificationFolder():await folder()}
+   const useFiles=copyManually||downloaded
+   try{dir=useFiles?await verificationFolder():await folder()}
    catch(e){
-    if(copyManually)throw e
+    if(useFiles)throw e
     if(id!==revision)return
     setTransferMode(true)
     note('transfer-status','No drive selected. Try the check again to use Chrome’s other folder picker. Choose the camera drive and confirm “Upload”. Your files stay on this computer.','caution')
@@ -245,7 +271,7 @@ export function installer(kit,zip){
   }
  }
  action('stage',()=>transfer(copyManually?'zip':'direct'))
- action('switch-transfer',()=>transfer(copyManually?'direct':'zip'))
+ action('switch-transfer',()=>transfer(copyManually?'files':'zip'))
  action('package',()=>transfer('reader'))
  action('restart-transfer',()=>{transferView(null);showStep(3)})
  action('resume-transfer',()=>verify(false))

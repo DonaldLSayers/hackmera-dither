@@ -140,6 +140,15 @@
 .drive-tree code{color:var(--ink);font-weight:500}
 .drive-tree svg{width:16px;height:16px}
 .drive-tree li:first-child svg{color:#bb5523}
+.installer-files{display:grid;gap:6px;margin:12px 0}
+.wizard .installer-files a{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--ink);background:var(--paper);text-decoration:none}
+.wizard .installer-files a:hover{border-color:var(--accent);background:#fff}
+.wizard .installer-files code{text-decoration:underline;text-underline-offset:3px}
+.installer-files a svg{color:#b43e1d}
+.installer-files a small{margin-left:auto;white-space:nowrap}
+@media(max-width:375px){
+ .wizard .installer-files a{padding:10px 7px;gap:6px;font-size:12px}
+}
 @media(min-width:761px){
  #page-install:has(#step-3:not([hidden])),#page-restore{padding-top:clamp(20px,3.8vh,40px)}
  #wizard:has(#step-3:not([hidden])) #step-nav{margin-bottom:19px}

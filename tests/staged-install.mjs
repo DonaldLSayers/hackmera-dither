@@ -34,6 +34,11 @@ try{
  assert.equal(await page.textContent('#step-count'),'Step 3 of 4')
  assert.match(await page.textContent('#stage-label'),/Copy installer to camera/)
  assert.ok(await page.isEnabled('#stage'))
+ await click('#reader-guide summary')
+ assert.equal(await page.textContent('#switch-transfer'),'Download installer ZIP')
+ await Promise.all([page.waitForEvent('download'),click('#switch-transfer')])
+ await click('#restart-transfer')
+ assert.equal(await page.textContent('#stage-label'),'Copy installer to camera')
  await click('#stage')
  await page.waitForSelector('#transfer-guide:visible')
  await page.evaluate(async()=>{
