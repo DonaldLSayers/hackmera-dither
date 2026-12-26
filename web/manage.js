@@ -1,6 +1,5 @@
 import {cardId} from './model.js'
-import {chooseCard,readDirectory,withoutSimulations} from './card.js'
-import {writeCard} from './kit.js'
+import {chooseCard,writeSettings,withoutSimulations} from './card.js'
 import {$,el,dialog,drawIcon,canvas,close,toast,download,button} from './ui.js'
 
 export function manage(original,exportFilm,onVerified){
@@ -54,14 +53,8 @@ export function manage(original,exportFilm,onVerified){
   const controls=[...$('dialog-content').querySelectorAll('button')]
   for(const item of controls)item.disabled=true
   try{
-   if(await original.dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Card write access was not granted.')
-   const fresh=await readDirectory(original.dir)
-   if(!fresh.installed||fresh.pending||fresh.target!==original.target||fresh.config.hash!==original.config.hash||
-     fresh.config.active!==active||JSON.stringify(fresh.config.settings)!==JSON.stringify(settings))
-    throw Error('The card changed. Reconnect and review the simulations first.')
-   if(!$('modal').open||!list.isConnected)return
-   await writeCard(original.dir,{'HACKMERA.DAT':data},original.target)
-   await finish(await readDirectory(original.dir),data,ids)
+   const fresh=await writeSettings(original,{'HACKMERA.DAT':data},()=>$('modal').open&&list.isConnected)
+   await finish(fresh,data,ids)
   }finally{for(const item of controls)item.disabled=false;update()}
  },'FolderSync','primary')
  const saveFile=button('Download updated HACKMERA.DAT',()=>{

@@ -122,6 +122,7 @@
   <div class="install-heading">
    <h1>Install Hackmera</h1>
    <span id="step-count" class="sr-only" aria-live="polite"></span>
+   <button id="link-camera" class="secondary" hidden><i data-i="Usb"></i>Already installed? Link camera</button>
   </div>
   <div id="install-guide">
    <ol id="install-steps" aria-label="Installation steps">
@@ -228,7 +229,7 @@
        </li>
       </ol>
      </div>
-     <p class="fineprint">Once Hackmera is running, you’re done. Next time you use the card on a computer, remove only the <code>JH_</code> update file. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files.</p>
+     <p class="fineprint">Once Hackmera is running, you’re done. Next time you plug in, choose <strong>Link camera</strong> to remove the completed installer automatically and set up sync.</p>
     </li>
    </ol>
    <aside class="install-aside">
@@ -245,7 +246,7 @@
      <ul>
       <li><i data-i="Pencil"></i><div><strong>Film simulation editor.</strong> Adjust colour, tone and grain with 56 controls. Set a custom icon and export each film simulation as a PNG to share.</div></li>
       <li><i data-i="ZoomIn"></i><div><strong>JPEG and RAW gallery.</strong> Zoom in, switch between paired shots, see recorded filters and settings, and download the originals.</div></li>
-      <li><i data-i="FolderSync"></i><div><strong>Connect and sync.</strong> Sync settings and film simulations, export or remove individual simulations, and check file counts, space and the last recorded battery level when available.</div></li>
+      <li><i data-i="FolderSync"></i><div><strong>Connect and sync.</strong> Link your camera once to reconnect automatically, sync settings and manage film simulations. Choose a backup folder to save photos before automatic updates.</div></li>
      </ul>
     </div>
    <details id="compatibility"><summary>Which Charmeras work with Hackmera?<i data-i="ChevronDown"></i></summary>
@@ -256,12 +257,13 @@
    </aside>
   </div>
   <div class="step" id="installed" hidden>
-   <h1 tabindex="-1">Hackmera detected</h1><p id="installed-info"></p>
-   <p class="safety" id="cleanup" hidden>Before syncing, remove the completed installer from the drive. It’s the file beginning with <code>JH_</code>. Keep <code>HACK.BIN</code>, <code>HACKMERA.DAT</code> and your other files. Leave USB-C plugged in and refresh the card below. If Chrome asks, choose the same drive.</p>
+   <div class="device-title"><img src="/charmera.svg" alt="" width="116" height="48"><div><h1 tabindex="-1">Hackmera detected</h1><p id="installed-info"></p></div></div>
+   <div id="device-care" class="task"></div>
+   <p class="safety" id="cleanup" hidden>There’s still an update file on the drive. Link the camera to clean up a verified installer. If it stays here, check which update it is before removing anything. Keep the camera software and your photos.</p>
    <button class="primary" id="refresh-installed" hidden><i data-i="FolderOpen"></i>Refresh card</button>
    <button class="primary" id="update-card"><i data-i="FolderSync"></i>Sync camera files</button>
    <button class="secondary" id="remember-card" hidden>Remember this card for automatic reconnection</button>
-   <a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a>
+   <div class="device-links"><a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a><a href="#films">Film simulations →</a></div>
    <p>To reinstall Hackmera from scratch, <a href="#restore">restore Kodak software</a> first.</p>
   </div>
  </div>
@@ -340,7 +342,7 @@
      <li><strong>Only after Kodak’s menu returns, clean up the card.</strong>Reconnect and remove the renamed <code>JH_</code> file and <code>HACK.BIN</code>. Remove old Hackmera settings and logs listed below. Keep <code>DCIM</code>, <code>RAW</code> and <code>HMETA</code>.</li>
     </ol>
     <details><summary>Which other files can I remove?<i data-i="ChevronDown"></i></summary>
-     <p>After a successful restore, remove <code>HACKMERA.DAT</code>, <code>HACKLOG.TXT</code>, <code>HMST0.DAT</code>, <code>HMST1.DAT</code> and <code>HMINTRO.DAT</code> if present. If you used another card, clear those files and any old <code>HACK.BIN</code> or <code>JH_</code> update from your usual card before reusing it.</p>
+     <p>After a successful restore, remove <code>HACKMERA.DAT</code>, <code>HACKLOG.TXT</code>, <code>HMST0.DAT</code>, <code>HMST1.DAT</code>, <code>HMLINK.ID</code> and <code>HMINTRO.DAT</code> if present. If you used another card, clear those files and any old <code>HACK.BIN</code> or <code>JH_</code> update from your usual card before reusing it.</p>
     </details>
     <button class="muted" id="restore-again">Identify camera again</button>
    </div>

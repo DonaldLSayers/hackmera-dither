@@ -1,0 +1,206 @@
+import {readDirectory,preferFileInput,sensor} from './card.js'
+import {grant,pair,software,release,cleanup,maintain,checkDestination} from './maintenance.js'
+import {$,el,button,action,icon,dialog,close,toast} from './ui.js'
+
+const picker=(id,startIn)=>window.showDirectoryPicker({id,mode:'readwrite',...(startIn?{startIn}:{})})
+const row=(title,body,...actions)=>el('div',{className:'care-row'},el('div',{},el('h2',{},title),el('p',{className:'fineprint'},body)),...actions)
+export function connection(current,linking,attach,refresh,browse){
+ let entry=null,message='',failed=false,job=null,percent=null,request=0,checked=0
+ const viewing=()=>location.hash==='#install'||!location.hash
+ function show(){
+  location.hash='install'
+  $('installed').scrollIntoView({block:'start'})
+ }
+ function notice(text,error=false){
+  message=text;failed=error
+  render()
+ }
+ function login(){
+  if(job)return show()
+  const linux=preferFileInput()
+  const instructions=el('p',{},'Plug in your Charmera with its card inside. Choose the drive containing ',el('strong',{},'HACK.BIN'),' and allow Chrome to edit files.')
+  const extra=[]
+  if(linux){
+   extra.push(el('p',{},'If you set a permanent location for your drive, choose it there. For example, ',el('strong',{},'Pictures → Hackmera Camera'),'.'))
+   const help=el('details',{className:'link-help'},el('summary',{},'Chrome says it can’t open the folder',icon('ChevronDown')),
+    el('p',{},'Chrome blocks some Linux drive locations, including /run/media. Use Disks to give this drive its own folder inside Pictures. Pick a new, empty folder and keep your photo backups separate.'),
+    el('p',{},'For viewing photos, you can also open the drive read-only.'))
+   extra.push(help)
+  }
+  dialog('Link a camera running Hackmera',instructions,
+   el('p',{},'Hackmera saves a small ID on this card, remembers it in this browser and removes the verified installer after a successful startup. Your photos stay on this computer.'),
+   ...extra,button('Choose camera drive',async()=>{
+    try{
+     const original=current()
+     const dir=await picker('hackmera-drive',linux?'pictures':undefined)
+     const card=await readDirectory(dir)
+     if(!card.installed)throw Error(card.warning||'No successful Hackmera startup found. Choose the installed camera drive or open it read-only.')
+     if(original!==current()||!$('modal').open)return
+     const manifest=await release(card.target)
+     if(original!==current()||!$('modal').open)return
+     const linked=await pair(card,manifest)
+     if(original!==current())return
+     await linking.remember(linked,true)
+     close()
+     location.hash='install'
+     attach(linked)
+     await online(linked,manifest)
+    }catch(error){
+     if(error.name!=='AbortError')throw error
+    }
+   },'FolderOpen','primary'),
+   button('Open read-only instead',()=>{close();return browse()},null,'muted'))
+ }
+ function label(card){
+  if(job)return percent==null?'Updating…':'Backing up · '+percent+'%'
+  if(!linking.matches(card))return 'Link camera'
+  if(failed)return 'Check camera'
+  if(!entry)return 'Checking software…'
+  if(card.pending)return 'Check update file'
+  const state=software(card,entry)
+  if(state==='restart'||state==='settings')return 'Restart needed'
+  if(state==='available')return 'Update available'
+  return 'Camera linked'
+ }
+ function render(){
+  const card=current()
+  $('link-camera').hidden=!!card?.installed
+  document.querySelector('nav a[href="#install"]').textContent=card?.installed?'Overview':'Install'
+  if(!card?.installed)return
+  const linked=linking.matches(card),saved=linked?linking.saved:null
+  const panel=$('device-care'),items=[]
+  $('installed-info').textContent=sensor(card.target)+' · '+card.target+' · Last startup '+card.version
+  $('installed').querySelector('h1').textContent=linked?'Camera linked':'Hackmera detected'
+  if(!linked){
+   items.push(row('Connect directly','Remember this card, sync changes in both directions and clean up the completed installer.',button('Link camera',login,'Usb','primary')))
+  }else if(entry){
+   const state=software(card,entry)
+   const status={
+    current:['Up to date','Hackmera '+entry.version+(card.settingsApplied?' · The camera loaded these settings.':'')],
+    available:['Hackmera '+entry.version+' available','Your photos and settings will be backed up and checked before the card software changes.'],
+    restart:['Restart to finish','Hackmera '+entry.version+' is on the card. Safely eject, unplug USB-C and restart with the card inside.'],
+    settings:['Settings saved','Safely eject, unplug and restart to apply your changes.'],
+    unknown:['Software unrecognised','Automatic changes are paused. Check the version and camera before continuing.']
+   }[state]
+   const checkNow=button('Check for updates',()=>online(card),null,'muted')
+   items.push(row(...status,...(!job&&!card.pending&&state==='current'?[checkNow]:[])))
+   const folder=saved.backupDir
+   if(!job&&!card.pending&&state!=='unknown'){
+    const enable=button('Choose backup folder',setup,'FolderOpen','primary')
+    if(!folder)items.push(row('Automatic updates',state==='available'?'Choose a folder on your computer to back up this camera and start the update now. Future updates will use the same folder.':'Choose a folder on your computer to turn on automatic updates. Each update starts with a verified backup of your media, settings and previous version.',enable))
+    else{
+     const title=saved.automatic?'Automatic updates on':'Automatic updates off'
+     const last=saved.lastAt?'Last verified backup '+new Date(saved.lastAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'Backups are verified before every update.'
+     items.push(row(title,el('span',{title:saved.last||''},'Backup folder · '+folder.name,el('br'),last),
+      button('Back up now',()=>transfer(false),'Download')))
+     const controls=el('div',{className:'row'},
+      button('Change folder',setup,null,'muted'),
+      button(saved.automatic?'Turn off automatic updates':'Turn on automatic updates',async()=>{
+       await linking.configure(card,{automatic:!saved.automatic})
+       if(!saved.automatic&&state==='available')await transfer(true)
+      },null,'muted'))
+     if(state==='available')items.push(button('Back up and update',()=>transfer(true),'FolderSync','primary'))
+     items.push(controls)
+    }
+   }
+  }
+  if(message)items.push(el('output',{className:failed?'caution':job?'':'success',role:'status'},message))
+  if(percent!=null&&job)items.push(el('progress',{value:percent,max:100,ariaLabel:'Verifying backup'}),button('Cancel backup',()=>job?.abort(),null,'muted'))
+  if(failed&&!job&&linked)items.push(button('Check again',()=>online(card),null,'secondary'))
+  panel.replaceChildren(...items)
+  $('update-card').disabled=card.pending||!!job
+  $('refresh-installed').disabled=!!job
+  if(!linked&&card.pending)$('cleanup').textContent='An update is on the drive. Link the camera to remove a completed Hackmera installer automatically. Leave any unknown update in place until you identify it.'
+  else if(card.pending)$('cleanup').textContent='This update file could not be verified as a completed Hackmera installer. It has been left in place. Check it before syncing.'
+ }
+ function statusButton(card){
+  return button(label(card),linking.matches(card)?show:login,null,'care-status'+(linking.matches(card)&&!failed?' live':''))
+ }
+ async function setup(){
+  const card=current(),settings=linking.saved
+  const folder=await picker('hackmera-backups','pictures')
+  if(current()!==card||!linking.matches(card))return
+  await checkDestination(card.dir,folder)
+  if(!await grant(folder))throw Error('Choose a writable folder on your computer.')
+  await linking.configure(card,{backupDir:folder,automatic:settings.backupDir?settings.automatic:true,last:null,lastAt:null})
+  if(linking.saved.automatic&&software(card,entry)==='available')await transfer(true)
+  else notice('Backup folder saved. Your next update will start with a verified backup.')
+ }
+ async function transfer(update,automatic=false){
+  const card=current(),saved=linking.saved
+  if(job||!linking.matches(card)||!saved.backupDir)return
+  const task=job=new AbortController()
+  let updated=null,backup
+  percent=0
+  function report(msg,n){
+   if(task!==job)return
+   percent=n
+   message=msg+(n==null?'':' · '+n+'%')+'. Leave USB-C connected.'
+   failed=false
+   refresh()
+  }
+  try{
+   report('Checking backup folder',0)
+   if(!await grant(saved.backupDir,!automatic))throw Error('Chrome needs permission for your backup folder. Choose '+(update?'Back up and update':'Back up now')+' to allow access.')
+   if(current()!==card||saved!==linking.saved)throw Error('Camera connection changed. Try again.')
+   const result=await maintain(card,saved.backupDir,{update,progress:report,signal:task.signal})
+   if(task!==job||current()!==card)return
+   backup=result.backup;updated=result.card
+   if(result.entry)entry=result.entry
+   await linking.configure(card,{last:backup,lastAt:Date.now()})
+   message=update?'Backup and update verified. Your settings and film simulations are unchanged.':'Backup verified in '+backup+'.'
+   failed=false
+   if(!viewing())toast(message)
+  }catch(e){
+   if(task!==job)return
+   failed=true
+   message=task.signal.aborted?'Backup cancelled. The card software is unchanged.':e.message
+   if(!viewing())toast(message)
+  }finally{
+   if(job===task){
+    job=null;percent=null
+    if(updated&&card===current())attach(updated)
+    refresh()
+   }
+  }
+ }
+ async function online(card,known){
+  if(job||current()!==card||!linking.matches(card))return
+  const id=++request
+  const stale=()=>id!==request||card!==current()||!linking.matches(card)
+  entry=null;message='';failed=false;checked=Date.now();refresh()
+  try{
+   const info=known||await release(card.target)
+   if(stale())return
+   entry=info
+   if(card.pending&&location.hash!=='#restore'){
+    const after=await cleanup(card,entry)
+    if(stale())return
+    if(!after.pending){
+     card=after
+     attach(card)
+     message='Completed installer removed. Your camera files are ready.'
+    }
+   }
+   if(!card.pending&&software(card,entry)==='available'&&linking.saved.automatic&&location.hash!=='#restore')await transfer(true,true)
+  }catch(e){if(!stale()){message=e.message;failed=true}}
+  if(id===request)refresh()
+ }
+ function reset(){
+  job?.abort();job=null;entry=null;message='';failed=false;percent=null;request++
+ }
+ action('link-camera',login)
+ // A release can arrive while a camera stays plugged in. Avoid interrupting
+ // Restore, a sync review, an active transfer or a previous failed update.
+ function recheck(){
+  const card=current()
+  if(!document.hidden&&!job&&!failed&&!$('modal').open&&location.hash!=='#restore'&&linking.matches(card)&&
+   linking.saved.automatic&&Date.now()-checked>=15*60*1000)online(card)
+ }
+ setInterval(recheck,60000)
+ document.addEventListener('visibilitychange',recheck)
+ window.addEventListener('beforeunload',event=>{
+  if(job){event.preventDefault();event.returnValue=true}
+ })
+ return {online,login,render,statusButton,show,reset,get busy(){return !!job}}
+}

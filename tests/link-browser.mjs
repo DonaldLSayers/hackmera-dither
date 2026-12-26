@@ -1,0 +1,159 @@
+// End-to-end test of the actual browser storage APIs. The only directories
+// returned by the picker belong to this isolated Chromium test profile.
+import {chromium} from 'playwright'
+import {preview} from 'vite'
+import {resolve,join} from 'node:path'
+import {readFile} from 'node:fs/promises'
+import {execFileSync} from 'node:child_process'
+import assert from 'node:assert/strict'
+import {references} from '../web/reference.js'
+import {pack} from '../web/kit.js'
+import {starters,defaultSettings} from '../web/model.js'
+import {decodeConfig} from '../web/card.js'
+const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
+const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
+const browser=await chromium.launch()
+const manifest=JSON.parse(await readFile('web/public/kit/manifest.json'))
+try{
+ for(const ref of Object.values(references)){
+  const {target}=ref
+  const p=await browser.newPage({viewport:{width:1250,height:840}})
+  p.setDefaultTimeout(7500)
+  const errors=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.on('request',req=>{
+   if(req.method()!=='GET'||(!req.url().startsWith(base+'/')&&!req.url().startsWith('blob:')))errors.push('Unexpected request outside the app')
+  })
+  await p.addInitScript(()=>{
+   Object.defineProperty(navigator,'userAgentData',{value:{platform:'Linux'}})
+   const root=async name=>(await navigator.storage.getDirectory()).getDirectoryHandle(name,{create:true})
+   window.disk=()=>root('camera')
+   window.destination=()=>root('backups')
+   window.showDirectoryPicker=async options=>{
+    if(options.mode!=='readwrite')throw Error('Missing write grant')
+    return options.id==='hackmera-drive'||window.nested?disk():destination()
+   }
+   window.entries=async dir=>{
+    const names=[]
+    for await(const name of dir.keys())names.push(name)
+    return names.sort()
+   }
+   window.read=async(root,path)=>{
+    const parts=path.split('/'),name=parts.pop()
+    for(const part of parts)root=await root.getDirectoryHandle(part)
+    const file=await (await root.getFileHandle(name)).getFile()
+    return Array.from(new Uint8Array(await file.arrayBuffer()))
+   }
+   window.put=async(path,encoded)=>{
+    const parts=path.split('/'),name=parts.pop()
+    let dir=await disk()
+    for(const part of parts)dir=await dir.getDirectoryHandle(part,{create:true})
+    const h=await dir.getFileHandle(name,{create:true}),s=await h.createWritable()
+    await s.write(Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)))
+    await s.close()
+   }
+   const write=FileSystemFileHandle.prototype.createWritable
+   FileSystemFileHandle.prototype.createWritable=async function(opts){
+    if(window.fullDisk&&this.name==='PICT0001.jpg')throw Error('Backup destination full')
+    return write.call(this,opts)
+   }
+  })
+  const put=(name,data)=>p.evaluate(([n,b])=>put(n,b),[name,Buffer.from(data).toString('base64')])
+  const file=async name=>Buffer.from(await p.evaluate(async name=>read(await disk(),name),name))
+  const names=()=>p.evaluate(async()=>entries(await disk()))
+  const archives=()=>p.evaluate(async()=>entries(await destination()))
+  const click=s=>p.locator(s).click()
+  const wait=s=>p.waitForSelector(s)
+  const snapshot=async stage=>{
+   if(!process.env.SCREENSHOTS||ref!==references.early)return
+   for(const width of [1250,390,320]){
+    await p.setViewportSize({width,height:840})
+    assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+    await p.screenshot({path:'build/pair-'+stage+'-'+width+'.png',fullPage:true})
+   }
+   await p.setViewportSize({width:1250,height:840})
+  }
+  const old=execFileSync('git',['show','ad4ea7a:web/public/kit/'+target+'.arm'])
+  const module=await readFile('web/public/kit/'+target+'.arm')
+  const {install}=await pack({target,base:await readFile(join('.research/repos',ref.repo,ref.file)),
+   module,manifest,films:starters(),settings:defaultSettings()})
+  const installer=Object.keys(install).find(n=>n.startsWith('JH_'))
+  const log=(version,extra='')=>'Hackmera '+version+' '+target+' at 002e1698\r\n'+extra+'Ready. Films 1. RAW support 1. Startup 0.\r\n'
+  const original=log('0.2.3-dev')
+  const data={'HACK.BIN':old,'HACKMERA.DAT':install['HACKMERA.DAT'],'HACKLOG.TXT':original,
+   'DCIM/PICT0001.jpg':await readFile('web/public/sunset.jpg'),'RAW/PICT0001.DNG':'negative',
+   'HMETA/PICT0001.HMR':'record','VIDEO/VID0001.AVI':'movie','SPIDCIM/PICT0002.JPG':'copied','HMST0.DAT':'prefs'}
+  try{
+   await p.goto(base+'/#install',{waitUntil:'networkidle',timeout:30000})
+   for(const [name,b] of Object.entries(data))await put(name,b)
+   await put('personal.txt','untouched')
+   await put(installer,install[installer])
+   await click('#link-camera')
+   await snapshot('choose')
+   await click('#modal button:has-text("Choose camera drive")')
+   await wait('#device-care:has-text("Completed installer removed")')
+   assert.ok(!(await names()).includes(installer))
+   assert.ok((await names()).includes('HMLINK.ID'))
+   assert.ok(old.equals(await file('HACK.BIN')))
+   await snapshot('available')
+   const chooseBackup='#device-care button:has-text("Choose backup folder")'
+   await p.evaluate(()=>window.nested=true)
+   await click(chooseBackup)
+   await wait('#toast:has-text("separate backup folder")')
+   await p.evaluate(()=>{window.nested=false;window.fullDisk=true})
+   await click(chooseBackup)
+   await wait('#device-care:has-text("Backup destination full")')
+   assert.ok(old.equals(await file('HACK.BIN')))
+   // Reload with permissions restored. The saved ID and directory grants
+   // must suffice without another user gesture or access to a physical disk.
+   await p.reload({waitUntil:'networkidle'})
+   await wait('#device-care:has-text("Restart to finish")')
+   await snapshot('ready')
+   assert.ok(module.equals(await file('HACK.BIN')))
+   const verified=await p.evaluate(async()=>{
+    const root=await destination()
+    for(const folder of await entries(root)){
+     const dir=await root.getDirectoryHandle(folder)
+     if((await entries(dir)).includes('backup.json'))return folder
+    }
+   })
+   assert.ok(verified)
+   for(const [path,content] of Object.entries(data)){
+    const b=Buffer.from(await p.evaluate(async([name,path])=>read(await (await destination()).getDirectoryHandle(name),path),[verified,path]))
+    assert.ok(b.equals(Buffer.from(content)),path)
+    if(path!=='HACK.BIN')assert.ok(b.equals(await file(path)),path)
+   }
+   const backupCount=(await archives()).length
+   await p.reload({waitUntil:'networkidle'})
+   await wait('#device-care:has-text("Restart to finish")')
+   assert.equal((await archives()).length,backupCount)
+   const hash=decodeConfig(data['HACKMERA.DAT']).hash.toString(16).padStart(8,'0')
+   await put('HACKLOG.TXT',log(manifest[target].version,'Applied config '+hash+'.\r\n'))
+   await wait('#device-care:has-text("Up to date")')
+   await click('nav a[href="#camera"]')
+   await p.selectOption('#start',{index:1})
+   await click('#send')
+   await click('#modal button:has-text("Write and verify")')
+   await p.waitForSelector('#modal',{state:'hidden'})
+   assert.equal(decodeConfig(await file('HACKMERA.DAT')).settings.start,1)
+   assert.ok(module.equals(await file('HACK.BIN')))
+   assert.match(await p.textContent('#device-care'),/Settings saved/)
+   assert.equal((await file('personal.txt')).toString(),'untouched')
+   const identity=await file('HMLINK.ID')
+   await put('HMLINK.ID','some other card')
+   await p.waitForSelector('#card-strip',{state:'hidden'})
+   await put('HMLINK.ID',identity)
+   await wait('#card-strip:visible')
+   await click('#connect')
+   await click('#modal button:has-text("Disconnect and forget")')
+   await p.waitForSelector('#card-strip',{state:'hidden'})
+   await p.reload({waitUntil:'networkidle'})
+   assert.ok(await p.isHidden('#card-strip'))
+   assert.deepEqual(errors,[])
+   console.log('PASS',target,'Linux link, verified cleanup, failed backup, automatic update and backup, restart, sync, card swap and forget')
+  }catch(e){
+   console.log((await p.textContent('#device-care')).slice(-450),await p.textContent('#toast'),errors)
+   throw e
+  }finally{await p.close()}
+ }
+}finally{await service.close();await browser.close()}

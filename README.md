@@ -4,7 +4,7 @@
 
 Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or open the **Film simulations** tab to edit simulations locally. The app processes camera files in your browser. Photos and local firmware files are never uploaded.
 
-**New in 0.2.3.** Gallery now has a timeline and the camera’s Date & Time menu has a scrollbar. Read the [test checklist](TESTING.md) to try both. The gallery works with existing photos. On an existing Hackmera installation, sync the new card module and restart to get the scrollbar.
+**New in 0.2.4.** [Link a camera](https://charmera.jakub.computer/#install) once to sync settings and film simulations, browse photos, and have Chrome recognise the same card on future visits. Choose a separate folder on your computer to enable automatic backups before software updates. [Try the connection checklist](TESTING.md).
 
 **New v008 defaults.** Detail 960 is on for Normal and film simulations. RAW saving is off. To opt into DNG files, turn on **RAW + JPG**. The two settings are independent. Existing saved choices take priority.
 
@@ -31,7 +31,7 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 5. **Download the installer.** Choose **Download installer ZIP**. Extract the ZIP on your computer. If an older installer contains `HMXFER.DAT`, download a fresh ZIP.
 6. **Copy the files and start the update.** Move any old Hackmera files and `JH_` updates off the card first. Copy every file from the extracted folder directly beside `DCIM`. Keep the names as supplied. You should see `HACK.BIN`, `HACKMERA.DAT`, one `JH_…bin` update and optionally `HMINTRO.DAT`. The app checks the firmware before download. It cannot check what reached the card. Wait for copying to finish without errors, safely eject the drive and unplug USB-C. Leave the card inside and power on. Keep the camera untouched until Upgrade reaches 100%. Hold Power for about two seconds to turn off, then restart.
 
-To confirm on the camera, open **Date & Time** and scroll past **Set Date**. Seeing **Start In** means Hackmera is running. The next time you open the card on a computer, remove just the completed `JH_` update. Choose **Refresh card** if prompted before syncing.
+To confirm on the camera, open **Date & Time** and scroll past **Set Date**. Seeing **Start In** means Hackmera is running. Reconnect over USB-C and choose **Link camera**. Hackmera removes the completed `JH_` installer when it recognises the matching update and a successful startup. If an update stays on the card, check what it is before syncing.
 
 ### Restore Kodak software
 
@@ -49,15 +49,26 @@ The [Restore tab](https://charmera.jakub.computer/#restore) works while the came
 
 ## Connecting after installation
 
-Turn on the camera with the card inside, wait for the menu and plug in USB-C. With the drive open, you can browse photos, read settings and review the simulations on the camera. **Sync to card → Write and verify** applies your selection, camera preferences, optional animation and card module. Eject safely before unplugging. Restart the camera to use the new settings. Reconnecting alone never writes to the card.
+1. Start the camera with the card inside, wait for the menu and plug in USB-C. In desktop Chrome, open **Install → Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and `DCIM` and allow edits. If Chrome offers to remember access, you can grant it for future visits.
+2. **Overview** shows the last startup version, the software on the card and any pending update. Linking writes a random identifier in `HMLINK.ID` and remembers the folder in this Chrome profile. The app recognises the card, even if another drive later gets the same name. To stop reconnection, choose **Card → Disconnect and forget card**. The identifier stays on the card.
+3. Choose **Choose backup folder**. Pick a separate folder on your computer. This enables automatic updates and starts any available update immediately. Leave USB-C connected until the backup and update are verified. Use **Back up now** for another copy at any time, or turn off automatic updates in Overview.
+4. To change settings, open **Camera** or **Film simulations**. Review the changes under **Sync to card → Write and verify**. This changes settings, simulations and any selected startup animation. The camera loads them at startup. Safely eject, unplug and restart. Reconnect to see the latest camera preferences.
 
-With direct folder access, choose **Card → Remember this card** to let Chromium reconnect to a previously verified installation. While the app is visible it checks the saved folder for a matching startup record. The browser may ask for permission again. Use **Disconnect and forget card** to clear the saved connection.
+### What gets updated
 
-On Linux, **Connect camera** opens a read-only folder selection by default. [Chromium blocks direct folder access under `/run`](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/file_system_access/chrome_file_system_access_permission_context.cc), including common USB drive locations. The “system files” warning can refer to the drive’s location even on a camera card containing only photos. Choose the top folder of the camera drive. Chrome may call this “Upload”. Your files stay on your computer. Re-select the folder to refresh it. For an existing installation, use **Card → Review sync → Download card files**, extract the ZIP, copy its contents next to DCIM and safely eject. Reconnect and choose **Verify copied files**.
+While the app is visible it checks the saved folder for the card and checks for releases on connection. With automatic updates enabled it also checks every 15 minutes. [Chrome may request folder access again](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access). The app only updates known older versions of the card software for the matching hardware. It leaves internal firmware, restores, unfamiliar software and unrecognised update files alone.
+
+Each update starts with a new dated folder containing JPEGs, RAW files, videos, shot records, preferences, simulations and the previous card software. Hackmera rereads and compares the files before saving a `backup.json` receipt. An interrupted or failed backup can leave a partial folder without a receipt. The update stops if verification fails. Once it succeeds the app replaces and checks only `HACK.BIN`. Eject safely, unplug and restart for it to take effect. On the next connection the startup log confirms which version and settings loaded.
+
+### If Chrome cannot open the drive
+
+[Chromium blocks direct folder access under `/run`](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/file_system_access/chrome_file_system_access_permission_context.cc), including common Linux USB locations. The “system files” warning can refer to the location. Use your system's Disks utility to give the camera drive a dedicated empty folder inside Pictures, separate from your photo backups. Choose that folder when linking.
+
+Alternatively, choose **Open read-only instead** to browse the camera. On Linux, **Connect camera** in the first installation step also uses this method. Chrome may call this “Upload”. Your files stay on your computer. Re-select the folder to refresh it. For manual settings sync, choose **Card → Review sync → Download card files**, extract the ZIP, copy its contents next to DCIM and safely eject. Reconnect and choose **Verify copied files**.
 
 ## Gallery and settings
 
-**Connect** opens a folder picker. Choose the root of the card. The app checks the latest successful startup in HACKLOG.TXT, the card module and the checked configuration. The build label identifies the intended sensor family. A card moved to another camera can still contain the previous camera’s records. If there are no installation markers, the app checks the first 1,424 bytes of one JPEG and asks whether it was taken on factory firmware.
+The app checks the latest successful startup in HACKLOG.TXT, the card module and the checked configuration. The build label identifies the intended sensor family. A card moved to another camera can still contain the previous camera’s records. If there are no installation markers, the app checks the first 1,424 bytes of one JPEG and asks whether it was taken on factory firmware.
 
 **Gallery** has JPEG and RAW tabs. Choose **Timeline** to group pictures by the date recorded by the camera. Choose a day or reverse the order. The app reads the date from the photo header, using the matching JPEG for Hackmera RAW files. It keeps the original clock time and puts missing or invalid dates under **Date unknown**. Search for a filename or photo number. Navigate with the arrows, zoom, drag, switch between paired files, download an original or open it in the editor. Matching DNG metadata can identify older images. New captures can also store a small record under HMETA for JPEG-only shooting. The app checks its checksum and JPEG length. A filename alone cannot identify a filter. Some EXIF values come from the factory encoder and can be placeholders. The camera clock can reset.
 
@@ -159,8 +170,11 @@ node tests/linux-install.mjs
 node tests/install-browser.mjs
 node tests/restore-browser.mjs
 node tests/backup-browser.mjs
+node tests/link-browser.mjs
 python3 tests/detail.py --direct
 ```
+
+The link test uses isolated browser storage and the historical 0.2.3 modules from Git commit `ad4ea7a`. Before releasing a new version, record the previous published card module hashes for each hardware target in `firmware/releases.json`. Build both targets together. Test that the new release recognises earlier versions and refuses mismatched hardware.
 
 These tests exercise the real compiled ARM extension, firmware routines and browser engine. A simulator supplies storage, sensor data, display buffers and timing. It checks fallback, keys, settings, flash decisions, a complete DNG strip, cable detection, install and recovery. Synthetic test pixels have no optical or colour calibration significance.
 

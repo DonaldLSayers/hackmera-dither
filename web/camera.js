@@ -1,9 +1,9 @@
 import {installer} from './install.js'
 import {restorePage} from './restore.js'
 import {zipSync} from 'fflate'
-import {readDirectory,verificationFolder,inspectCard,sensor} from './card.js'
+import {writeSettings,verificationFolder,inspectCard,sensor} from './card.js'
 import {soundSlots,rgb565,cardId,defaultSettings,encodeConfig} from './model.js'
-import {makeWav,pack,writeCard,compareFiles} from './kit.js'
+import {makeWav,pack,compareFiles} from './kit.js'
 import {$,el,icon,safe,action,button,tool,dialog,close,pick,download,blob,bytes,picture,toast,canvas,drawIcon} from './ui.js'
 
 const images='image/jpeg,image/png,image/webp'
@@ -34,7 +34,6 @@ export function camera(state,save,onRestore,onWritten,connect){
   return {manifest,module}
  }
  async function kit(version,original,list=films){
-  const {manifest,module}=await cameraModule(version)
   const stored=!original&&card?.installed?card.config:null
   const options={...settings,active:stored?.active||0,generation:stored?(stored.generation+1)&255:0}
   if(version==='v012')options.raw=options.detail=false
@@ -44,6 +43,14 @@ export function camera(state,save,onRestore,onWritten,connect){
    if(!options.defer)options.sounds=[true,...options.sounds.slice(1)]
   }
   if(!stored&&!assets.intro)options.animation=false
+  if(stored){
+   // A routine sync must never update or downgrade the installed software.
+   const files={}
+   if(assets.intro)files['HMINTRO.DAT']=assets.intro
+   files['HACKMERA.DAT']=encodeConfig(list,{...options,target:version})
+   return {files}
+  }
+  const {manifest,module}=await cameraModule(version)
   return pack({manifest,module,target:version,base:original,settings:options,films:list,assets})
  }
  for(const id of ['start','flash']){
@@ -158,7 +165,7 @@ export function camera(state,save,onRestore,onWritten,connect){
  const installLink=()=>el('a',{href:'#install',onclick:close},'Go to installation →')
  function sync(){
   if(card?.modified&&!card.installed){dialog('Check the card',el('p',{},card.warning),button('Close',close));return}
-  if(card?.pending){dialog('Remove the update first',el('p',{},'An update file is still present. After a successful install, remove the JH_ file and choose Refresh card in Install.'),button('Close',close));return}
+  if(card?.pending){dialog('Check the update file',el('p',{},'Link the camera in Overview to remove a completed Hackmera installer. If the file remains, identify it before syncing. It could be a restore or a new update.'),el('a',{href:'#install',onclick:close},'Open Overview →'),button('Close',close));return}
   if(card?.installed)return reviewSync()
   if(card){
    dialog('Install Hackmera first',el('p',{},'This card has no successful Hackmera startup. You can keep editing here and include your choices during installation.'),installLink(),button('Keep editing',close))
@@ -187,7 +194,7 @@ export function camera(state,save,onRestore,onWritten,connect){
    if(wizard.target)select.value=wizard.target
    actions.push(el('p',{className:'warning'},'Manual replacement overwrites the settings and film simulations on your card. Use this only if Hackmera is already installed and you know the version.'),select)
   }
-  actions.push(el('p',{},'Choose which film simulations to keep on the camera. Sync also copies camera settings, original filter choices and the card software.'))
+  actions.push(el('p',{},'Choose which film simulations to keep on the camera. Sync also copies camera settings and original filter choices.'))
   const items=new Map()
   if(connected)for(const f of card.config.films)items.set(cardId(f.id),f)
   for(const f of films)items.set(cardId(f.id),f)
@@ -248,14 +255,8 @@ export function camera(state,save,onRestore,onWritten,connect){
   if(assets.logo||soundSlots.some((_,i)=>assets[i])||settings.defer!==(card?.config?.settings.defer||false))actions.push(el('p',{className:'warning'},'The startup picture, replacement sounds and early power-on behaviour only change during installation.'))
   if(connected&&card.dir)transfer('Write and verify','FolderSync','primary',async btn=>{
     const original=reviewed
-    if(await original.dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Card write access was not granted.')
-    const fresh=await readDirectory(original.dir)
-    if(!fresh.installed||fresh.pending||fresh.target!==original.target||fresh.config.hash!==original.config.hash||fresh.config.active!==original.config.active||JSON.stringify(fresh.config.settings)!==JSON.stringify(original.config.settings))throw Error('The card changed. Reconnect and review its settings.')
     const {files}=await kit(original.target,null,chosen())
-    if(card!==reviewed||!btn.isConnected||!$('modal').open)throw Error('Sync cancelled. Check the connected camera before trying again.')
-    await writeCard(original.dir,files,original.target)
-    const written=await readDirectory(original.dir)
-    if(card!==reviewed)throw Error('The connected card changed. Reconnect to check the copy.')
+    const written=await writeSettings(original,files,()=>card===reviewed&&btn.isConnected&&$('modal').open)
     finish(written);toast('Verified. Eject before disconnecting. Changes apply at startup.')
   })
   transfer('Download card files','Package',card?.dir?'secondary':'primary',async btn=>{

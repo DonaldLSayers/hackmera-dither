@@ -6,6 +6,8 @@ sys.path.insert(0,str(ROOT/'firmware/tools'))
 import fwaddrs
 kit=ROOT/'web/public/kit'
 manifest={}
+version=(ROOT/'firmware/VERSION').read_text().strip()
+prior=json.loads((ROOT/'firmware/releases.json').read_text())
 for key,fw in fwaddrs.BUILDS.items():
     with tempfile.TemporaryDirectory() as work:
         a=fw['addr']
@@ -16,5 +18,5 @@ for key,fw in fwaddrs.BUILDS.items():
         b=(Path(work)/'loader.dat').read_bytes()
         room=a['LOADER_END']-a['LOADER']
         assert len(b)<=room and b[0x88:0x8c]==bytes.fromhex('0000a0e3')
-        manifest[key]={'loader':b.ljust(room,b'\0').hex(),'sha256':hashlib.sha256((kit/(key+'.arm')).read_bytes()).hexdigest()}
+        manifest[key]={'version':version,'previous':prior[key],'loader':b.ljust(room,b'\0').hex(),'sha256':hashlib.sha256((kit/(key+'.arm')).read_bytes()).hexdigest()}
 (kit/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

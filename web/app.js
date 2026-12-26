@@ -7,6 +7,7 @@ import {chooseCard,sensor,space,readDirectory,preferFileInput} from './card.js'
 import {camera} from './camera.js'
 import {manage} from './manage.js'
 import {linkedCard} from './linked-card.js'
+import {connection} from './connection.js'
 
 const key='hackmera.1'
 function restore(){
@@ -306,13 +307,15 @@ const photos=gallery(async(f,shot)=>{
  location.hash='films'
 },connect)
 const device=camera(state,save,builtins,attach,connect)
-const idle=()=>!card&&$('wizard').dataset.step==='1'&&!$('modal').open&&location.hash!=='#restore'
+const idle=()=>!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&location.hash!=='#restore'
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
-function autoConnect(next){
+const care=connection(()=>card,linking,next=>attach(next,device.hasEdits()&&(!card?.target||next.target===card.target)),connectionUI,()=>connect('auto',true))
+async function autoConnect(next){
  if(!idle())return
  attach(next,device.hasEdits())
  if(!location.hash&&next.installed&&!next.pending)location.hash='gallery'
  toast('Reconnected to Hackmera '+next.target+'.')
+ await care.online(next)
 }
 function disconnected(){
  // Keep the illustrated startup guide visible after the user ejects the drive.
@@ -324,6 +327,8 @@ function connectionUI(){
  $('saved-card').hidden=!saved||!!card
  $('saved-status').textContent=!saved?'':linking.blocked?'Allow folder access again to reconnect.':'Waiting for the saved '+saved.target+' card…'
  $('remember-card').hidden=!linking.canRemember||!card?.installed||card.pending||!card.dir||card.dir===saved?.dir
+ care.render()
+ for(const id of ['sync','send','manage-card'])$(id).disabled=care.busy
  if(card)headerRefresh()
 }
 async function rememberCard(){
@@ -335,6 +340,7 @@ action('remember-card',rememberCard)
 action('saved-reconnect',()=>linking.check(true))
 action('forget-card',linking.forget)
 function manageCamera(){
+ if(care.busy)return care.show()
  const original=card
  manage(original,exportFilm,(fresh,removed)=>{
   if(card!==original)throw Error('The connected card changed. Reconnect to see the current list.')
@@ -345,6 +351,7 @@ function manageCamera(){
 }
 action('manage-card',manageCamera)
 function attach(next,keepEdits=false,keepInstaller=false){
+ if(!next||!linking.matches(next))care.reset()
  card=next
  renderList()
  device.load(next,keepEdits,keepInstaller);photos(next)
@@ -379,6 +386,7 @@ function attach(next,keepEdits=false,keepInstaller=false){
 }
 async function connect(destination='auto',forceInput=card?!card.dir:preferFileInput()){
  let next
+ if(care.busy)throw Error('Wait for the current transfer to finish.')
  const dir=card?.dir
  const refresh=!forceInput&&!!dir&&['gallery','stay'].includes(destination)
  try{next=refresh?await readDirectory(dir):await chooseCard(forceInput)}
@@ -400,7 +408,8 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
  if(destination==='auto')location.hash=next.installed&&!next.pending?'gallery':'install'
  if(destination==='gallery')location.hash='gallery'
  if(next.warning)toast(next.warning)
- return next
+ if(destination!=='restore'&&linking.matches(next))await care.online(next)
+ return card||next
 }
 async function latestRaw(){
  const dir=card?.dir
@@ -409,11 +418,20 @@ async function latestRaw(){
  return selected.raw[0]
 }
 function details(){
- if(!card)return connect(location.hash==='#restore'?'stay':'auto')
+ if(care.busy)return care.show()
+ if(!card){
+  if(location.hash==='#restore')return connect('stay')
+  if(linking.saved?.link)return linking.check(true)
+  return care.login()
+ }
  const cap=el('input',{type:'number',min:1,max:2048,placeholder:'GB',ariaLabel:'Capacity in GB'})
  const info=[el('p',{},card.target?'Camera build target · '+sensor(card.target)+' / '+card.target+'. The card records the firmware family, not a sensor serial number.':'The card has no confirmed build label.'),
   el('p',{},card.battery?'Battery when '+card.battery.file+' was saved · '+card.battery.bars+' of 3 bars.':'USB disk mode does not provide live battery readings. New camera records can show the bars at capture.'),
   el('p',{},'Space and shot counts are estimates using card capacity, visible file sizes, recent JPEG sizes and the saved RAW setting. Other folders and the camera’s numbering limit can reduce the actual count.')]
+ if(card.installed){
+  info.unshift(button(linking.matches(card)?'Software and backups':'Link camera',()=>{if(linking.matches(card)){close();care.show()}else care.login()},'Usb','primary'))
+  if(card.dir&&!card.pending)info.push(button('Review sync',()=>$('send').click(),'FolderSync'))
+ }
  if(card.warning)info.push(el('p',{className:'warning'},card.warning))
  if(!card.volume)info.push(el('div',{className:'row capacity'},cap,button('Estimate space',()=>{
   const n=cap.valueAsNumber
@@ -434,6 +452,7 @@ function details(){
 action('connect',details)
 action('quality-help',()=> $('hardware-info').click())
 action('settings-connect',async()=>{
+ if(!card)return care.login()
  const next=await connect('stay')
  if(!next.installed)location.hash='install'
 })
@@ -442,7 +461,7 @@ action('refresh-installed',async()=>{
  const next=await connect('stay')
  if(next.installed&&next.pending)toast('The drive still contains a JH_ update file.')
 })
-if(preferFileInput())$('access-info').textContent='On Linux, confirm “Upload” if Chrome asks. We’ll check the card and one photo on this computer. Your files stay private and unchanged.'
+if(preferFileInput())$('access-info').textContent='On Linux, Chrome may ask you to confirm “Upload” for this read-only check. Files stay on this computer. Already running Hackmera? Choose Link camera above.'
 builtins();refresh();connectionUI()
 
 function headerRefresh(){
@@ -455,9 +474,10 @@ function headerRefresh(){
   if(capacity.shots!=null)stats.push('≈ '+capacity.shots.toLocaleString()+' shots by space')
  }
  if(c.battery)stats.push(c.battery.bars+'/3 bars at '+c.battery.file.replace(/\.jpe?g$/i,''))
- stats.push(c.dir?(c.dir===linking.saved?.dir?'Card remembered':'Card access'):'Read only')
+ if(!linking.matches(c))stats.push(c.dir?(c.dir===linking.saved?.dir?'Card remembered':'Card access'):'Read only')
  $('card-strip').replaceChildren(...stats.map(item=>el('span',{},item)))
- if(!$('remember-card').hidden){
+ if(c.installed)$('card-strip').append(care.statusButton(c))
+ else if(!$('remember-card').hidden){
   const remember=button('Remember card',rememberCard,null,'remember-link')
   remember.title='Reconnect automatically when this card is available'
   $('card-strip').append(remember)

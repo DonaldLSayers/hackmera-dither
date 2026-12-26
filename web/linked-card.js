@@ -1,8 +1,8 @@
 import {readDirectory} from './card.js'
 import {readText} from './kit.js'
 
-// Store just a browser-granted directory handle and the expected sensor build.
-// Nothing is enumerated until the camera's own startup record matches again.
+// The optional write link is bound to an on-card ID. Older remembered
+// directories stay read-only until the user explicitly links the camera.
 async function saved(operation,value){
  const db=await new Promise((ok,fail)=>{
   const request=indexedDB.open('hackmera.connections',1)
@@ -23,13 +23,22 @@ async function saved(operation,value){
 export function linkedCard(current,connected,lost,render,canOpen){
  let savedCard=null,running=false,seq=0,misses=0,blocked=false
  const available=!!window.showDirectoryPicker&&!!window.indexedDB
- async function remember(card){
-  if(!available||!card?.installed||card.pending||!card.dir)return
-  const value={dir:card.dir,target:card.target}
+ async function store(value){
   await saved('put',value)
   savedCard=value;seq++;misses=0;blocked=false
   render()
  }
+ async function remember(card,managed=false){
+  if(!available||!card?.installed||!card.dir)throw Error('Chrome could not remember this drive.')
+  const same=managed&&card.link===savedCard?.link&&card.target===savedCard?.target
+  await store({...(same?savedCard:{}),dir:card.dir,target:card.target,link:managed?card.link:null})
+ }
+ async function configure(card,changes){
+  if(!matches(card))throw Error('This camera is no longer linked.')
+  await store({...savedCard,...changes})
+ }
+ const matches=card=>!!(card?.installed&&savedCard?.link&&card.link===savedCard.link&&
+  card.target===savedCard.target&&card.dir===savedCard.dir)
  async function forget(){
   seq++;misses=0;blocked=false
   if(savedCard)await saved('delete')
@@ -38,24 +47,31 @@ export function linkedCard(current,connected,lost,render,canOpen){
  }
  async function check(gesture=false){
   if(!savedCard||running||document.hidden)return
-  const {dir,target}=savedCard,initial=current(),id=seq
+  const {dir,target,link}=savedCard,initial=current(),id=seq
   if(initial?dir!==initial.dir:!canOpen())return
   running=true
   try{
-   if(await dir.queryPermission({mode:'read'})!=='granted'){
-    if(!gesture||await dir.requestPermission({mode:'read'})!=='granted'){
+   const permission={mode:link?'readwrite':'read'}
+   if(await dir.queryPermission(permission)!=='granted'){
+    if(!gesture||await dir.requestPermission(permission)!=='granted'){
      if(!blocked){blocked=true;render()}
      if(initial&&id===seq&&initial===current())lost()
      return
     }
    }
    if(blocked){blocked=false;render()}
-   const report=await readText(dir,'HACKLOG.TXT')
+   if(link&&await readText(dir,'HMLINK.ID')!==link)throw Error('Different camera card.')
+   const log=await (await dir.getFileHandle('HACKLOG.TXT')).getFile()
+   const report=await log.slice(0,4096).text()
    if(!report?.startsWith('Hackmera ')||!report.includes(' '+target+' at ')||!report.includes('Ready. Films '))throw Error('Waiting for this Hackmera card.')
-   if(initial){misses=0;return}
+   if(initial&&initial.report===report.trim()&&initial.bootTime===log.lastModified){misses=0;return}
    const card=await readDirectory(dir)
-   if(!card.installed||card.target!==target||card.pending)throw Error('Waiting for the matching installation.')
-   if(!current()&&id===seq){misses=0;connected(card)}
+   if(!card.installed||card.target!==target||(link?card.link!==link:card.pending))throw Error('Waiting for the matching installation.')
+   if(id===seq&&initial===current()){
+    misses=0
+    if(initial)lost()
+    await connected(card)
+   }
   }catch(e){
    if(initial&&initial===current()&&id===seq&&++misses>=2)lost()
    if(gesture)throw Error('Reconnect the saved card or choose the camera drive again.')
@@ -65,8 +81,8 @@ export function linkedCard(current,connected,lost,render,canOpen){
   saved('get').then(value=>{
    if(value&&!seq){savedCard=value;render();check()}
   }).catch(()=>{})
-  setInterval(()=>check(),3000)
+  setInterval(()=>check(),2200)
   document.addEventListener('visibilitychange',()=>check())
  }
- return {get canRemember(){return available},get blocked(){return blocked},get saved(){return savedCard},remember,forget,check}
+ return {get canRemember(){return available},get blocked(){return blocked},get saved(){return savedCard},remember,forget,check,configure,matches}
 }

@@ -100,7 +100,7 @@ class Camera:
             fmt=string(b)
             if 'RAW+JPEG' in fmt:text='Raw log'
             elif fmt.startswith('Volume '):text=fmt%(c,d)
-            elif 'DNG' in fmt:text=fmt%c
+            elif 'DNG' in fmt or fmt.startswith('Applied config '):text=fmt%c
             elif '%s' in fmt and 'Hackmera' in fmt:text=fmt%(string(c),string(d),BASE)
             elif '%s' in fmt:text=fmt.replace('%s',string(c),1)
             else:text=fmt
@@ -149,6 +149,8 @@ def exercise(target,reference,work,exercise):
     cam.run(0x30a4,end=0x30ac)
     cam.run(0x220d8,2)
     check(b'Ready' in cam.card['HACKLOG.TXT'],cam.card['HACKLOG.TXT'])
+    applied=struct.unpack_from('<I',card['HACKMERA.DAT'],4)[0]
+    assert b'Applied config %08x.'%applied in cam.saved['HACKLOG.TXT']
     assert b'Volume 900000 clusters of 32768 bytes.' in cam.saved['HACKLOG.TXT'],cam.saved['HACKLOG.TXT']
     assert cam.get(cam.symbols['state']+26,1)==(target=='v008')
     assert cam.get(cam.symbols['state']+23,1)==(exercise and target=='v008')

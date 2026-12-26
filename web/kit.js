@@ -12,6 +12,11 @@ const loaderHashes={
  v008:'e7fc1eaa9dd1c6a9b44d4f17b9a89545b2fb381715ffc3f9ceb53e733d411810',
  v012:'438a4309759a0d0c2f8020d5fdd7bb9a8f98c614a7b2e9c98fa7cf6ce78c9357'
 }
+export async function compatibleLoader(target,hex){
+ if(!/^[a-f0-9]{344}$/.test(hex))return false
+ const bytes=Uint8Array.from(hex.match(/../g),b=>parseInt(b,16))
+ return await hash(bytes)===loaderHashes[target]
+}
 const end=0x169000, original='202505201029', update='202612250101'
 export const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('')
 export async function classify(raw){
@@ -93,16 +98,34 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
  validBundle(install)
  return {files,install,restore}
 }
-export async function writeCard(dir,files,expected){
+// Only an intact Hackmera installer for this sensor may be tidied up. Never
+// match a factory restore, another installer or an arbitrary JH_ file by prefix.
+export async function completedInstaller(card){
+ if(!card.installed||card.target!==card.config?.target||card.settingsApplied===false||card.staged||card.updates.length!==1)return null
+ const [name,file]=card.updates[0]
+ if(!/^JH_5408\d{12}_[A-F0-9]{8}\.bin$/.test(name)||file.size!==end||name.slice(7,19)!==update)return null
+ const b=new Uint8Array(await file.arrayBuffer())
+ if(await hash(b.subarray(0x21824,0x218d0))!==loaderHashes[card.target])return null
+ if(new TextDecoder().decode(b.subarray(0x218d0,0x218dc))!==update)return null
+ if(b.reduce((sum,n)=>sum+n,0)!==parseInt(name.slice(-12,-4),16))return null
+ return name
+}
+export function withCardLock(work){
+ return navigator.locks.request('hackmera-card',{ifAvailable:true},lock=>{
+  if(!lock)throw Error('Another card transfer is running. Wait for it to finish.')
+  return work()
+ })
+}
+export async function writeCard(dir,files,expected,existing=false){
  validBundle(files)
  const report=await readText(dir,'HACKLOG.TXT')
  if(!report?.startsWith('Hackmera ')||!report.includes(' '+expected+' '))throw Error('Open the root of a card with a matching Hackmera log. For a first install, use the install package.')
- for await(const name of dir.keys())if(/^jh_/i.test(name))throw Error('There is already an update on this card. Remove it before syncing.')
+ for await(const name of dir.keys())if(/^jh_|^hmxfer\.dat$/i.test(name))throw Error('There is already an update on this card. Remove it before syncing.')
  if(Object.keys(files).some(n=>/^jh_/i.test(n)))throw Error('Use the separate first-install procedure.')
- for(const [name,bytes] of Object.entries(files))await writeChecked(dir,name,bytes)
+ for(const [name,bytes] of Object.entries(files))await writeChecked(dir,name,bytes,name!=='HACKMERA.DAT'||!existing)
 }
-async function writeChecked(dir,name,bytes){
- const file=await dir.getFileHandle(name,{create:true})
+export async function writeChecked(dir,name,bytes,create=false){
+ const file=await dir.getFileHandle(name,{create})
  const stream=await file.createWritable()
  try{await stream.write(bytes);await stream.close()}catch(e){await stream.abort().catch(()=>{});throw e}
  const copy=await file.getFile()

@@ -96,7 +96,24 @@
 #page-install{max-width:1170px;padding-top:clamp(24px,4vh,46px)}
 #wizard{max-width:none}
 #installed{max-width:620px;margin:auto}
-.install-heading{margin-bottom:28px}
+.install-heading,.device-title,.device-links,.care-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.install-heading{justify-content:space-between;margin-bottom:28px}
+.device-title img{image-rendering:pixelated}
+.device-title div{flex:1 1 200px}
+.device-title p{margin-top:5px}
+.device-links,.care-row{justify-content:space-between}
+.care-row>div{flex:1 1 205px}
+.care-row p,#device-care output{overflow-wrap:anywhere}
+#device-care .care-row+.care-row{border-top:1px solid var(--line);padding-top:14px}
+#device-care .care-row .fineprint{font-size:13px}
+#device-care progress{width:100%;accent-color:#28734c}
+#device-care h2{font-size:16px}
+.link-help{font-size:13px;color:var(--muted)}
+.link-help summary{gap:12px;min-height:32px;text-decoration:underline}
+.link-help p{margin:8px 0}
+.link-help code{font-size:12px}
+#card-strip .care-status{font:inherit;text-decoration:underline;text-underline-offset:3px;color:#ffdc91}
+#card-strip .care-status.live{color:#b0f2c8}
 #install-guide{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:clamp(32px,5.25vw,80px)}
 #install-steps,.startup ol,.drive-tree ul{padding:0;margin:0;list-style:none}
 #install-steps{--marker:35px;--gutter:56px;counter-reset:guide-step}

@@ -239,6 +239,8 @@ int main(u32 base){
         detail_install();
         hm_boot();
         log_volume();
+        /* Only acknowledge the exact settings that passed validation and loaded. */
+        log_printf("Applied config %08x.\r\n",config.hash);
         log_printf("Sensor family %s. Deferred power sound %d.\r\n",(u32)(FW_ID_WORD==0xda8e5?"SP140A":"OV9732"),RAM32(0x61bc)==0xe3a00001);
         log_printf("Ready. Films %d. RAW support %d. Startup %d.\r\n",config.count,raw_probe_hooked(),state.start);
     }

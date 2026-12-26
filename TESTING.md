@@ -1,6 +1,6 @@
-# Hackmera 0.2.3 test checklist
+# Hackmera 0.2.4 test checklist
 
-Start with the gallery. You can finish sections 1 and 2 in desktop Chrome or Chromium without changing your camera. The two main things to check in this release are **Timeline** and the **Date & Time scrollbar**.
+Start with the gallery. You can finish sections 1 and 2 in desktop Chrome or Chromium without changing your camera. For a camera already running Hackmera, go straight to section 3 to test linking, verified backups and automatic updates.
 
 ## 1. Gallery and timeline
 
@@ -26,7 +26,14 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 
 ## 3. Get the new menu on the camera
 
-**If Hackmera is already running**, review **Sync to card** to update the card module. Read the proposed changes before applying them. Restart the camera after a verified copy. No new internal installation is needed for the scrollbar.
+**If Hackmera is already running**, skip the installation. Start with the camera menu visible, then connect it via USB-C.
+
+- [ ] In Chrome choose **Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and allow editing. In Overview, check the last startup version and hardware. A recognised, completed Hackmera installer should disappear. Keep the camera plugged in during transfers.
+- [ ] Choose **Choose backup folder** and select a separate folder on the computer. If an update is available, this starts a backup and update immediately. Otherwise try **Back up now**. Check the dated folder for your photos, previous software and `backup.json`.
+- [ ] If prompted to restart, safely eject, unplug, turn the camera on with the card inside and reconnect after startup. For a card software update there is no internal Upgrade screen. Check **Up to date** and the startup version. Your pictures, settings and simulations should be unchanged.
+- [ ] Reload the page. The app should recognise the same card or ask to renew folder access. Check that switching off automatic updates leaves manual backup available. Restore your preferred setting.
+- [ ] Check the camera name and photos in Gallery. After a sync, look for **Settings saved**. Restart with the card inside, reconnect and check that Overview confirms the settings loaded.
+
 
 **If the camera runs Kodak software**, the following installation is optional. It replaces camera software and can reset settings. Only proceed on a fully charged camera with a media backup and a confirmed sensor. You can download the public Kodak software separately in Restore. Opening the gallery or backing up photos leaves the camera unchanged.
 
@@ -37,7 +44,7 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 - [ ] The drive illustration should match the extracted files, including exactly one `JH_` file. No temporary file, manual rename, second folder selection or cable reconnection should be needed to install.
 - [ ] Wait for copying to finish without errors, then safely eject and unplug. Leave the card inside and turn on the camera. Leave it untouched until Upgrade reaches 100%. If it stalls, keep it powered and report the percentage.
 - [ ] At 100%, hold Power for about two seconds to turn off. Restart and confirm that **Start In** appears below **Set Date** in **Date & Time**. This completes the installation.
-- [ ] Next time you open the card in the app, expect **0.2.3-dev** in the status bar. Remove only the completed `JH_` update. Keep `HACK.BIN` and `HACKMERA.DAT`. If prompted, choose **Refresh card** with the cable still connected. Sync should become available.
+- [ ] Next time you open the card in the app, expect **0.2.4-dev** in the status bar. Follow the linking checks above. Only the completed installer should be removed. Keep `HACK.BIN` and `HACKMERA.DAT` on the camera.
 
 ## 4. Date & Time on the physical LCD
 

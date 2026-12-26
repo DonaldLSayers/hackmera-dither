@@ -1,6 +1,6 @@
 import {checksum,controls,validate,defaultLook,stock,cardId} from './model.js'
 import {shotInfo} from './engine.js'
-import {identifyJPEG} from './kit.js'
+import {identifyJPEG,hash,writeCard,withCardLock} from './kit.js'
 
 const view=b=>new DataView(b.buffer,b.byteOffset,b.byteLength)
 const text=b=>new TextDecoder().decode(b).split('\0')[0].trim()
@@ -84,12 +84,19 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   catch(e){warning=e.message}
  }
  const target=log?.[2]||config?.target||null
- const pending=[...files.keys()].some(p=>/^JH_/.test(p))
+ const updates=entries.filter(([name])=>/^JH_[^/]*$/i.test(name))
+ const pending=updates.length>0
  const staged=files.has('HMXFER.DAT')
  if(log&&config?.target&&log[2]!==config.target)warning='The boot log and the card target disagree. Check which camera this card belongs to.'
  if(!photos.length&&!copiedPhotos.length&&!raw.length&&!videos.length&&!log&&!files.has('HACKMERA.DAT')&&!files.has('HACK.BIN')&&!hasDCIM)throw Error('Choose the top folder of the Charmera card, or its RAW folder.')
  if(staged&&!warning)warning='HMXFER.DAT belongs to an older installer or a restore. For a fresh install, move it off the card and download a new installer ZIP. For Kodak software, open Restore.'
+ if(files.has('BACKUP.JSON'))warning='This is a backup folder. You can view the photos here. Choose the camera drive to sync or update.'
  const installed=!!(ready&&config&&files.get('HACK.BIN')?.size===65536&&!warning)
+ const moduleHash=installed?await hash(await files.get('HACK.BIN').arrayBuffer()):null
+ const applied=/^Applied config ([a-f0-9]{8})\.$/im.exec(report)
+ const settingsApplied=applied&&config?parseInt(applied[1],16)===config.hash:null
+ const link=files.has('HMLINK.ID')?text(await read('HMLINK.ID',64)):null
+ const systemFiles=entries.filter(([path])=>/^(?:HACK\.BIN|HACKMERA\.DAT|HMINTRO\.DAT|HMST[01]\.DAT|HACKLOG\.TXT)$/i.test(path))
  const modified=!!(log||files.has('HACK.BIN')||files.has('HACKMERA.DAT')||pending||staged)
  if(pending&&!installed&&!warning)warning='There’s already an update on this card. Don’t combine installers. Only start the camera if you intended to install that update and the copy finished.'
  if(modified&&!installed&&!warning)warning='Camera files are present, but a successful Hackmera startup could not be verified.'
@@ -136,7 +143,7 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
  }catch{}
  return {dir,photos,copiedPhotos,raw,videos,backup,config,configData,warning,pending,staged,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
-  sizes:entries.map(([,f])=>f.size),report}
+  sizes:entries.map(([,f])=>f.size),report,bootTime:files.get('HACKLOG.TXT')?.lastModified,link,moduleHash,settingsApplied,updates,systemFiles}
 }
 // A removal edits only the existing card layout. Never merge browser drafts,
 // introduce a new module, or change the configuration format in this path.
@@ -189,6 +196,26 @@ export async function readDirectory(dir){
  const files=[]
  for(let i=0;i<found.length;i+=24)files.push(...await Promise.all(found.slice(i,i+24).map(async([path,h])=>[path,await h.getFile()])))
  return inspectCard(files,dir,hasDCIM)
+}
+export function sameCard(a,b){
+ return !!(a.installed&&b.installed&&a.link===b.link&&a.target===b.target&&a.moduleHash===b.moduleHash&&
+  a.report===b.report&&a.config.hash===b.config.hash&&a.config.active===b.config.active&&
+  JSON.stringify(a.config.settings)===JSON.stringify(b.config.settings))
+}
+// Settings and software have separate write paths. Recheck the reviewed
+// snapshot under a single browser-wide lock just before changing anything.
+export async function writeSettings(card,files,active){
+ if(!card.dir||card.pending||Object.keys(files).some(n=>!['HMINTRO.DAT','HACKMERA.DAT'].includes(n)))throw Error('Choose an installed camera with no pending update.')
+ if(await card.dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Card write access was not granted.')
+ return withCardLock(async()=>{
+  const fresh=await readDirectory(card.dir)
+  if(!sameCard(card,fresh)||fresh.pending)throw Error('The card changed. Refresh and review the settings again.')
+  if(!active())throw Error('Sync cancelled. Review the connected camera before trying again.')
+  await writeCard(card.dir,files,card.target,true)
+  const result=await readDirectory(card.dir)
+  if(!result.installed||result.link!==card.link||result.moduleHash!==card.moduleHash||!active())throw Error('The connected card changed. Refresh to check the copy.')
+  return result
+ })
 }
 // Chromium blocks direct directory handles under /run, including common
 // Linux removable-drive mounts and the desktop file portal. A standard

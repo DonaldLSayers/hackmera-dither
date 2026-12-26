@@ -1,0 +1,192 @@
+import {readDirectory,sameCard} from './card.js'
+import {hash,compatibleLoader,completedInstaller,withCardLock,readText,writeChecked} from './kit.js'
+
+const marker='HMLINK.ID'
+const access={mode:'readwrite'}
+const version=v=>/^\d{1,3}\.\d{1,3}\.\d{1,3}(-dev)?$/.test(v)?
+ v.split('-')[0].split('.').reduce((n,s)=>n*1000+Number(s),0)*2+Number(!v.endsWith('-dev')):null
+export async function release(target){
+ if(!['v008','v012'].includes(target))throw Error('Unknown camera hardware.')
+ const response=await fetch('/kit/manifest.json',{cache:'no-store'})
+ if(!response.ok)throw Error('Couldn’t check for updates. Check your connection.')
+ const entry=(await response.json())[target]
+ if(version(entry?.version)==null||!/^[a-f0-9]{64}$/.test(entry.sha256)||!await compatibleLoader(target,entry.loader))throw Error('This release does not match the installed camera software. Reload Hackmera to check again.')
+ return entry
+}
+// The log describes the last boot. The module on the card may be newer,
+// belong to a different camera or have been replaced with a custom build.
+export function software(card,entry){
+ if(!card?.installed||!entry||card.config?.target!==card.target)return 'unknown'
+ const current=version(entry.version),boot=version(card.version)
+ if(current==null||boot==null||boot>current)return 'unknown'
+ if(card.moduleHash===entry.sha256){
+  if(boot<current)return 'restart'
+  return card.settingsApplied===false?'settings':'current'
+ }
+ const previous=entry.previous?.[card.moduleHash]
+ return previous===card.version&&boot<current?'available':'unknown'
+}
+function verified(card,entry){
+ if(!['available','current','settings'].includes(software(card,entry)))throw Error('This camera software could not be verified. No automatic changes were made.')
+}
+export async function grant(dir,prompt=false){
+ if(!dir)return false
+ return await dir.queryPermission(access)==='granted'||prompt&&await dir.requestPermission(access)==='granted'
+}
+async function fresh(original){
+ const next=await readDirectory(original.dir)
+ if(!sameCard(original,next))throw Error('The card changed or was disconnected. Refresh it before continuing.')
+ return next
+}
+export function linkedIdentity(value){
+ return /^Hackmera [a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(value)
+}
+export async function pair(original,entry){
+ if(!original.installed||!original.dir)throw Error('Choose the top level of the camera drive after Hackmera has started successfully.')
+ if(!await grant(original.dir))throw Error('Choose the camera again and allow Chrome to edit its files.')
+ return withCardLock(async()=>{
+  const card=await fresh(original)
+  if(software(card,entry)==='unknown')throw Error('This software does not match a supported release. Open the drive read-only to inspect it.')
+  if(card.link!==null&&!linkedIdentity(card.link))throw Error('The link file on this card is unreadable. It has been left untouched.')
+  if(!card.link){
+   const id='Hackmera '+crypto.randomUUID()
+   await writeChecked(card.dir,marker,new TextEncoder().encode(id),true)
+   card.link=id
+  }
+  return fresh(card)
+ })
+}
+function assertLinked(card){
+ if(!card.installed||!linkedIdentity(card.link)||!card.dir)throw Error('Link this camera before managing it.')
+}
+export async function cleanup(original,entry){
+ assertLinked(original)
+ if(!original.pending||['restart','unknown'].includes(software(original,entry)))return original
+ return withCardLock(async()=>{
+  const card=await fresh(original)
+  const name=await completedInstaller(card)
+  if(!name)return card
+  if(!await grant(card.dir)||await readText(card.dir,marker)!==card.link)throw Error('Reconnect the linked camera to finish cleanup.')
+  await card.dir.removeEntry(name)
+  const after=await fresh(card)
+  if(after.pending)throw Error('An update file is still present. Check the drive before syncing.')
+  return after
+ })
+}
+export async function checkDestination(camera,dest){
+ if(!dest||await dest.isSameEntry(camera)||await camera.resolve(dest)!==null||await dest.resolve(camera)!==null)
+  throw Error('Choose a separate backup folder on your computer, outside the camera drive.')
+ if(await readText(dest,'HACKLOG.TXT')!==null)throw Error('Choose a folder on your computer, separate from a camera card.')
+}
+const allFiles=card=>[...card.backup,...card.systemFiles]
+function inventory(card){
+ return JSON.stringify(allFiles(card).map(([p,f])=>[p,f.size,f.lastModified]).sort((a,b)=>a[0].localeCompare(b[0])))
+}
+const check=signal=>signal?.throwIfAborted()
+async function copyAndVerify(root,path,file,advance,signal){
+ const parts=path.split('/')
+ if(parts.some(p=>!p||p==='.'||p==='..'||/[\\:\0]/.test(p)))throw Error('Invalid file path. Backup stopped.')
+ const name=parts.pop()
+ for(const sub of parts)root=await root.getDirectoryHandle(sub,{create:true})
+ const out=await root.getFileHandle(name,{create:true})
+ const stream=await out.createWritable()
+ try{
+  for(let offset=0;offset<file.size;offset+=1048576){
+   check(signal)
+   const chunk=await file.slice(offset,offset+1048576).arrayBuffer()
+   await stream.write(chunk)
+   advance(chunk.byteLength)
+  }
+  await stream.close()
+ }catch(e){await stream.abort().catch(()=>{});throw e}
+ const copy=await out.getFile()
+ if(copy.size!==file.size)throw Error('A backup file was cut short. The camera has not been updated.')
+ for(let offset=0;offset<file.size;offset+=1048576){
+  check(signal)
+  const part=f=>f.slice(offset,offset+1048576).arrayBuffer().then(hash)
+  const [a,b]=await Promise.all([part(file),part(copy)])
+  if(a!==b)throw Error('Backup verification failed. The camera has not been updated.')
+  advance(Math.min(1048576,file.size-offset))
+ }
+}
+async function archive(card,dest,progress,signal){
+ await checkDestination(card.dir,dest)
+ if(!await grant(dest))throw Error('Allow access to the backup folder to continue.')
+ const files=allFiles(card)
+ if(new Set(files.map(([p])=>p.toUpperCase())).size!==files.length)throw Error('Duplicate backup file names. Update stopped.')
+ const total=files.reduce((n,[,f])=>n+2*f.size,0)
+ const now=new Date()
+ const local=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,19)
+ const name='Hackmera '+local.replace('T',' ').replaceAll(':','-')+' '+crypto.randomUUID().slice(0,6)
+ const folder=await dest.getDirectoryHandle(name,{create:true})
+ let done=0,last=-1
+ const advance=n=>{
+  done+=n
+  const percent=Math.floor(done/total*100)
+  if(last!==percent){last=percent;progress('Backing up and checking files',percent)}
+ }
+ for(const [path,file] of files){
+  check(signal)
+  await copyAndVerify(folder,path,file,advance,signal)
+ }
+ check(signal)
+ const snapshot=await fresh(card)
+ if(snapshot.pending||inventory(snapshot)!==inventory(card))throw Error('The camera files changed during backup. Try again.')
+ const receipt=JSON.stringify({target:card.target,version:card.version,saved:new Date().toISOString(),files:files.map(([path,f])=>[path,f.size])},null,2)
+ await writeChecked(folder,'backup.json',new TextEncoder().encode(receipt),true)
+ return name
+}
+async function moduleBytes(card,entry){
+ verified(card,entry)
+ const response=await fetch('/kit/'+card.target+'.arm',{cache:'no-store'})
+ if(!response.ok)throw Error('Could not download the update. Try again.')
+ const data=new Uint8Array(await response.arrayBuffer())
+ if(!await validModule(data,card.target,entry))throw Error('The update failed verification. The card was left unchanged.')
+ return data
+}
+export async function validModule(data,target,entry){
+ if(data.length!==65536||await hash(data)!==entry.sha256)return false
+ const strings=new TextDecoder().decode(data).split('\0')
+ return strings.includes(target)&&strings.includes(entry.version)
+}
+// One write replaces the SD module. Never create an internal flash update,
+// touch a restore file or rewrite the user's settings as part of maintenance.
+export async function maintain(original,dest,{update=false,progress=()=>{},signal}={}){
+ assertLinked(original)
+ return withCardLock(async()=>{
+  const card=await fresh(original)
+  if(card.pending)throw Error('An update or restore file is on the card. Resolve it before continuing.')
+  const entry=update?await release(card.target):null
+  if(update&&software(card,entry)!=='available')throw Error('The software version changed. Refresh the camera first.')
+  if(update&&!await grant(card.dir))throw Error('Allow write access to the camera before updating.')
+  const next=update?await moduleBytes(card,entry):null
+  const backup=await archive(card,dest,progress,signal)
+  if(!update)return {backup,card}
+  const before=await fresh(card)
+  if(before.pending||inventory(card)!==inventory(before))throw Error('The card changed after backup. Update stopped.')
+  const previous=new Uint8Array(await (await (await card.dir.getFileHandle('HACK.BIN')).getFile()).arrayBuffer())
+  if(await hash(previous)!==card.moduleHash)throw Error('Camera software changed. Update stopped.')
+  check(signal)
+  progress('Writing and verifying Hackmera '+entry.version,null)
+  try{
+   await writeChecked(card.dir,'HACK.BIN',next)
+  }catch(e){
+   // A failed close normally leaves the old file in place. Only attempt
+   // recovery on the same linked drive, never after a device switch.
+   let restored=false
+   try{
+    if(await readText(card.dir,marker)===card.link&&(await readText(card.dir,'HACKLOG.TXT'))?.trim()===card.report){
+     const file=await (await card.dir.getFileHandle('HACK.BIN')).getFile()
+     if(await hash(await file.arrayBuffer())!==card.moduleHash)await writeChecked(card.dir,'HACK.BIN',previous)
+     restored=true
+    }
+   }catch{}
+   throw Error(restored?'Update failed. The previous version is in place. Your backup is in '+backup+'.':
+    'Update interrupted. Keep the camera off. Restore HACK.BIN from '+backup+' before restarting.')
+  }
+  const after=await readDirectory(card.dir)
+  if(!after.installed||after.pending||after.link!==card.link||after.moduleHash!==entry.sha256)
+   throw Error('Could not confirm the update. Check the card before restarting. Your backup is in '+backup+'.')
+  return {backup,card:after,entry}
+ })
+}
