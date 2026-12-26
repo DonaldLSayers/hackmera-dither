@@ -40,16 +40,32 @@ function validBundle(files){
  if(names.some(k=>!/^HACK\.BIN$|^HACKMERA\.DAT$|^HMINTRO\.DAT$|^JH_5408\d{12}_[A-F0-9]{8}\.bin$/.test(k)) || names.filter(k=>/^JH_/.test(k)).length>1)
   throw Error('Invalid card bundle.')
 }
-export async function pack({base,target,manifest,module,films,settings,assets={}}){
+async function checkModule(target,manifest,module){
  if(!['v008','v012'].includes(target))throw Error('No matching camera module for this build.')
- if(settings.raw&&target!=='v008')throw Error('RAW capture currently requires v008. Turn off RAW before using v012.')
  if(module.length!==65536||await hash(module)!==manifest[target].sha256)throw Error('The camera module failed its integrity check.')
+}
+async function factoryFiles(target,base,module){
+ if(await classify(base)!==target)throw Error('The firmware and module must match.')
+ const restore={...updateFile(new Uint8Array(base.subarray(0,end)),original),'HACK.BIN':module}
+ validBundle(restore)
+ return restore
+}
+// Restore is independent of the installer, editor, startup image and sound
+// choices. The two-file ZIP is safe to copy before the read-back check.
+export async function packRestore({base,target,manifest,module}){
+ await checkModule(target,manifest,module)
+ const originalFiles=await factoryFiles(target,base,module)
+ const name=Object.keys(originalFiles).find(n=>n.startsWith('JH_'))
+ return {name,files:{'HACK.BIN':module,'HMXFER.DAT':originalFiles[name]}}
+}
+export async function pack({base,target,manifest,module,films,settings,assets={}}){
+ if(settings.raw&&target!=='v008')throw Error('RAW capture currently requires v008. Turn off RAW before using v012.')
+ await checkModule(target,manifest,module)
  const files={'HACK.BIN':module,'HACKMERA.DAT':encodeConfig(films,{...settings,target,animation:!!assets.intro||!!settings.animation})}
  if(assets.intro)files['HMINTRO.DAT']=assets.intro
  if(!base)return {files}
- if(await classify(base)!==target)throw Error('The firmware and module must match.')
+ const restore=await factoryFiles(target,base,module)
  const image=new Uint8Array(base.subarray(0,end))
- const restore={...updateFile(image.slice(),original),'HACK.BIN':module}
  const loader=Uint8Array.from(manifest[target].loader.match(/../g),b=>parseInt(b,16))
  if(loader.length!==172||await hash(loader)!==loaderHashes[target])throw Error('This loader does not match the selected firmware. Reload the page before trying again.')
  image.set(loader,0x21824)
@@ -74,7 +90,7 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
   replace(audio,at,size)
  })
  const install={...files,...updateFile(image,update)}
- validBundle(install);validBundle(restore)
+ validBundle(install)
  return {files,install,restore}
 }
 export async function writeCard(dir,files,expected){
@@ -133,14 +149,18 @@ export function inactiveFiles(install){
  if(!update||install[update].length!==end||!install['HACK.BIN']||!install['HACKMERA.DAT'])throw Error('Missing update files.')
  return Object.fromEntries(Object.entries(install).map(([name,b])=>[name===update?'HMXFER.DAT':name,b]))
 }
-export async function stageCard(dir,install,verifyOnly=false){
- const files=Object.entries(inactiveFiles(install))
+export async function checkDestination(dir){
  const names=[]
  for await(const n of dir.keys())names.push(n.toUpperCase())
  if(names.some(k=>k.startsWith('JH_')))throw Error('Remove existing JH_ updates from this card first.')
- await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Choose the top folder of a Charmera card containing DCIM.')})
+ await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Select the camera drive one level above DCIM. Keep at least one photo in DCIM so Chrome can see it.')})
+ return names
+}
+export async function stageCard(dir,install,verifyOnly=false){
+ const files=Object.entries(inactiveFiles(install))
+ const names=await checkDestination(dir)
  if(!verifyOnly){
-  if(names.includes('HACKLOG.TXT')||files.some(([name])=>names.includes(name)))throw Error('Existing Hackmera files found. Use Verify after reconnecting or back up this card before a new installation.')
+  if(names.includes('HACKLOG.TXT')||files.some(([name])=>names.includes(name)))throw Error('Existing Hackmera files found. If you already copied the installer, reconnect and choose “Already copied the files?”. Otherwise, back up the card and move the old files off it first.')
   for(const [name,b] of files)await writeChecked(dir,name,b)
  }
  await compareFiles(dir,files)

@@ -102,7 +102,13 @@ test('Identification avoids JPEGs with Hackmera companions on restored cards',as
  entries.push(['HMXFER.DAT',new File([''],'HMXFER.DAT')])
  const card=await inspectCard(entries)
  assert.equal(card.installed,false)
- assert.match(card.warning,/inactive installer/)
+ assert.match(card.warning,/HMXFER.DAT unchanged.*Transfer.*Restore/)
+})
+test('Backup paths preserve camera subfolders, original case and photo records only',async()=>{
+ const media=['DCIM/100Kodak/PICT0001.jpg','DCIM/PICT0001.jpg','RAW/PICT0001.DNG','HMETA/PICT0001.HMR','VIDEO/VID0001.AVI']
+ const extra=['HACK.BIN','HACKLOG.TXT','HMST0.DAT','HMXFER.DAT','notes/file.jpg','VIDEO/log.txt','DCIM/note.txt','HMETA/log.txt']
+ const card=await inspectCard([...media,...extra].map(name=>[name,new File(['x'],name.split('/').pop())]))
+ assert.deepEqual(card.backup.map(([path])=>path),media)
 })
 test('Older JPEG metadata stays unknown. No firmware guess from missing EXIF or file names',async()=>{
  const entries=['DCIM/PICT0002.jpg','DCIM/PICT0001.jpg','DCIM/VID0003.AVI'].map(name=>[name,new File(['JPEG'],name.split('/')[1])])

@@ -1,5 +1,5 @@
-import {createElement, Heart, Upload, Plus, ChevronDown, FolderSync, ImagePlus, Camera, SquareSplitHorizontal, ZoomIn, ZoomOut, Download, Pencil, Ellipsis, Undo2, Redo2, RotateCcw, FileImage, Usb, FolderOpen, X, Eye, EyeOff, Eraser, Copy, Trash2, Play, FileJson, Video, Scan, Check, Image, Package, HardDrive, CalendarDays, LayoutGrid, Clock3} from 'lucide'
-const icons={Heart,Upload,Plus,ChevronDown,FolderSync,ImagePlus,Camera,SquareSplitHorizontal,ZoomIn,ZoomOut,Download,Pencil,Ellipsis,Undo2,Redo2,RotateCcw,FileImage,Usb,FolderOpen,X,Eye,EyeOff,Eraser,Copy,Trash2,Play,FileJson,Video,Scan,Check,Image,Package,HardDrive,CalendarDays,LayoutGrid,Clock3}
+import {createElement, Heart, Upload, Plus, ChevronDown, FolderSync, ImagePlus, Camera, SquareSplitHorizontal, ZoomIn, ZoomOut, Download, Pencil, Ellipsis, Undo2, Redo2, RotateCcw, FileImage, Usb, FolderOpen, X, Eye, EyeOff, Eraser, Copy, Trash2, Play, FileJson, Video, Scan, Check, Image, Package, HardDrive, CalendarDays, LayoutGrid, Clock3, File as FileIcon} from 'lucide'
+const icons={Heart,Upload,Plus,ChevronDown,FolderSync,ImagePlus,Camera,SquareSplitHorizontal,ZoomIn,ZoomOut,Download,Pencil,Ellipsis,Undo2,Redo2,RotateCcw,FileImage,Usb,FolderOpen,X,Eye,EyeOff,Eraser,Copy,Trash2,Play,FileJson,Video,Scan,Check,Image,Package,HardDrive,CalendarDays,LayoutGrid,Clock3,File:FileIcon}
 export const $=id=>document.getElementById(id)
 export function el(tag,props={},...children){
  const node=Object.assign(document.createElement(tag),props)

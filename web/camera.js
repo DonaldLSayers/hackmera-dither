@@ -1,4 +1,5 @@
 import {installer} from './install.js'
+import {restorePage} from './restore.js'
 import {zipSync} from 'fflate'
 import {readDirectory,verificationFolder,inspectCard,sensor} from './card.js'
 import {soundSlots,rgb565,cardId,defaultSettings,encodeConfig} from './model.js'
@@ -27,9 +28,13 @@ export function camera(state,save,onRestore,onWritten,connect){
  let card=null
  const assets={}
 
- async function kit(version,original,list=films){
+ async function cameraModule(version){
   const manifest=await (await get('manifest.json')).json()
   const module=await bytes(await get(version+'.arm'))
+  return {manifest,module}
+ }
+ async function kit(version,original,list=films){
+  const {manifest,module}=await cameraModule(version)
   const stored=!original&&card?.installed?card.config:null
   const options={...settings,active:stored?.active||0,generation:stored?(stored.generation+1)&255:0}
   if(version==='v012')options.raw=options.detail=false
@@ -276,11 +281,13 @@ export function camera(state,save,onRestore,onWritten,connect){
  }
  action('sync',sync);action('send',sync);action('update-card',sync)
  const wizard=installer(kit,zip)
+ const recovery=restorePage(cameraModule,zip,connect)
  function load(next,keepEdits=false,keepInstaller=false){
   card=next
   if(next?.config)reload(keepEdits)
   else{$('detail').disabled=$('raw').disabled=false;mirror()}
   if(!keepInstaller)wizard.load(next)
+  recovery.load(next)
  }
  mirror()
  return {load,mirror,hasEdits}

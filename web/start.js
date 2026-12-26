@@ -44,15 +44,28 @@ if(supported){
  // Keep the feature list and recovery instructions readable. The editor,
  // storage, drive access and firmware builder are never started here.
  document.title='Chromium required · Hackmera'
- $('page-install').hidden=false
  $('wizard').classList.add('welcome')
  $('manual').hidden=document.querySelector('.skip').hidden=true
  document.querySelector('.connection h1').textContent='Chromium required'
  document.querySelector('.connection p').textContent='Use desktop Chromium or Google Chrome to open Hackmera.'
- document.querySelector('.connection .fineprint').textContent='You can still read the features and recovery instructions here.'
+ document.querySelector('.connection .fineprint').textContent='You can still read the features or open Restore for instructions.'
+ $('restore-work').hidden=true
+ $('restore-overview').open=true
+ const restoreLink=document.querySelector('nav a[href="#restore"]')
+ const instructions=()=>{
+  const restore=location.hash==='#restore'
+  $('page-install').hidden=restore
+  $('page-restore').hidden=!restore
+  if(restore)restoreLink.setAttribute('aria-current','page')
+  else restoreLink.removeAttribute('aria-current')
+ }
+ instructions()
+ window.addEventListener('hashchange',instructions)
+ $('restore-wizard').append(button('Get the link for Chromium',()=>show(),'Copy','primary'))
  $('choose-card').replaceChildren(icon('Copy'),'Get the link for Chromium')
  const show=()=>{
-  const link=el('input',{type:'text',readOnly:true,ariaLabel:'Hackmera link',value:location.origin+location.pathname})
+  const restore=location.hash==='#restore'
+  const link=el('input',{type:'text',readOnly:true,ariaLabel:'Hackmera link',value:location.origin+location.pathname+(restore?'#restore':'')})
   link.onclick=()=>link.select()
   const copy=button('Copy link',async()=>{
    try{
@@ -67,9 +80,9 @@ if(supported){
   dialog('Open Hackmera in Chromium',
    el('p',{},'Hackmera supports desktop Chromium browsers for reading the camera card, verifying installation files and syncing settings.'),
    el('p',{},'Copy this link and open it in desktop Chromium or Google Chrome.'),
-   link,copy,button('View features',close,null,'muted'))
+   link,copy,button(restore?'Read restore instructions':'View features',close,null,'muted'))
  }
  $('connect').onclick=$('choose-card').onclick=show
- for(const a of document.querySelectorAll('header a[href^="#"]'))a.onclick=e=>{e.preventDefault();show()}
+ for(const a of document.querySelectorAll('header a[href^="#"]'))if(!['#restore','#install'].includes(a.hash))a.onclick=e=>{e.preventDefault();show()}
  show()
 }

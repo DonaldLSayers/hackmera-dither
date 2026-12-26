@@ -156,7 +156,7 @@ try{
  for(const width of widths){
   const height=width===1024?600:width===1440?768:844
   await p.setViewportSize({width,height})
-  for(const tab of ['films','gallery','camera','install']){
+  for(const tab of ['films','gallery','camera','restore','install']){
    await click('nav a[href="#'+tab+'"]')
    await p.waitForSelector('#page-'+tab+':visible')
    await fits()
@@ -174,7 +174,7 @@ try{
    if(process.env.SCREENSHOTS&&[390,1440].includes(width))await p.screenshot({path:'build/'+tab+width+'.png',fullPage:true})
   }
  }
- console.log('PASS four pages at',widths.length,'screen widths')
+ console.log('PASS five pages at',widths.length,'screen widths')
  if(process.env.REFERENCE&&process.env.PHOTO){
   await p.reload({waitUntil:'networkidle'})
   await click('#manual')
@@ -184,12 +184,18 @@ try{
   await pickFile('#base',process.env.REFERENCE)
   await click('#next-base')
   await p.waitForSelector('#confirm:enabled')
-  await click('#confirm')
   assert.ok(await p.isDisabled('#package'))
-  const recovery=unzipSync((await download('#recovery')).data)
-  const restore=Object.keys(recovery).find(n=>/^JH_/.test(n))
-  assert.equal(await hash(recovery[restore]),await hash(await readFile(process.env.REFERENCE)))
-  await click('#next-recovery')
+  await click('#confirm')
+  await click('nav a[href="#restore"]')
+  await pickFile('#restore-jpeg',process.env.PHOTO)
+  await p.waitForSelector('#restore-family:has-text("SP140A")')
+  assert.ok(await p.isDisabled('#restore-local'))
+  await click('#restore-confirm')
+  await click('#restore-alternative summary')
+  const [dl]=await Promise.all([p.waitForEvent('download'),pickFile('#restore-local',process.env.REFERENCE)])
+  const recovery=unzipSync(await readFile(await dl.path()))
+  assert.equal(await hash(recovery['HMXFER.DAT']),await hash(await readFile(process.env.REFERENCE)))
+  await click('nav a[href="#install"]')
   await click('#reader-guide summary')
   const install=unzipSync((await download('#package')).data)
   const update=Object.keys(install).find(n=>/^JH_/.test(n))

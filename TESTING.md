@@ -28,10 +28,12 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 
 **If Hackmera is already running**, review **Sync to card** to update the card module. Read the proposed changes before applying them. Restart the camera after a verified copy. No new internal installation is needed for the scrollbar.
 
-**If the camera runs Kodak software**, the following installation is optional. It replaces camera software and can reset settings. Only proceed on a fully charged camera with a media backup and a confirmed sensor. Keep the matching recovery ZIP on your computer. An original photo and the gallery alone do not install anything.
+**If the camera runs Kodak software**, the following installation is optional. It replaces camera software and can reset settings. Only proceed on a fully charged camera with a media backup and a confirmed sensor. You can download the public Kodak software separately in Restore. Opening the gallery or backing up photos leaves the camera unchanged.
 
 - [ ] Open [Install](https://charmera.jakub.computer/#install) and choose the camera drive containing `DCIM`. Check the photo and sensor identification. Confirm only a photo you know came from this camera with Kodak software. If the result is uncertain, stop before choosing a build.
-- [ ] Follow the five installation steps on the site. On a read-only USB connection, extract the inactive ZIP on your computer, then copy its contents to the camera drive beside `DCIM`. Leave `HMXFER.DAT` unchanged until the site verifies the files after safe ejection and reconnection.
+- [ ] Check the four steps in Install. After Firmware, you should go straight to Transfer. No restore download is required.
+- [ ] Choose **Back up photos**. With the card connected you should only need one click for a small backup. For a large one, Chrome may ask where to save the ZIP. Choose your computer. Open the photo ZIP, check JPEG, RAW and video counts and try opening a few photos. Keep any photos stored inside the camera separately. No installer should appear in the photo ZIP.
+- [ ] Once your backup and battery are ready, tick the confirmation. On Linux, expect **Download installer ZIP**. Extract the installer ZIP on your computer and copy its contents to the camera drive beside `DCIM`. Try **Where should the files go?** to see the layout. With **Copy installer to camera**, allow Chrome to copy the files. In both cases leave `HMXFER.DAT` unchanged until the site verifies the files after safe ejection and reconnection.
 - [ ] Use only the exact activation name the installer shows after verification. Safely eject, disconnect and follow the startup instructions. Leave the camera untouched until Upgrade reaches 100%. If it stalls, keep it powered and report the percentage.
 - [ ] After restarting, reconnect and use **Check installation**. Confirm **0.2.3-dev** in the status bar. After a successful startup, follow the site's cleanup instructions for the installer. Keep `HACK.BIN` and `HACKMERA.DAT`. Safely eject before using the camera.
 
@@ -62,5 +64,12 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 - [ ] Compare the app's camera settings with the LCD. Change one reversible option in the app. In the sync review, check which simulations are marked Keep, Add, Update or Remove.
 - [ ] With direct access, choose **Write and verify**. With read-only access, choose **Download card files**, extract the ZIP, copy its contents beside `DCIM`, safely eject, reconnect and choose **Verify copied files**. Restart and check the new setting on the camera.
 - [ ] Check that your test simulation appears alongside the original filters with the right icon. Try exporting it individually under **On camera**. In **Manage**, mark only the test simulation for removal, undo the mark and optionally apply removal. Check that the other simulations and photos remain.
+
+## 6. Restore tab without changing your camera
+
+- [ ] Open [Restore](https://charmera.jakub.computer/#restore) after Camera. Select an unedited JPEG from before installing Hackmera. Check that the app identifies the earlier sensor where supported. Try a photo from a different camera. An inconclusive result should clear the old choice and hide the download.
+- [ ] Read a card with a successful Hackmera installation. Check the detected version and confirm the card came from the camera you want to restore. You can also choose another original JPEG.
+- [ ] Choose **Download Kodak restore ZIP**. Open it on your computer. It should contain exactly `HACK.BIN` and `HMXFER.DAT`. The archive option for the original .bin is separate. Keep that .bin off the camera card.
+- [ ] Reopen Restore and identify the camera again. Open **Have a saved ZIP or Kodak file?** and select the extracted `HMXFER.DAT` to resume. Stop here for a test. You don’t need to copy restore files onto the card or reinstall Kodak software.
 
 If something looks wrong, record the step, browser, camera build shown in the status bar, what you expected and what you saw. A close-up of the menu is especially useful for scrollbar issues. You do not need to share private photos.

@@ -23,21 +23,21 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 ## Installation and recovery
 
 1. **Identify the camera.** Insert a microSD card and connect by USB-C. Choose the top folder of its drive, one level above DCIM. With no installation record, the app checks one JPEG locally. Confirm that the photo came from this camera running its factory software. The wrong sensor driver can freeze Photo or Video. Choose a different original JPEG if needed. Only select a sensor manually if you have identified it independently.
-2. **Download the Kodak firmware to hack it.** Hackmera needs a clean base to build both the installer and the recovery ZIP. A personal chip backup is optional. Choose **Get v008 from GitHub** or **Get v012 from GitHub** as appropriate, or open a matching local .bin. Only the download button requests the public file from GitHub. It uses a fixed revision and checks the full file by SHA-256 (a file fingerprint). Both paths check the program separately. Camera files stay on your computer. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
-3. **Save a way back.** Back up all media including internal photos. Fully charge the camera. Save the recovery ZIP on your computer. It restores the selected public Kodak build, resets settings and replaces special-edition artwork. A complete copy of your own chip is the only way to preserve your exact original image.
-4. **Transfer the installer.** Use a backed-up FAT32 card with a DCIM folder and no previous Hackmera files or JH_ updates. The app builds everything locally.
-   - Over USB-C with direct access, select the camera drive and allow Chromium to copy the files. With read-only access, choose **Download inactive ZIP**, extract it on your computer and copy the contents next to DCIM. Keep at least one photo in DCIM so the read-only picker can see it.
-   - For both USB-C options, keep the name HMXFER.DAT so an incomplete transfer cannot start an update. Eject safely, disconnect and reconnect, then verify the saved files in the app. If you have to close the tab, repeat the checks with the same settings and choose **Verify again**.
-   - With a microSD reader, use the separate reader option. Extract the installation ZIP and copy its contents to the top of the card. The update is already active. Eject and reinsert the card in the reader to verify the copy before putting it into the camera.
-5. **Start the update.** For USB-C, only after verification, rename HMXFER.DAT to the exact name shown. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional. Eject safely and unplug. With the card inside, power on and leave the camera untouched through 100%. Hold Power for about two seconds to turn off and restart. Reconnect and use **Check installation**. Once startup is confirmed, remove the installation JH_ file. Keep the module and settings on the card.
+2. **Download the Kodak firmware to hack it.** Hackmera needs a clean base to build your installer. You don’t need a personal backup of the camera software. Use the GitHub button or open a matching local .bin. The GitHub download uses a fixed revision and checks the full file by SHA-256 (a file fingerprint). Both paths check the program separately. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
+3. **Copy the installer.** Use the card you take photos with. Keep one photo in DCIM so Chrome can see the folder. Fully charge the camera and back up your photos and videos. Settings reset and special-edition artwork can change. Move any old Hackmera files and JH_ updates off the card before a fresh installation.
+   - Choose **Back up photos** to save the visible JPEGs, RAWs, videos and photo records to a local ZIP. Open the download and check it before continuing. Photos stored inside the camera require a separate backup. If you have a backup already, you can skip the download.
+   - With **Download installer ZIP**, extract the USB installer on your computer and copy the files beside DCIM. With **Copy installer to camera**, choose the camera drive and let Chrome save the files. **Other ways to copy** lists the alternatives.
+   - For USB-C, leave HMXFER.DAT under its temporary name so an incomplete transfer cannot start an update. Safely eject, disconnect and reconnect. Choose **Check files on camera** and select the drive containing DCIM. After closing the tab, repeat the checks with the same settings and choose **Already copied the files?** in Transfer.
+   - With a microSD reader, use the separate reader option. Extract the reader ZIP and copy its contents beside DCIM. The update is already active. Eject and reinsert the card in the reader to check the copy before putting it into the camera.
+4. **Start the update.** For USB-C, only after verification, rename HMXFER.DAT to the exact name shown. The top folder must contain exactly one JH_ update, HACK.BIN and HACKMERA.DAT. HMINTRO.DAT is optional. Eject safely and unplug. With the card inside, power on and leave the camera untouched through 100%. Hold Power for about two seconds to turn off and restart. Reconnect and use **Check installation**. Once startup is confirmed, remove the installation JH_ file. Keep the module and settings on the card.
 
-### Going back to Kodak software
+### Restore Kodak software
 
-Starting without the card skips the extension for that session. The small loader stays in internal memory and replaces the normal update check. Use only a trusted card, since the loader executes HACK.BIN.
+Open the [Restore tab](https://charmera.jakub.computer/#restore) at any time. Starting without a card skips the extension for one session. The small loader stays in internal memory. Use only a trusted card, since the loader executes HACK.BIN.
 
-For full removal, back up media, charge completely and use the matching recovery ZIP. A separate FAT32 card keeps your working card intact. If reusing a card, back it up and remove old Hackmera files and updates first. Extract the recovery ZIP on your computer. Copy its HACK.BIN and its single JH_ update to the top of the card. Verify both copies before starting. Over USB-C, keep the update under the temporary name HMXFER.DAT until it survives a safe eject, reconnect and comparison. Restore its exact name from the ZIP before ejecting again.
-
-Repeat the startup sequence in step 5. Once the original menu is back, remove both recovery files. Clear previous Hackmera software, preferences and startup logs from any card you reuse. Preserve DCIM, RAW and HMETA. A recovery ZIP requires a camera that can still reach its updater. A failed flash may require hardware repair.
+1. Choose an original JPEG from this camera or read the last successful Hackmera startup from the card. Confirm that it belongs to the camera. Stop if the results disagree. Choose **Download Kodak restore ZIP**. This returns the public Kodak v008 or v012 build and resets settings. It may differ from the original version or artwork. The original .bin is also available for archiving after the download.
+2. Fully charge the camera and back up media. Extract the restore ZIP on your computer. Move any old JH_ update or HMXFER.DAT off the card first. Keep a photo in DCIM. Copy HACK.BIN and HMXFER.DAT beside DCIM, replacing the existing HACK.BIN. Safely eject and reconnect the camera or reader. Choose **Check files on card**. The app checks both files. To reopen a saved ZIP later, use **Have a saved ZIP or Kodak file?** and select the extracted HMXFER.DAT. For an older restore ZIP, choose its JH_ file and use the fresh ZIP the app makes.
+3. Rename HMXFER.DAT on the card to the exact name shown only after verification. Safely eject, disconnect, insert the card into the powered-off camera if needed and turn it on. Leave it untouched until Upgrade finishes at 100%. Switch off and restart. Once the original menu returns, remove both restore files and clear previous Hackmera settings and startup logs as described on the Restore tab. Preserve DCIM, RAW and HMETA. A camera that cannot start may need hardware repair.
 
 ## Controls
 
@@ -51,7 +51,7 @@ Turn on the camera with the card inside, wait for the menu and plug in USB-C. Wi
 
 With direct folder access, choose **Card → Remember this card** to let Chromium reconnect to a previously verified installation. While the app is visible it checks the saved folder for a matching startup record. The browser may ask for permission again. Use **Disconnect and forget card** to clear the saved connection.
 
-On Linux, **Connect camera** opens a read-only folder selection by default. Chrome blocks direct access to drives under `/run` and may say the folder contains system files. Choose the top folder of the camera drive. Chrome calls this “Upload” but the files stay on your computer. Re-select the folder to refresh it. For an existing installation, use **Sync to card → Download card files**, extract the ZIP, copy its contents next to DCIM and safely eject. Reconnect and choose **Verify copied files**. If your drive supports writing, **Try direct access instead** enables the direct workflow.
+On Linux, **Connect camera** opens a read-only folder selection by default. Chrome blocks direct access to drives under `/run` and may say the folder contains system files. Choose the top folder of the camera drive. Chrome calls this “Upload” but the files stay on your computer. Re-select the folder to refresh it. For an existing installation, use **Sync to card → Download card files**, extract the ZIP, copy its contents next to DCIM and safely eject. Reconnect and choose **Verify copied files**. On an installed camera, **Card → Choose drive for syncing** lets you select a drive that Chrome can write to.
 
 ## Gallery and settings
 
@@ -155,6 +155,8 @@ node tests/pack-local.mjs
 node tests/staged-install.mjs
 node tests/linux-install.mjs
 node tests/install-browser.mjs
+node tests/restore-browser.mjs
+node tests/backup-browser.mjs
 python3 tests/detail.py --direct
 ```
 

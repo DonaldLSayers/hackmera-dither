@@ -16,6 +16,7 @@ try{
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  const click=s=>page.locator(s).click()
+ await page.addInitScript(()=>Object.defineProperty(navigator,'userAgentData',{value:{platform:'macOS'}}))
  await page.goto(base,{waitUntil:'networkidle',timeout:30000})
  for(const target of ['v008','v012']){
   const films=exercised(),settings={...defaultSettings(),target,active:cardId(films[1].id)}
@@ -35,7 +36,7 @@ try{
    await writeTestFile('HACKLOG.TXT','Hackmera 0.2.2-dev '+target+' at 00120000\r\nReady. Films 4.')
    window.readCard=async()=>Array.from(new Uint8Array(await (await (await disk.getFileHandle('HACKMERA.DAT')).getFile()).arrayBuffer()))
   },{data:[...data],target})
-  await click((await page.textContent('#other-access')).includes('Try direct')?'#other-access':'#choose-card')
+  await click('#choose-card')
   await page.waitForSelector('#page-gallery:visible')
   assert.equal(await page.isDisabled('#raw'),target==='v012')
   assert.equal(await page.isDisabled('#detail'),target==='v012')

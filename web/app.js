@@ -57,7 +57,7 @@ const view=viewer(current,importFilm,useRecipe,latestRaw,settings)
 const past=[],future=[],neutral=defaultLook()
 let advanced=false,category='Colour',mixer='red'
 function route(){
- const page=['gallery','films','camera','install'].find(p=>location.hash==='#'+p)||'install'
+ const page=['gallery','films','camera','install','restore'].find(p=>location.hash==='#'+p)||'install'
  if(page!=='films')view.stop()
  for(const a of document.querySelectorAll('nav a')){
   const id=a.hash.slice(1)
@@ -298,7 +298,7 @@ const photos=gallery(async(f,shot)=>{
  location.hash='films'
 },connect)
 const device=camera(state,save,builtins,attach,connect)
-const idle=()=>!card&&!$('step-0').hidden&&!$('modal').open
+const idle=()=>!card&&!$('step-0').hidden&&!$('modal').open&&location.hash!=='#restore'
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
 function autoConnect(next){
  if(!idle())return
@@ -379,12 +379,12 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
   if(forceInput||refresh)throw e
   return new Promise((resolve,reject)=>{
    const cancel=()=>reject(new DOMException('Cancelled','AbortError'))
-   const retry=button('Open read-only folder',async()=>{
+   const retry=button('Choose camera folder',async()=>{
     $('modal').removeEventListener('close',cancel)
     close()
     try{resolve(await connect(destination,true))}catch(err){reject(err)}
    },'FolderOpen','primary')
-   dialog('Open the card read-only?',el('p',{},'If Chrome says the folder contains system files, it may be blocking the location of the drive. You can still select the folder for reading and copy changes yourself.'),
+   dialog('Choose the drive another way',el('p',{},'If Chrome says the folder contains system files, use its other folder picker below. Hackmera can still read photos and settings. You’ll copy any changes yourself.'),
     el('p',{},'Chrome may call this “Upload”. Hackmera reads the files on this device.'),retry,button('Cancel',close,null,'muted'))
    $('modal').addEventListener('close',cancel,{once:true})
   })
@@ -404,7 +404,7 @@ async function latestRaw(){
  return selected.raw[0]
 }
 function details(){
- if(!card)return connect()
+ if(!card)return connect(location.hash==='#restore'?'stay':'auto')
  const cap=el('input',{type:'number',min:1,max:2048,placeholder:'GB',ariaLabel:'Capacity in GB'})
  const info=[el('p',{},card.target?'Camera build target · '+sensor(card.target)+' / '+card.target+'. The card records the firmware family, not a sensor serial number.':'The card has no confirmed build label.'),
   el('p',{},card.battery?'Battery when '+card.battery.file+' was saved · '+card.battery.bars+' of 3 bars.':'USB disk mode does not provide live battery readings. New camera records can show the bars at capture.'),
@@ -419,7 +419,10 @@ function details(){
  if(!$('remember-card').hidden)info.push(button('Remember this card for automatic reconnection',rememberCard,'Usb'))
  if(linking.saved)info.push(button('Forget saved card',async()=>{await linking.forget();close()}))
  info.push(button(card.dir?'Refresh card':'Reconnect card',async()=>{await connect('stay');close()},'FolderOpen'))
- info.push(button(card.dir?'Open read-only folder':'Try direct access',async()=>{await connect('stay',!!card.dir);close()}))
+ if(card.installed&&!card.dir){
+  info.push(el('p',{},'Want Hackmera to copy settings for you? Choose the drive again using Chrome’s other folder picker. If Chrome blocks it, you can still download and copy your settings yourself.'),
+   button('Choose drive for syncing',async()=>{close();await connect('stay',false)},'Usb'))
+ }
  info.push(button(linking.saved?'Disconnect and forget card':'Disconnect',async()=>{await linking.forget();attach(null);close()},'X'))
  dialog('Camera card',...info)
 }
@@ -430,10 +433,7 @@ action('settings-connect',async()=>{
  if(!next.installed)location.hash='install'
 })
 action('choose-card',()=>connect())
-if(preferFileInput())$('access-info').textContent='Chrome on Linux can block direct access to USB drives. Select the camera folder and confirm “Upload” to read it locally. Photos stay on this device. You’ll copy any changes yourself.'
-$('other-access').hidden=false
-$('other-access').textContent=preferFileInput()?'Try direct access instead':'Chrome blocked the folder? Open read-only'
-action('other-access',()=>connect('auto',!preferFileInput()))
+if(preferFileInput())$('access-info').textContent='On Linux, Chrome may ask you to confirm “Upload”. Your photos stay on this computer. Hackmera checks the card and may read one photo to identify your camera. Connecting won’t change any files.'
 action('finish-card',()=>connect('finish'))
 builtins();refresh();connectionUI()
 
