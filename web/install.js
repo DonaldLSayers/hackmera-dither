@@ -1,11 +1,13 @@
+import {copyInstaller,directIssue} from './install-transfer.js'
+import {grant} from './maintenance.js'
 import {mediaBackup} from './backup.js'
 import {references,source} from './reference.js'
 import {note,progress,focusTitle,checkPhoto,chooseSensor,readFirmware} from './guide.js'
 import {$,el,icon,action,pick} from './ui.js'
 
-export function installer(kit,zip,firstBoot){
+export function installer(kit,zip,firstBoot,access){
  let card=null,family=null,manual=false,base=null,target=null
- let request=null,revision=0,prepared=false,busy=false
+ let useZip=false,request=null,revision=0,prepared=false,busy=false
  const backup=mediaBackup('install-backup',refresh)
  const steps=Array.from($('install-steps').children)
  function focusPhotoCheck(){
@@ -23,8 +25,27 @@ export function installer(kit,zip,firstBoot){
   if(!ready())return 4
   return prepared?6:5
  }
+ const issueForDrive=()=>!card&&!family?'':directIssue(card,family&&references[family].target)
  function refresh(){
-  const waiting=busy||backup.active
+  const issue=issueForDrive()
+  const direct=!issue&&!useZip
+  const copied=direct&&prepared
+  $('install-method').hidden=!!issue||prepared
+  $('install-auto').setAttribute('aria-pressed',String(direct))
+  $('install-zip').setAttribute('aria-pressed',String(!direct))
+  $('install-auto').disabled=$('install-zip').disabled=busy||backup.active
+  $('install-help').hidden=prepared
+  const drive=card?.dir?.name?'“'+card.dir.name+'”':'the camera drive'
+  $('install-help').textContent=direct?
+   'Keep USB-C connected. If Chrome asks, allow changes to '+drive+'. Hackmera will copy the installer and check each file.'+
+   (card?.modified?' Previous settings and startup files will be saved in a separate folder on the card.':''):
+   issue||'Download the installer and copy it to the camera yourself. Chrome won’t need permission to edit the drive.'
+  $('install-direct').hidden=!direct||copied
+  $('stage').hidden=$('extract-zip').hidden=$('manual-copy').hidden=$('copy-retry').hidden=direct
+  $('install-start').textContent=direct?'Start the update':'Copy the files and start the update'
+  $('unplug-install').hidden=direct&&!copied
+  $('install-hold').hidden=!direct||copied
+  const waiting=busy||backup.active||copied
   const n=currentStep()
   if($('wizard').dataset.step!==String(n)){
    $('wizard').dataset.step=n
@@ -35,9 +56,10 @@ export function installer(kit,zip,firstBoot){
   $('original-photo').disabled=waiting||$('original-label').hidden
   $('photo-reminder').hidden=$('original-label').hidden||$('original-photo').checked
   $('get-reference').disabled=$('base').disabled=waiting||!confirmed()
-  backup.disabled=busy||!compatible()
+  backup.disabled=busy||copied||!compatible()
   $('confirm').disabled=waiting||!compatible()
-  $('stage').disabled=waiting||!ready()
+  $('stage').disabled=direct||waiting||!ready()
+  $('install-direct').disabled=!direct||waiting||!ready()
   for(const [id,done] of [['choose-card',n>1],['get-reference',n>3],['stage',prepared]]){
    $(id).className=done?'secondary':'primary'
   }
@@ -97,6 +119,7 @@ export function installer(kit,zip,firstBoot){
  }
  function load(next){
   card=next
+  useZip=false
   backup.load(next)
   $('choose-card').querySelector('span').textContent=next?'Choose another card':'Connect camera'
   $('old-files').hidden=!next?.modified
@@ -161,30 +184,63 @@ export function installer(kit,zip,firstBoot){
  }
  action('get-reference',()=>readBase(null))
  action('base',()=>pick('.bin',readBase))
- action('stage',async()=>{
-  if(!ready()||busy||backup.active)return
-  const id=revision
+ function switchMethod(zip){
+  if(busy||backup.active||prepared)return
+  useZip=zip
+  clearTransfer();refresh()
+ }
+ action('install-auto',()=>switchMethod(false))
+ action('install-zip',()=>switchMethod(true))
+ async function prepare(direct){
+  if(!ready()||busy||backup.active||direct!==(!issueForDrive()&&!useZip)||direct&&prepared)return
+  const id=revision,selected=card
+  if(direct)access.begin(selected,'install')
   clearTransfer()
   busy=true;refresh()
-  note('zip-status','Preparing the installer on this computer…')
+  const status=message=>note('zip-status',message)
   try{
-   const {install,release}=await kit(target,base)
+   if(direct){
+    status('Waiting for permission to copy files to the camera…')
+    if(!await grant(selected.dir,true))throw new DOMException('Write access denied','NotAllowedError')
+   }
+   status('Preparing the installer on this computer…')
+   const bundle=await kit(target,base)
    if(id!==revision)return
-   const label=target+'-installer'
-   zip(install,label)
+   const {install,release}=bundle
+   if(direct){
+    const folder=await copyInstaller(selected,target,bundle,status)
+    note('zip-status','Copied and verified all '+Object.keys(install).length+' files.'+(folder?' Previous Hackmera files are in '+folder+' on the card.':''),'success')
+   }else{
+    const label=target+'-installer'
+    zip(install,label)
+    showFiles(install)
+    $('stage-label').textContent='Download installer ZIP again'
+    note('zip-status','Installer ready · Hackmera-'+label+'.zip','success')
+   }
    prepared=true
-   showFiles(install)
-   firstBoot.start(card,install,release)
-   $('stage-label').textContent='Download installer ZIP again'
-   note('zip-status','Installer ready · Hackmera-'+label+'.zip','success')
+   firstBoot.start(direct?{...selected,report:''}:selected,install,release)
   }catch(e){
-   if(id===revision)note('zip-status','No update started. '+e.message,'caution')
+   if(id!==revision)return
+   if(direct&&['NotAllowedError','SecurityError','AbortError','NoModificationAllowedError'].includes(e.name)){
+    useZip=true
+    note('zip-status','Chrome couldn’t write to the camera. You can use the ZIP now or choose Direct transfer to try again.','caution')
+   }else if(direct&&['NotFoundError','NotReadableError','InvalidStateError'].includes(e.name)){
+    note('zip-status','The camera drive is unavailable. Check the USB-C connection and choose the drive again in step 1.','caution')
+   }else if(direct&&e.name==='QuotaExceededError'){
+    note('zip-status','The camera drive is full. Make space on the card before trying again.','caution')
+   }else note('zip-status',e.message,'caution')
   }finally{
+   if(direct)access.end()
    if(id===revision){
     busy=false;refresh()
-    $(prepared?'extract-zip':'zip-status').scrollIntoView({block:'nearest'})
+    if(direct&&prepared){
+     $('install-start').focus({preventScroll:true})
+     $('step-4').scrollIntoView({block:'start'})
+    }else $(prepared?'extract-zip':'step-4').scrollIntoView({block:'nearest'})
    }
   }
- })
+ }
+ action('stage',()=>prepare(false))
+ action('install-direct',()=>prepare(true))
  return {load,get target(){return target}}
 }

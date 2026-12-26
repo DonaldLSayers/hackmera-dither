@@ -1,5 +1,5 @@
 // Simulate both a remembered drive and restarting a tab after extracting
-// the ZIP. The installer may read the directory, but never ask to write.
+// the ZIP. Choosing Manual ZIP must never request write access.
 import {chromium} from 'playwright'
 import {preview} from 'vite'
 import {resolve,join} from 'node:path'
@@ -28,6 +28,8 @@ try{
   await pick('#base',reference)
   await click('#confirm')
   assert.equal(await page.textContent('#step-count'),'Step 5 of 6')
+  assert.ok(await page.isEnabled('#install-direct'))
+  await click('#install-zip')
   assert.equal(await page.textContent('#stage-label'),'Download installer ZIP')
  }
  await page.addInitScript(()=>Object.defineProperty(navigator,'userAgentData',{configurable:true,value:{platform:sessionStorage.linux?'Linux':'macOS'}}))

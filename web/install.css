@@ -70,9 +70,11 @@
 #restore-steps :is(output,p,h3,button){overflow-wrap:anywhere}
 #restore-steps details p+p{margin-top:10px}
 #restore-options{gap:9px 12px}
-#restore-method{display:flex;padding:4px;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:11px}
-#restore-method button{flex:1;border:1px solid transparent;line-height:1.35;padding:9px 7px;background:none;color:var(--muted)}
-#restore-method button[aria-pressed=true]{color:var(--ink);background:#fffefa;border-color:var(--line);box-shadow:0 1px 3px #36383110}
+#install-help{overflow-wrap:anywhere}
+#manual-copy{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.transfer-method{display:flex;padding:4px;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:11px}
+.transfer-method button{flex:1;min-width:0;border-radius:7px;border:1px solid transparent;line-height:1.35;padding:9px 7px;background:none;color:var(--muted)}
+.transfer-method button[aria-pressed=true]{color:var(--ink);background:#fffefa;border-color:var(--line);box-shadow:0 1px 3px #36383110}
 #restore-steps .startup li:first-child{border-top:none}
 #restore-steps .agree{font-weight:520}
 #restore-steps .agree:has(input:disabled){cursor:default}
@@ -261,6 +263,7 @@
  .install-heading{margin-bottom:25px}
  .wizard .task{padding:16px;gap:13px}
  .wizard .step{gap:16px}
+ .transfer-method button{flex-direction:column;gap:4px;font-size:13px}
  .wizard .actions{gap:4px 12px}
  .wizard .actions button{width:100%}
  :is(#install-steps,#update-steps,#restore-steps){--gutter:40px;--marker:28px}

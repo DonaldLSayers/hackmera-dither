@@ -167,7 +167,7 @@ export async function inspectCard(entries,dir=null,hasDCIM=false){
   const {capacity,cluster}=JSON.parse(text(await read('HMVOL.TXT',200)))
   if(Number.isSafeInteger(capacity)&&capacity>0&&capacity<2**44&&[512,1024,2048,4096,8192,16384,32768,65536].includes(cluster))volume={capacity,cluster}
  }catch{}
- return {dir,photos,copiedPhotos,raw,videos,mediaFiles,backup,config,configData,warning,pending,staged,restore,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
+ return {dir,hasDCIM,isBackup:files.has('BACKUP.JSON'),photos,copiedPhotos,raw,videos,mediaFiles,backup,config,configData,warning,pending,staged,restore,installed,modified,target,version:log?.[1],sample,family,metadata,battery,volume,
   sizes:entries.map(([,f])=>f.size),report,bootTime:files.get('HACKLOG.TXT')?.lastModified,link,moduleHash,settingsApplied,updates,systemFiles}
 }
 // A removal edits only the existing card layout. Never merge browser drafts,
@@ -226,6 +226,11 @@ export function sameCard(a,b){
  return !!(a.installed&&b.installed&&a.link===b.link&&a.target===b.target&&a.moduleHash===b.moduleHash&&
   a.report===b.report&&a.config.hash===b.config.hash&&a.config.active===b.config.active&&
   JSON.stringify(a.config.settings)===JSON.stringify(b.config.settings))
+}
+// A factory camera has no persistent ID. Compare the files seen by the user
+// before making changes, even when a different drive reuses the same path.
+export function fileList(entries){
+ return JSON.stringify(entries.map(([path,f])=>[path.toLowerCase(),f.size,f.lastModified]).sort())
 }
 // Settings and software have separate write paths. Recheck the reviewed
 // snapshot under a single browser-wide lock just before changing anything.

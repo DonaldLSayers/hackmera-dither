@@ -22,7 +22,7 @@ function matchesCard(local,stored){
  const a=encoded(local),b=encoded(stored)
  return a.length===b.length&&a.every((byte,i)=>byte===b[i])
 }
-export function camera(state,save,onRestore,onWritten,connect,restoreAccess,firstBoot){
+export function camera(state,save,onRestore,onWritten,connect,transferAccess,firstBoot){
  const {settings,films}=state
  state.cameraBase??=structuredClone(settings)
  let card=null
@@ -283,8 +283,8 @@ export function camera(state,save,onRestore,onWritten,connect,restoreAccess,firs
   dialog(connected?'Review sync':'Prepare card files',...actions,...buttons)
  }
  action('sync',sync);action('send',sync);action('update-card',sync)
- const wizard=installer(kit,zip,firstBoot)
- const recovery=restorePage(cameraModule,zip,connect,restoreAccess)
+ const wizard=installer(kit,zip,firstBoot,transferAccess)
+ const recovery=restorePage(cameraModule,zip,connect,transferAccess)
  function load(next,keepEdits=false,keepInstaller=false){
   card=next
   if(next?.config)reload(keepEdits)

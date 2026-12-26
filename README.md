@@ -28,8 +28,10 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 2. **Identify your camera.** If the card has no installation record, the app looks for an original JPEG. Confirm that you took it on this camera running Kodak software. You can also choose an unedited JPEG from a backup. Only select a sensor manually if you have identified it independently. The wrong sensor driver can freeze Photo or Video.
 3. **Download the Kodak firmware to hack it.** Get the matching software from GitHub or open a saved .bin file. Hackmera checks the downloaded file against a known fingerprint and checks the program separately. You don’t need a personal firmware backup. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
 4. **Back up and fully charge.** Choose **Back up photos and videos** to save only JPEGs, RAW photos and videos to a local ZIP. Check the download. Back up any photos still inside the camera separately. Settings reset and special-edition artwork can change. Losing power during installation can leave the camera unable to start.
-5. **Download the installer.** Choose **Download installer ZIP**. Extract the ZIP on your computer. If an older installer contains `HMXFER.DAT`, download a fresh ZIP.
-6. **Copy the files and start the update.** Move any old Hackmera files and `JH_` updates off the card first. Copy every file from the extracted folder directly beside `DCIM`. Keep the names as supplied. You should see `HACK.BIN`, `HACKMERA.DAT`, one `JH_…bin` update and optionally `HMINTRO.DAT`. The app checks the firmware before download. It cannot check what reached the card. Once your computer finishes writing the files without errors, unplug USB-C. Leave the card inside and power on. Keep the camera untouched until Upgrade reaches 100%. Hold Power for about two seconds to turn off, then restart.
+5. **Transfer Hackmera.** Choose one method.
+   - **Direct transfer** is selected when Chrome can use the camera drive you chose in step 1. Keep USB-C connected, click **Copy Hackmera to camera** and allow changes if Chrome asks. Hackmera checks the drive, copies and verifies each file, then writes and checks the single `JH_…bin` update last. After a previous restore, it saves the settings and startup files it replaces in a separate folder on the card. No previous Hackmera install or link is needed.
+   - **Manual ZIP** is available by choice and appears automatically for read-only access. Choose **Download installer ZIP** and extract it on your computer. Move any old Hackmera files and updates off the card first. Leave your photo folders alone. Copy the extracted files beside `DCIM` with their names unchanged. Expect `HACK.BIN`, `HACKMERA.DAT`, one `JH_…bin` update and optionally `HMINTRO.DAT`. Only direct transfer can check the files on the card.
+6. **Start the update.** Wait for the direct copy to pass verification or for your manual copy to finish without errors. Once your computer finishes writing the files, unplug USB-C. Leave the card inside and power on. Keep the camera untouched until Upgrade reaches 100%. Hold Power for about two seconds to turn off, then restart.
 
 To confirm on the camera, open **Date & Time** and scroll past **Set Date**. Seeing **Start In** means Hackmera is running. Plug USB-C back in. With folder access, the app opens **Overview** automatically once the camera confirms it loaded the new version and settings. The check runs while the tab is visible and can resume after a reload for up to 24 hours. Choose **Stop checking** to cancel it. If Chrome needs permission again, choose **Allow folder access**.
 
@@ -189,6 +191,7 @@ python3 tests/jpeg_only.py
 python3 tests/detail.py
 python3 tests/configuration.py
 node tests/pack-local.mjs
+node tests/install-direct.mjs
 node tests/staged-install.mjs
 node tests/first-boot.mjs
 node tests/linux-install.mjs
@@ -200,7 +203,7 @@ node tests/link-browser.mjs
 python3 tests/detail.py --direct
 ```
 
-The link and direct restore tests use isolated browser storage and the historical 0.2.3 modules from Git commit `ad4ea7a`. Before releasing a new version, record the previous published card module hashes for each hardware target in `firmware/releases.json`. Build both targets together. Test that the new release recognises earlier versions and refuses mismatched hardware.
+Direct installation tests use disposable Chromium storage on Linux. They simulate Windows and macOS permission flows. Testing with real drives on both systems is still needed. The link and direct restore tests use isolated browser storage and the historical 0.2.3 modules from Git commit `ad4ea7a`. Before releasing a new version, record the previous published card module hashes for each hardware target in `firmware/releases.json`. Build both targets together. Test that the new release recognises earlier versions and refuses mismatched hardware.
 
 These tests exercise the real compiled ARM extension, firmware routines and browser engine. A simulator supplies storage, sensor data, display buffers and timing. It checks fallback, keys, settings, flash decisions, a complete DNG strip, cable detection, install and recovery. Synthetic test pixels have no optical or colour calibration significance.
 

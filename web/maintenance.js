@@ -1,4 +1,4 @@
-import {readDirectory,sameCard} from './card.js'
+import {readDirectory,sameCard,fileList} from './card.js'
 import {hash,compatibleLoader,completedInstaller,withCardLock,readText,writeChecked,checkDestination as checkDrive,packRestore,compareFiles} from './kit.js'
 
 const marker='HMLINK.ID'
@@ -289,9 +289,8 @@ export async function clearRestore(original,dir,completed=false){
  const entry=completed?await release(issue.version):null
  return withCardLock(async()=>{
   const card=await readDirectory(dir)
-  const media=c=>JSON.stringify(c.backup.map(([path,f])=>[path.toLowerCase(),f.size,f.lastModified]).sort())
   if(card.restore?.state!==state||card.restore.name!==issue.name||card.link!==original.link||
-     card.report!==original.report||card.config?.hash!==original.config?.hash||media(card)!==media(original)||
+     card.report!==original.report||card.config?.hash!==original.config?.hash||fileList(card.backup)!==fileList(original.backup)||
      card.warning!==card.restore.message)
    throw Error('The drive changed. Read the camera card again. Nothing was removed.')
   await dir.getDirectoryHandle('DCIM')

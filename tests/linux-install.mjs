@@ -79,6 +79,8 @@ try{
  await click('#confirm')
  if(process.env.SCREENSHOTS)await p.screenshot({path:'build/ux-linux-transfer.png',fullPage:true})
  assert.equal(await p.textContent('#stage-label'),'Download installer ZIP')
+ assert.ok(await p.isHidden('#install-direct')&&await p.isHidden('#install-method'))
+ assert.match(await p.textContent('#install-help'),/reading only/)
  assert.equal(await p.evaluate(()=>attempts),0)
  assert.equal(await p.locator('#reader-guide,#switch-transfer,#package,#verify-reader').count(),0)
  p.on('filechooser',countFolders)
@@ -142,5 +144,5 @@ try{
  await p.keyboard.press('Escape')
  assert.equal(await p.evaluate(()=>attempts),0)
  assert.deepEqual(errors,[])
- console.log('PASS Linux media backup, DCIM and SPIDCIM, direct installer ZIP, later startup log, pending update guard and sync, zero protected picker attempts')
+ console.log('PASS Linux media backup, DCIM and SPIDCIM, read-only installer ZIP fallback, later startup log, pending update guard and sync, zero protected picker attempts')
 }finally{await service.close();await browser.close();await rm(root,{recursive:true,force:true})}

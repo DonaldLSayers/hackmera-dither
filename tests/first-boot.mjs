@@ -62,6 +62,7 @@ try{
   const [ch]=await Promise.all([p.waitForEvent('filechooser'),click('#base')])
   await ch.setFiles(join('.research/repos',ref.repo,ref.file))
   await click('#confirm')
+  await click('#install-zip')
   async function stage(){
    const [dl]=await Promise.all([p.waitForEvent('download'),click('#stage')])
    const files=unzipSync(await readFile(await dl.path()))

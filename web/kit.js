@@ -105,9 +105,12 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
 export async function completedInstaller(card){
  if(!card.installed||card.target!==card.config?.target||card.settingsApplied===false||card.staged||card.updates.length!==1)return null
  const [name,file]=card.updates[0]
- if(!/^JH_5408\d{12}_[A-F0-9]{8}\.bin$/.test(name)||file.size!==end||name.slice(7,19)!==update)return null
- const b=new Uint8Array(await file.arrayBuffer())
- if(await hash(b.subarray(0x21824,0x218d0))!==loaderHashes[card.target])return null
+ if(file.size!==end)return null
+ return installerName(card.target,name,new Uint8Array(await file.arrayBuffer()))
+}
+export async function installerName(target,name,b){
+ if(!/^JH_5408\d{12}_[A-F0-9]{8}\.bin$/.test(name)||b.length!==end||name.slice(7,19)!==update)return null
+ if(await hash(b.subarray(0x21824,0x218d0))!==loaderHashes[target])return null
  if(new TextDecoder().decode(b.subarray(0x218d0,0x218dc))!==update)return null
  if(b.reduce((sum,n)=>sum+n,0)!==parseInt(name.slice(-12,-4),16))return null
  return name
@@ -172,7 +175,7 @@ export async function checkDestination(dir,expected){
  const updates=names.filter(k=>k.startsWith('JH_'))
  if(names.includes('HMXFER.DAT')||updates.some(k=>k!==expected?.toUpperCase())||updates.length>1)
   throw Error('Move other update files off the card first. Check for files starting with JH_ or named HMXFER.DAT.')
- if(expected&&!updates.length)throw Error('The Kodak restore file is missing. Copy both files from the ZIP beside DCIM.')
+ if(expected&&!updates.length)throw Error('The update file is missing. Check the files beside DCIM.')
  await dir.getDirectoryHandle('DCIM').catch(()=>{throw Error('Select the camera drive one level above DCIM. Keep at least one photo in DCIM so Chrome can see it.')})
  return names
 }

@@ -307,16 +307,17 @@ const photos=gallery(async(f,shot)=>{
  if(shot?.look)useRecipe(shot)
  location.hash='films'
 },connect)
-let restoring=false
-const restoreAccess={
+let transfer=null
+const transferAccess={
  refresh:(before,next)=>{
   if(before!==card)throw Error('The camera changed. Read the drive again.')
   attach(next,device.hasEdits())
  },
  linked:next=>linking.matches(next),link:()=>care.login(),
- begin(selected){
-  if(restoring||care.busy||!linking.matches(selected)||selected!==card)throw Error('Check the camera connection and wait for other transfers to finish.')
-  restoring=true
+ begin(selected,mode='restore'){
+  const ready=selected?.dir&&selected===card&&(mode==='install'?!selected.installed:linking.matches(selected))
+  if(transfer||care.busy||!ready)throw Error('Check the camera connection and wait for other transfers to finish.')
+  transfer=mode
   connectionUI()
  },
  async finish(selected){
@@ -326,13 +327,13 @@ const restoreAccess={
   try{await linking.forget()}catch{linking.disconnect(selected)}
   if(card===selected)attach(null)
  },
- end(){restoring=false;connectionUI()}
+ end(){transfer=null;connectionUI()}
 }
 window.addEventListener('beforeunload',event=>{
- if(restoring){event.preventDefault();event.returnValue=true}
+ if(transfer){event.preventDefault();event.returnValue=true}
 })
 const startupCheck=firstBoot({
- available:()=>!restoring&&!care.busy&&!$('modal').open&&location.hash!=='#restore'&&!card?.installed,
+ available:()=>!transfer&&!care.busy&&!$('modal').open&&location.hash!=='#restore'&&!card?.installed,
  removed:dir=>{if(card?.dir===dir)attach(null,false,true)},
  detected(next){
   attach(next,device.hasEdits())
@@ -340,8 +341,8 @@ const startupCheck=firstBoot({
  },
  browse:()=>connect('auto',true),refresh:connectionUI
 })
-const device=camera(state,save,builtins,attach,connect,restoreAccess,startupCheck)
-const idle=()=>!startupCheck.active&&!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&!restoring&&
+const device=camera(state,save,builtins,attach,connect,transferAccess,startupCheck)
+const idle=()=>!startupCheck.active&&!card&&($('wizard').dataset.step==='1'||!!linking.saved?.link)&&!$('modal').open&&!transfer&&
  (location.hash!=='#restore'||!!linking.saved?.link&&!device.restoreActive)
 const linking=linkedCard(()=>card,autoConnect,disconnected,connectionUI,idle)
 const care=connection(()=>card,linking,next=>attach(next,device.hasEdits()&&(!card?.target||next.target===card.target)),connectionUI,()=>connect(location.hash==='#restore'?'restore':'auto',true))
@@ -366,10 +367,11 @@ function connectionUI(){
  const active=document.querySelector('nav a[aria-current]')
  if(active)document.title=active.textContent+' · Hackmera'
  const waiting=!$('update-wait').hidden
- $('page-install').inert=restoring
- $('connect').disabled=restoring||waiting&&!linking.blocked
+ $('page-install').inert=transfer==='restore'
+ $('page-restore').inert=transfer==='install'
+ $('connect').disabled=transfer||waiting&&!linking.blocked
  if(!card)$('connect').replaceChildren(icon('Usb'),waiting?(linking.blocked?'Allow access':'Disconnected'):saved?'Reconnect':'Connect')
- for(const id of ['sync','send','manage-card','disconnect'])$(id).disabled=restoring||care.busy
+ for(const id of ['sync','send','manage-card','disconnect'])$(id).disabled=transfer||care.busy
  $('disconnect').title=care.busy?'Wait for the transfer to finish':'Disconnect from Hackmera and keep the saved link'
  if(card)headerRefresh()
 }
@@ -382,7 +384,7 @@ action('remember-card',rememberCard)
 action('saved-reconnect',()=>linking.check(true))
 action('forget-card',linking.forget)
 function manageCamera(){
- if(restoring)return
+ if(transfer)return
  if(care.busy)return care.show()
  const original=card
  manage(original,exportFilm,(fresh,removed)=>{
@@ -429,7 +431,7 @@ function attach(next,keepEdits=false,keepInstaller=false){
 }
 async function connect(destination='auto',forceInput=card?!card.dir:preferFileInput()){
  let next
- if(restoring||care.busy)throw Error('Wait for the current transfer to finish.')
+ if(transfer||care.busy)throw Error('Wait for the current transfer to finish.')
  const dir=card?.dir
  const refresh=!forceInput&&!!dir&&['gallery','stay'].includes(destination)
  try{next=refresh?await readDirectory(dir):await chooseCard(forceInput)}
@@ -447,6 +449,7 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
    $('modal').addEventListener('close',cancel,{once:true})
   })
  }
+ if(transfer)throw Error('Wait for the current transfer to finish.')
  attach(next,device.hasEdits()&&(!card?.target||next.target===card.target))
  if(destination==='auto')location.hash=next.restore?'restore':'install'
  if(destination==='gallery')location.hash='gallery'
@@ -526,7 +529,7 @@ action('refresh-installed',async()=>{
 })
 if(preferFileInput()){
  $('open-once').hidden=false
- $('access-info').textContent='On Linux, choose Pictures → Hackmera Camera if you set it up there. This lets Hackmera detect the camera after installation. If Chrome blocks the drive, use Open folder once. Chrome may say “Upload”, but your files stay on this computer.'
+ $('access-info').textContent='On Linux, choose Pictures → Hackmera Camera if you set it up there. This lets Hackmera copy files and detect the camera after installation. If Chrome blocks the drive, use Open folder once and the manual ZIP. Chrome may say “Upload”, but your files stay on this computer.'
 }
 builtins();refresh();connectionUI();startupCheck.resume()
 

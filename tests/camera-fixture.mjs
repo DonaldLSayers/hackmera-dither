@@ -1,8 +1,8 @@
 // Real Chromium file and directory handles, confined to a disposable
 // browser profile. These tests never open a mounted camera or user folder.
-export async function cameraFixture(p){
- await p.addInitScript(()=>{
-  Object.defineProperty(navigator,'userAgentData',{value:{platform:'Linux'}})
+export async function cameraFixture(p,platform='Linux'){
+ await p.addInitScript(platform=>{
+  Object.defineProperty(navigator,'userAgentData',{value:{platform}})
   const root=async name=>(await navigator.storage.getDirectory()).getDirectoryHandle(name,{create:true})
   window.disk=()=>root('camera')
   window.destination=()=>root('backups')
@@ -35,7 +35,7 @@ export async function cameraFixture(p){
    if(window.fullDisk&&this.name==='PICT0001.jpg')throw Error('Backup destination full')
    return write.call(this,opts)
   }
- })
+ },platform)
  const put=(name,data)=>p.evaluate(([n,b])=>put(n,b),[name,Buffer.from(data).toString('base64')])
  const file=async name=>Buffer.from(await p.evaluate(async name=>read(await disk(),name),name))
  const names=()=>p.evaluate(async()=>entries(await disk()))

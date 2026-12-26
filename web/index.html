@@ -157,7 +157,7 @@
       <button class="secondary" id="saved-reconnect">Reconnect saved card</button>
       <button class="muted" id="forget-card">Forget card</button>
      </div>
-     <p class="fineprint" id="access-info">We’ll check one photo to identify the camera and look for Hackmera when you plug it back in. Your files stay on this computer. Connecting won’t change them.</p>
+     <p class="fineprint" id="access-info">We’ll check one photo to identify the camera and look for Hackmera when you plug it back in. Connecting only reads the drive. You decide in step 5 whether Hackmera can copy files to it.</p>
      <output id="connection-status" hidden></output>
      <a id="open-restore" href="#restore" hidden>Review the restore files →</a>
     </li>
@@ -185,7 +185,7 @@
       <button class="muted" id="base" disabled>I already have my .bin file</button>
      </div>
      <output id="build-id" hidden></output>
-     <p class="fineprint">This copy stays in the tab. Only the files from the installer ZIP belong on the card. <a id="reference" target="_blank" rel="noopener noreferrer" hidden>View source ↗</a></p>
+     <p class="fineprint">This copy stays in the tab. Hackmera prepares the installer in step 5. <a id="reference" target="_blank" rel="noopener noreferrer" hidden>View source ↗</a></p>
     </li>
     <li id="step-3" class="step">
      <h2 tabindex="-1">Back up and fully charge</h2>
@@ -195,31 +195,40 @@
      <label class="agree"><input id="confirm" type="checkbox" disabled>I’ve checked the sensor, backed up my photos and videos, and fully charged the camera.</label>
     </li>
     <li id="step-4" class="step">
-     <h2 tabindex="-1">Download the installer</h2>
-     <button class="primary" id="stage" disabled><i data-i="Download"></i><span id="stage-label">Download installer ZIP</span></button>
-     <output id="zip-status" hidden></output>
-     <p id="extract-zip">Save the ZIP to your computer. <strong>Extract it</strong> and open the extracted folder.</p>
+     <h2 tabindex="-1">Transfer Hackmera</h2>
+     <div id="install-method" class="transfer-method" role="group" aria-label="Installation method">
+      <button id="install-auto" aria-pressed="true"><i data-i="Usb"></i>Direct transfer</button>
+      <button id="install-zip" aria-pressed="false"><i data-i="Package"></i>Manual ZIP</button>
+     </div>
+     <p id="install-help"></p>
+     <button class="primary" id="install-direct" disabled><i data-i="Usb"></i>Copy Hackmera to camera</button>
+     <button class="primary" id="stage" hidden disabled><i data-i="Download"></i><span id="stage-label">Download installer ZIP</span></button>
+     <output id="zip-status" aria-live="polite" hidden></output>
+     <p id="extract-zip" hidden>Save the ZIP to your computer. <strong>Extract it</strong> and open the extracted folder.</p>
     </li>
     <li id="step-5" class="step">
-     <h2 tabindex="-1">Copy the files and start the update</h2>
-     <p id="old-files" class="safety" hidden>Before copying, move any old Hackmera files and updates starting with <code>JH_</code> to your computer. Keep your photo folders.</p>
-     <p>Copy <strong id="copy-count">all the files inside</strong> the extracted folder to the camera drive, beside <code>DCIM</code>. Leave the ZIP and the folder on your computer.</p>
-     <div class="drive-pair">
-      <div class="drive-tree">
-       <h3><i data-i="HardDrive"></i>Before copying</h3>
-       <ul id="drive-before">
-        <li><i data-i="FolderOpen"></i><code>DCIM</code></li>
-        <li><i data-i="FolderOpen"></i><code>SPIDCIM</code></li>
-       </ul>
+     <h2 tabindex="-1" id="install-start">Start the update</h2>
+     <div id="manual-copy" hidden>
+      <p id="old-files" class="safety" hidden>Before copying, move any old Hackmera files and updates starting with <code>JH_</code> to your computer. Keep your photo folders.</p>
+      <p>Copy <strong id="copy-count">all the files inside</strong> the extracted folder to the camera drive, beside <code>DCIM</code>. Leave the ZIP and the folder on your computer.</p>
+      <div class="drive-pair">
+       <div class="drive-tree">
+        <h3><i data-i="HardDrive"></i>Before copying</h3>
+        <ul id="drive-before">
+         <li><i data-i="FolderOpen"></i><code>DCIM</code></li>
+         <li><i data-i="FolderOpen"></i><code>SPIDCIM</code></li>
+        </ul>
+       </div>
+       <div class="drive-tree">
+        <h3><i data-i="HardDrive"></i>After copying</h3>
+        <ul id="drive-files"></ul>
+       </div>
       </div>
-      <div class="drive-tree">
-       <h3><i data-i="HardDrive"></i>After copying</h3>
-       <ul id="drive-files"></ul>
-      </div>
+      <p class="fineprint">Keep the file names as they are. You should see one file starting with <code>JH_</code>. It’s fine if <code>SPIDCIM</code> is missing.</p>
      </div>
-     <p class="fineprint">Keep the file names as they are. You should see one file starting with <code>JH_</code>. It’s fine if <code>SPIDCIM</code> is missing.</p>
-     <p>Once your computer finishes writing all the files, <strong>unplug USB-C</strong>. Leave the card inside.</p>
-     <p class="fineprint">If copying fails, keep the camera off and copy the files again.</p>
+     <p id="install-hold">Wait for Hackmera to confirm the copy in step 5 before unplugging USB-C.</p>
+     <p id="unplug-install" hidden>Once your computer finishes writing all the files, <strong>unplug USB-C</strong>. Leave the card inside.</p>
+     <p id="copy-retry" class="fineprint" hidden>If copying fails, keep the camera off and copy the files again.</p>
      <div class="startup">
       <p class="fineprint">Example screens · Follow the progress on your camera</p>
       <ol>
@@ -341,7 +350,7 @@
     <li class="step" id="restore-transfer">
      <h2 id="restore-heading">Transfer Kodak software</h2>
      <p class="fineprint" id="restore-fallback" hidden></p>
-     <div id="restore-method" role="group" aria-label="Restore method" hidden>
+     <div id="restore-method" class="transfer-method" role="group" aria-label="Restore method" hidden>
       <button id="restore-auto" aria-pressed="true"><i data-i="Usb"></i>Direct transfer</button>
       <button id="restore-zip" aria-pressed="false"><i data-i="Package"></i>Manual ZIP</button>
      </div>
