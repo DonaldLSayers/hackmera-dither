@@ -303,7 +303,38 @@
    <button class="secondary" id="update-card"><i data-i="FolderSync"></i>Sync settings and film simulations</button>
    <button class="secondary" id="remember-card" hidden>Remember this card for automatic reconnection</button>
    <div class="device-links"><a href="#camera">Settings →</a><a href="#gallery">Open gallery →</a><a href="#films">Film simulations →</a></div>
-   <p>To reinstall Hackmera from scratch, <a href="#restore">restore Kodak software</a> first.</p>
+   <section id="camera-guide" aria-labelledby="camera-guide-title">
+    <h2 id="camera-guide-title">Using your Charmera</h2>
+    <div>
+     <h3><i data-i="Image"></i>Find your film simulations</h3>
+     <p><span id="guide-no-films" hidden>Sync a film simulation and restart the camera with the card inside. </span>In <strong>Photo</strong>, tap <strong>Up</strong> or <strong>Down</strong> to browse your film simulations alongside the original filters. <span id="guide-film" hidden>From <strong>Normal</strong>, tap <strong>Down</strong> once to reach <strong id="guide-film-name"></strong>.</span></p>
+    </div>
+    <div>
+     <h3><i data-i="Settings2"></i>Find the extra settings</h3>
+     <p>Open <strong>Date &amp; Time</strong> from the main menu. Scroll down past <strong>Set Date</strong>. Use the arrows to select a setting and press the <strong>shutter</strong> to change and save it.</p>
+    </div>
+    <div>
+     <h3><i data-i="Zap"></i>Change the flash</h3>
+     <p>In <strong>Photo</strong>, hold <strong>Play</strong> until the flash mode appears, then release. Repeat to cycle through the three modes.</p>
+     <div class="flash-modes">
+      <span><svg aria-hidden="true" viewBox="0 0 20 15">
+       <path id="guide-bolt" fill="currentColor" d="M4 0h3v1H4zM3 1h3v1H3zM2 2h3v1H2zM1 3h3v1H1zM0 4h7v2H1V5H0zM4 6h2v1H4zM3 7h2v1H3zM2 8h2v1H2zM1 9h2v1H2v1H1z" transform="translate(2 2)"/>
+       <path fill="white" d="M13 4h3v1h-3zM12 5h1v3h3V5h1v6h-1V9h-3v2h-1z"/>
+      </svg>Auto</span>
+      <span aria-hidden="true">→</span>
+      <span><svg aria-hidden="true" viewBox="0 0 20 15"><use href="#guide-bolt" x="4"/></svg>On</span>
+      <span aria-hidden="true">→</span>
+      <span><svg aria-hidden="true" viewBox="0 0 20 15"><use href="#guide-bolt" x="4" color="#bdbdbd"/><path d="M4 2l11 11" stroke="#181a18"/><path d="M5 2l11 11" stroke="white"/></svg>Off</span>
+     </div>
+    </div>
+    <div>
+     <h3><i data-i="Trash2"></i>Delete a photo or video</h3>
+     <p>In <strong>Photo</strong>, tap <strong>Play</strong> to open playback. Use the arrows to find the file. Stop the video if it’s playing.</p>
+     <p>In <strong>playback</strong>, hold <strong>Play for 2 seconds</strong>. Choose <strong>Delete Current</strong> and confirm. <strong>Delete All</strong> clears the whole gallery.</p>
+     <p id="guide-pair" class="fineprint" hidden>Deleting a JPEG this way also removes its RAW file if Hackmera can verify the pair.</p>
+    </div>
+   </section>
+   <p class="fineprint">To reinstall Hackmera from scratch, <a href="#restore">restore Kodak software</a> first.</p>
   </div>
  </div>
 </section>

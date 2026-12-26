@@ -1,6 +1,6 @@
 import {updateGuide} from './update-guide.js'
 import {readDirectory,preferFileInput,sensor} from './card.js'
-import {grant,fresh,pair,software,release,cleanup,maintain,checkDestination} from './maintenance.js'
+import {grant,fresh,pair,software,release,cleanup,maintain,checkDestination,supportsPairedDelete} from './maintenance.js'
 import {planMedia,returnMedia} from './media-transfer.js'
 import {$,el,button,action,icon,dialog,close,toast} from './ui.js'
 
@@ -89,6 +89,7 @@ export function connection(current,linking,attach,refresh,browse){
   $('link-camera').hidden=!!card?.installed
   document.querySelector('nav a[href="#install"]').textContent=card?.installed||waiting?'Overview':'Install'
   if(!card?.installed){
+   $('guide-film-name').textContent=''
    panel.replaceChildren()
    if(waiting){
     const phase=linking.updatePhase||(linking.blocked?'permission':null)
@@ -112,6 +113,11 @@ export function connection(current,linking,attach,refresh,browse){
   const items=[]
   let updating=false
   $('installed-info').textContent=sensor(card.target)+' · '+card.target+' · Last startup '+card.version
+  const lastFilm=card.config.films.at(-1)
+  $('guide-film-name').textContent=lastFilm?.name||''
+  $('guide-film').hidden=!lastFilm
+  $('guide-no-films').hidden=!!lastFilm
+  $('guide-pair').hidden=!supportsPairedDelete(card)
   $('installed').querySelector('h1').textContent=linked?'Camera linked':'Hackmera detected'
   if(!linked){
    items.push(row('Connect directly','Remember this card, sync changes in both directions and clean up the completed installer.',button('Link camera',login,'Usb','primary')))

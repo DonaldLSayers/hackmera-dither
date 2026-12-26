@@ -5,6 +5,7 @@ const marker='HMLINK.ID'
 const access={mode:'readwrite'}
 const version=v=>/^\d{1,3}\.\d{1,3}\.\d{1,3}(-dev)?$/.test(v)?
  v.split('-')[0].split('.').reduce((n,s)=>n*1000+Number(s),0)*2+Number(!v.endsWith('-dev')):null
+export const supportsPairedDelete=card=>card.target==='v008'&&version(card.version)>=version('0.2.6-dev')
 export async function release(target){
  if(!['v008','v012'].includes(target))throw Error('Unknown camera hardware.')
  const response=await fetch('/kit/manifest.json',{cache:'no-store'})

@@ -127,6 +127,11 @@ try{
   assert.equal(await p.textContent('nav a[aria-current]'),'Overview')
   assert.equal(await p.evaluate(()=>location.hash),'#install')
   assert.equal(await p.textContent('#installed h1'),'Hackmera detected')
+  assert.ok(await p.isVisible('#camera-guide'))
+  assert.equal(await p.isVisible('#guide-pair'),target==='v008')
+  const films=decodeConfig(install['HACKMERA.DAT']).films
+  assert.equal(await p.isVisible('#guide-no-films'),!films.length)
+  assert.equal(await p.textContent('#guide-film-name'),films.at(-1)?.name||'')
   assert.equal(await p.evaluate(()=>scrollY),0)
   assert.ok(!(await names()).includes('HMLINK.ID'))
   assert.ok(await p.isHidden('#install-guide')&&await p.isVisible('#disconnect'))

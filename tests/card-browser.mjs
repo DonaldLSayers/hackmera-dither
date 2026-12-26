@@ -50,8 +50,25 @@ try{
     const [chooser]=await Promise.all([p.waitForEvent('filechooser'),click(selector)])
     await chooser.setFiles(card)
    }
+   assert.ok(await p.isHidden('#camera-guide'))
    await connect('#open-once')
    await p.waitForSelector('#installed:visible')
+   assert.ok(await p.isVisible('#camera-guide'))
+   assert.equal(await p.locator('#camera-guide h3').count(),4)
+   const guide=await p.innerText('#camera-guide')
+   assert.match(guide,/Date & Time.*Set Date/)
+   assert.match(guide,/hold Play until the flash mode appears/)
+   assert.match(guide,/hold Play for 2 seconds.*Delete Current/)
+   assert.deepEqual((await p.locator('.flash-modes span:not([aria-hidden])').allTextContents()).map(s=>s.trim()),['Auto','On','Off'])
+   if(!process.env.CARD){
+    assert.match(await text('#guide-film-name'),/^after dark$/i)
+    assert.ok(await p.isHidden('#guide-pair'),'old firmware cannot promise paired RAW deletion')
+    for(const width of [320,1360]){
+     await p.setViewportSize({width,height:820})
+     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'camera guide at '+width)
+     if(process.env.SCREENSHOTS)await p.locator('#installed').screenshot({path:'build/guide-'+width+'.png'})
+    }
+   }
    await click('nav a[href="#gallery"]')
    await p.waitForSelector('#page-gallery:visible')
    assert.equal(await p.evaluate(()=>directAttempts),0)
@@ -168,6 +185,9 @@ try{
     await writeFile(configPath,original)
    }
    await click('#connect');await click('#modal button:has-text("Disconnect")')
+   await p.waitForSelector('#modal',{state:'hidden'})
+   assert.ok(await p.locator('#installed').evaluate(node=>node.hidden))
+   assert.equal(await text('#guide-film-name'),'')
    await click('nav a[href="#films"]')
    assert.ok(await p.isHidden('#builtins'))
    assert.equal(await p.locator('#stock input').count(),0)
@@ -182,8 +202,20 @@ try{
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),tab+' '+width)
     }
    }
+   if(!process.env.CARD){
+    // A card with no simulations must never inherit the previous shortcut.
+    await click('#disconnect')
+    await p.waitForSelector('#camera-guide',{state:'hidden'})
+    await writeFile(join(root,'HACKMERA.DAT'),encodeConfig([],{...defaultSettings(),target:'v008'}))
+    await writeFile(join(root,'HACKLOG.TXT'),'Hackmera 0.2.7-dev v008 at 00120000\r\nReady. Films 0. RAW support 1. Startup 0.')
+    await connect('#open-once')
+    await p.waitForSelector('#guide-no-films:visible')
+    assert.ok(await p.isHidden('#guide-film'))
+    assert.equal(await text('#guide-film-name'),'')
+    assert.ok(await p.isVisible('#guide-pair'))
+   }
    assert.deepEqual(errors,[])
-   console.log('PASS',browserType.name(),process.env.CARD?'physical read-only card':'synthetic folder','connection, JPEG and RAW viewer, settings, sync ZIP, latest RAW, responsive navigation')
+   console.log('PASS',browserType.name(),process.env.CARD?'physical read-only card':'synthetic folder','connection, camera guide, JPEG and RAW viewer, settings, sync ZIP, latest RAW, responsive navigation')
   }finally{await browser.close()}
  }
 }finally{await service.close();await rm(root,{recursive:true,force:true})}

@@ -131,6 +131,20 @@
 .device-title #disconnect svg{width:15px;height:15px}
 .device-title p{margin-top:5px}
 .device-links,.care-row{justify-content:space-between}
+#device-care:has(#update-steps)~#camera-guide{display:none}
+#camera-guide{margin-top:8px;padding:24px 0 0;border-block:1px solid var(--line);overflow-wrap:anywhere}
+#camera-guide h2{font-size:22px;letter-spacing:-.04em}
+#camera-guide>div{padding:18px 0 18px 30px}
+#camera-guide>div+div{border-top:1px solid var(--line)}
+#camera-guide h3{display:flex;align-items:center;gap:12px;margin-left:-30px;font-size:16px}
+#camera-guide h3 svg{color:#b43e1d}
+#camera-guide p{margin-top:5px;color:#50534b}
+#camera-guide strong{color:var(--ink);font-weight:620}
+#camera-guide .fineprint{color:var(--muted)}
+.flash-modes,.flash-modes span{display:flex;align-items:center;gap:6px}
+.flash-modes{gap:clamp(5px,2vw,14px);margin-top:11px;font-size:13px;font-weight:580}
+.flash-modes span[aria-hidden]{color:var(--muted)}
+.flash-modes svg{width:32px;height:24px;color:#f7c548;background:#181a18;border-radius:4px;shape-rendering:crispEdges;stroke-width:1}
 .care-row>div{flex:1 1 205px}
 .care-row p,#device-care output{overflow-wrap:anywhere}
 #device-care .care-row+.care-row{border-top:1px solid var(--line);padding-top:14px}

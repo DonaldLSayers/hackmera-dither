@@ -33,6 +33,7 @@ The photo timeline uses the clock recorded at capture. An incorrect clock can pu
 **If Hackmera is already running**, skip the installation. Start with the camera menu visible, then connect it via USB-C.
 
 - [ ] In Chrome choose **Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and allow editing. In Overview, check the last startup version and hardware. A recognised, completed Hackmera installer should disappear. Keep the camera plugged in during transfers.
+- [ ] Scroll below the Overview links to **Using your Charmera**. Check the last simulation on the card against the **Down** shortcut from Normal. With no simulations on the card, the guide should explain how to add one. Check the settings, flash symbols and playback instructions.
 - [ ] With an update available, click **Update Hackmera** in Overview. Check that the four steps are visible. **Update later** should take you back without copying anything.
 - [ ] Click **Update Hackmera** again. Select **Choose backup folder** and pick a separate folder on the computer to start. For an existing folder, use **Back up and update**. On a current camera, use **Back up now**. Check the dated folder for your photos, previous software and `backup.json`.
 - [ ] After the card update is verified, expect **Disconnect USB-C**. Refresh the tab before unplugging. It should stay on that step without making another backup.
