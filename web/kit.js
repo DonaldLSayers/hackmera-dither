@@ -75,8 +75,14 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
  const loader=Uint8Array.from(manifest[target].loader.match(/../g),b=>parseInt(b,16))
  if(loader.length!==172||await hash(loader)!==loaderHashes[target])throw Error('This loader does not match the selected firmware. Reload the page before trying again.')
  image.set(loader,0x21824)
+ // The updater erases the preferences sector. On the first boot Kodak loads
+ // defaults, then zeroes the separate, still-running clock before mounting
+ // the card. Skip only that call (BL 0x2ef10). Keep the Date & Time setter.
+ const program=new DataView(image.buffer),clockReset=0x200+0x1f8e8
+ if(program.getUint32(clockReset,true)!==0xeb003d88)throw Error('Unexpected camera clock instructions. No installer was created.')
+ program.setUint32(clockReset,0xe1a00000,true) // ARM NOP (MOV r0, r0)
  // If selected, acknowledge the early call and play the sound after loading SD settings instead.
- if(settings.defer || !settings.sounds[0])new DataView(image.buffer).setUint32(0x61bc+512,0xe3a00001,true)
+ if(settings.defer || !settings.sounds[0])program.setUint32(0x61bc+512,0xe3a00001,true)
  function replace(bytes,at,size){
   if(!bytes||!bytes.length||bytes.length>size)throw Error('Replacement resource exceeds its slot.')
   image.fill(0,at,at+size);image.set(bytes,at)

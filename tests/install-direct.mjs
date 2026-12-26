@@ -182,7 +182,9 @@ try{
      reader.readAsDataURL(f)
     })
    },update)
-   assert.equal(await installerName(target,update,Buffer.from(image,'base64')),update)
+   const bytes=Buffer.from(image,'base64')
+   assert.equal(bytes.readUInt32LE(0x1fae8),0xe1a00000,'retain the camera clock')
+   assert.equal(await installerName(target,update,bytes),update)
    if(reinstall){
     const folder=after.find(n=>/^HM[A-F0-9]{6}$/.test(n))
     assert.ok(folder)

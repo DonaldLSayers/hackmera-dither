@@ -143,6 +143,7 @@ try{
    assert.match(update,/^JH_5408\d{12}_[A-F0-9]{8}\.bin$/)
    const image=installer[update]
    assert.equal(image.length,0x169000)
+   assert.equal(Buffer.from(image).readUInt32LE(0x1fae8),0xe1a00000,'retain the camera clock')
    assert.equal(Buffer.from(image.subarray(0x218d0,0x218dc)).toString(),update.slice(7,19))
    assert.equal(parseInt(update.slice(-12,-4),16),image.reduce((a,b)=>a+b,0))
    const expected=['HACK.BIN','HACKMERA.DAT']

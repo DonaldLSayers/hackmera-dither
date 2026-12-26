@@ -30,6 +30,8 @@ The photo timeline uses the clock recorded at capture. An incorrect clock can pu
 
 ## 3. Get the new menu on the camera
 
+For the next planned installation or update, note the date and time on the camera before connecting. On the first restart, check **Date & Time**. The clock should have advanced by the elapsed time, even if it differs from your computer’s clock. A restore to Kodak software resets the clock.
+
 **If Hackmera is already running**, skip the installation. Start with the camera menu visible, then connect it via USB-C.
 
 - [ ] In Chrome choose **Already installed? Link camera → Choose camera drive**. Select the folder containing `HACK.BIN` and allow editing. In Overview, check the last startup version and hardware. A recognised, completed Hackmera installer should disappear. Keep the camera plugged in during transfers.

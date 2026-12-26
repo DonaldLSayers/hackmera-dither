@@ -36,7 +36,7 @@ export function updateGuide({stage,version,saved,phase,blocked,reason,failed,pro
   backup.append(hint(backupName&&folder?'Verified backup in '+folder+' · '+backupName:
    verified?'The update is already on this card.':'Backup verified.'))
  }
- const write=step(stage>2?'Update the card':'Install Hackmera '+version,stage>2?hint('Hackmera '+version+' is on the card. Your settings and film simulations stay in place.'):
+ const write=step(stage>2?'Update the card':'Install Hackmera '+version,stage>2?hint('Hackmera '+version+' is on the card. Your date, time, settings and film simulations stay in place.'):
   text('Keep USB-C connected. Hackmera will copy the new software and check that the camera saved it correctly.'))
  if(reason&&stage<=2)(stage===1?backup:write).append(el('output',{className:failed?'caution':'',role:'status'},reason))
  if(progress!=null&&actions.busy&&stage===1)backup.append(el('progress',{value:progress,max:100,ariaLabel:'Checking backup'}),button('Cancel backup',actions.cancel,null,'muted'))

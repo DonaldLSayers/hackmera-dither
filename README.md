@@ -38,7 +38,7 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 1. **Connect your Charmera.** Insert a microSD card and plug in USB-C. Choose **Connect camera** and select the top folder of the drive, one level above `DCIM`. This lets the app read the folder again after startup. All checks run locally.
 2. **Identify your camera.** If the card has no installation record, the app looks for an original JPEG. Confirm that you took it on this camera running Kodak software. You can also choose an unedited JPEG from a backup. Only select a sensor manually if you have identified it independently. The wrong sensor driver can freeze Photo or Video.
 3. **Download the Kodak firmware to hack it.** Get the matching software from GitHub or open a saved .bin file. Hackmera checks the downloaded file against a known fingerprint and checks the program separately. You don’t need a personal firmware backup. Never copy a raw firmware download to the card. A 2 MiB image can overwrite the start of the chip.
-4. **Back up and fully charge.** Choose **Back up photos and videos** to save only JPEGs, RAW photos and videos to a local ZIP. Check the download. Back up any photos still inside the camera separately. Settings reset and special-edition artwork can change. Losing power during installation can leave the camera unable to start.
+4. **Back up and fully charge.** Choose **Back up photos and videos** to save only JPEGs, RAW photos and videos to a local ZIP. Check the download. Back up any photos still inside the camera separately. Installation keeps the camera’s date and time, resets other settings and may change special-edition artwork. Losing power during installation can leave the camera unable to start.
 5. **Transfer Hackmera.** Choose one method.
    - **Direct transfer** is selected when Chrome can use the camera drive you chose in step 1. Keep USB-C connected, click **Copy Hackmera to camera** and allow changes if Chrome asks. Hackmera checks the drive, copies and verifies each file, then writes and checks the single `JH_…bin` update last. After a previous restore, it saves the settings and startup log it replaces in a separate folder on the card. No previous Hackmera install or link is needed.
    - **Manual ZIP** is available by choice and appears automatically for read-only access. Choose **Download installer ZIP** and extract it on your computer. Move any old Hackmera files and updates off the card first. Leave your photo folders alone. Copy the extracted files beside `DCIM` with their names unchanged. Expect `HACK.BIN`, `HACKMERA.DAT` and one `JH_…bin` update. Only direct transfer can check the files on the card.
@@ -46,13 +46,15 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 
 To confirm on the camera, open **Date & Time** and scroll past **Set Date**. Seeing **Startup Mode** (called **Start In** on older versions) means Hackmera is running. Plug USB-C back in. With folder access, the app opens **Overview** automatically once the camera confirms it loaded the new version and settings. The check runs while the tab is visible and can resume after a reload for up to 24 hours. Choose **Stop checking** to cancel it. If Chrome needs permission again, choose **Allow folder access**.
 
+**Camera clock.** Direct transfer and newly generated installer ZIPs leave the camera’s clock running, even if you prepare the files long before installing. Regular card updates also keep the clock. If the time is already wrong, correct it in **Date & Time**. The app never copies your computer’s time or time zone. Clock retention has been tested in simulation on both supported builds.
+
 Detection is read-only. In **Overview**, choose **Link camera → Link this camera** and allow edits to start syncing. Hackmera removes the completed `JH_` installer after verifying it. If an update stays on the card, check what it is before syncing.
 
 ### Restore Kodak software
 
 The [Restore tab](https://charmera.jakub.computer/#restore) works while the camera can still run its updater. A power failure during the update can require [hardware recovery](https://github.com/daemond-dev/charmera-toolkit/blob/main/docs/02-RECOVERY.md). Starting without a card skips the extension for one session. The small loader stays in internal memory. Use only a trusted card, since the loader executes HACK.BIN.
 
-Both methods download the matching public Kodak software from GitHub and verify it locally. You only need the camera drive for direct transfer. Restoring resets settings and may change special-edition artwork. It leaves the photos and videos on the card in place.
+Both methods download the matching public Kodak software from GitHub and verify it locally. You only need the camera drive for direct transfer. Restoring resets settings, including the date and time, and may change special-edition artwork. It leaves the photos and videos on the card in place.
 
 1. **Identify your camera.** Link the drive or read the card and confirm its last Hackmera startup belongs to this camera. You can also choose an original JPEG taken before installation. Stop if the results disagree.
 2. **Fully charge your camera.** Confirm the battery is full and you understand that restoring resets camera settings.
@@ -215,6 +217,7 @@ Optional instruction-level tests require Python Unicorn 2.1.4 and local checkout
 npm run firmware
 python3 tests/card_flush.py
 python3 tests/camera.py --flash-model
+python3 tests/clock.py
 python3 tests/parity.py
 python3 tests/jpeg_only.py
 python3 tests/detail.py
