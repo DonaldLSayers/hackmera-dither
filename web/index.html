@@ -184,9 +184,9 @@
     <li id="step-4" class="step">
      <h2 tabindex="-1">Copy and check the installer</h2>
      <p id="old-files" class="safety" hidden>Before a fresh install, move any old Hackmera files and updates starting with <code>JH_</code> to your computer. If you’re resuming the same installation, leave its files in place and go straight to the copy check below.</p>
-     <p>Save the ZIP to your computer. <strong>Extract it</strong> and open the extracted folder.</p>
      <button class="primary" id="stage" disabled><i data-i="Download"></i><span id="stage-label">Download installer ZIP</span></button>
      <output id="zip-status" hidden></output>
+     <p id="extract-zip">Save the ZIP to your computer. <strong>Extract it</strong> and open the extracted folder.</p>
      <p>Copy <strong id="copy-count">all the files inside</strong> to the camera drive, beside <code>DCIM</code>. Leave the ZIP and its outer folder on your computer.</p>
      <div class="drive-pair">
       <div class="drive-tree">
@@ -215,14 +215,19 @@
     <li id="step-5" class="step">
      <h2 tabindex="-1">Rename one file to activate the installer</h2>
      <div id="activate-update">
-      <p>Once all files match, find <code>HMXFER.DAT</code> on the card. Replace the <strong>whole name</strong>, including <code>.DAT</code>, with the name below.</p>
-      <div class="rename">
-       <div class="rename-from"><i data-i="File"></i><code>HMXFER.DAT</code><span aria-hidden="true">↓</span></div>
-       <span id="name-placeholder">The new filename appears after the check</span>
-       <code class="filename" id="update-name" hidden></code>
-       <button id="copy-name" class="secondary" disabled><i data-i="Copy"></i>Copy filename</button>
-      </div>
-      <label class="agree"><input type="checkbox" id="renamed" disabled>I renamed the file on the card.</label>
+      <p>The camera ignores the temporary name. The new name tells it to start the update the next time you turn it on.</p>
+      <dl class="rename">
+       <dt>Current name on the card</dt>
+       <dd class="rename-from"><i data-i="File"></i><code>HMXFER.DAT</code></dd>
+       <dt>New name</dt>
+       <dd class="rename-to">
+        <span id="name-placeholder">In step 5, click <strong>Check files on camera</strong>. The new name appears here once all files match.</span>
+        <code class="filename" id="update-name" hidden></code>
+        <button id="copy-name" class="secondary" disabled><i data-i="Copy"></i>Copy new name</button>
+       </dd>
+      </dl>
+      <p id="rename-instructions" hidden>On the <strong>camera drive</strong>, right-click the file and choose <strong>Rename</strong>. Replace the whole name, including <code>.DAT</code>, with the copied name ending in <code>.bin</code>. Press Enter to save.</p>
+      <label class="agree"><input type="checkbox" id="renamed" disabled>I renamed the file on the camera drive.</label>
      </div>
     </li>
     <li id="step-6" class="step">

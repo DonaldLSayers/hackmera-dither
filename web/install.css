@@ -182,14 +182,16 @@
 .drive-tree li:not(.added) svg{fill:#ffd566;stroke:#9b611a}
 .drive-tree .added{color:#245e41}
 .drive-tree .added span{font-size:11px;font-weight:610;background:#e1f1e4;border-radius:4px;padding:1px 5px;margin-left:auto}
-#activate-update{display:grid;gap:14px;padding:18px}
+#activate-update{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:18px}
 #activate-update.verified{border-color:#b1ccba}
-.rename{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.rename-from{width:100%;font-size:14px}
-.rename-from span{font-size:18px}
-.rename #name-placeholder{color:var(--muted);font-size:13px}
-.rename .filename,.rename #name-placeholder{flex:1 1 270px;min-width:0}
-.rename #update-name{background:#edf3eb;font-size:clamp(11px,3.35vw,14px)}
+.rename,.rename dd{margin:0}
+.rename dt{font-size:13px;font-weight:640;margin-bottom:5px}
+.rename dd+dt{margin-top:13px}
+.rename-from{font-size:14px;padding:10px 12px;border-radius:6px;background:var(--paper)}
+.rename-to{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rename #name-placeholder{color:#51544c;font-size:13px}
+.rename .filename,.rename #name-placeholder{flex:1 1 290px;min-width:0}
+.rename #update-name{background:#e6f1e7;color:#18482e;text-align:left;font-size:clamp(11px,3.35vw,14px)}
 .startup{padding:0 18px}
 .startup>.fineprint{font:12px/1.5 var(--mono);letter-spacing:0;padding:14px 0 12px}
 .startup li{display:grid;grid-template-columns:33% 1fr;align-items:center;gap:20px;margin:0;padding:15px 0;border-top:1px solid var(--line);color:#474b44;font-size:14px;line-height:1.48}

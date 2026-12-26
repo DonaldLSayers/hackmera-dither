@@ -48,7 +48,7 @@ export function installer(kit,zip){
   $('copy-name').disabled=$('renamed').disabled=waiting||!verified
   $('finish-card').disabled=waiting||n!==7
   $('name-placeholder').hidden=verified
-  $('update-name').hidden=!verified
+  $('update-name').hidden=$('rename-instructions').hidden=!verified
   $('activate-update').classList.toggle('verified',verified)
   for(const [id,done] of [['choose-card',n>1],['get-reference',n>3],['stage',canCheck()],['verify-stage',verified]]){
    $(id).className=done?'secondary':'primary'
