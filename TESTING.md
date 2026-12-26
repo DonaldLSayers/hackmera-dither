@@ -1,4 +1,4 @@
-# Hackmera 0.2.4 test checklist
+# Hackmera 0.2.6 test checklist
 
 Start with the gallery. You can finish sections 1 and 2 in desktop Chrome or Chromium without changing your camera. For a camera already running Hackmera, go straight to section 3 to test linking, verified backups and automatic updates.
 
@@ -12,14 +12,16 @@ Start with the gallery. You can finish sections 1 and 2 in desktop Chrome or Chr
 - [ ] On a paired shot, use **View RAW** and **View JPEG**. Check the same photo number, day and time. The RAW view should show **Time source** as **Paired JPEG**. A JPEG without a matching RAW should have no pairing button.
 - [ ] Try the **RAW** tab and the day selector. Check the filter or simulation name against a known shot. Older Kodak photos can have a date without a filter record.
 - [ ] If you have more than 80 files, choose **Show more**. The second batch should continue in order without duplicate day headings. Try switching to Grid while dates are loading.
+- [ ] Open **Videos**. Check the thumbnail and duration of an AVI clip. Play it, pause, seek to the middle, mute, unmute and go fullscreen. Switch clips or close the viewer and confirm the audio stops. Test **Download original**.
+- [ ] With Videos selected, try Timeline. Expect **File modified** instead of the photo capture clock. A copied file can show a different time.
 - [ ] Use **Card → Disconnect**. The gallery should clear. Original filters and on-camera simulations should disappear from Film simulations.
 
-The timeline uses the clock recorded at capture. An incorrect clock can put photos on the wrong day. Correcting the clock affects future photos. A file's copy time is never used as a substitute.
+The photo timeline uses the clock recorded at capture. An incorrect clock can put photos on the wrong day. Correcting the clock affects future photos. A file's copy time is never used as a substitute.
 
 ## 2. Film simulation editor
 
-- [ ] Open [Film simulations](https://charmera.jakub.computer/#films) with the camera disconnected. You should be able to edit locally. The original filter checkboxes should be hidden.
-- [ ] **Preview source** should appear in the photo area, with no popup or automatic sample. Check the instructions for **Date & Time → RAW + JPG**. Choose a Charmera DNG or drop one on the canvas. Dropping a JPEG should leave the RAW preview unchanged and explain which file to use.
+- [ ] Open [Film simulations](https://charmera.jakub.computer/#films) with the camera disconnected. You should be able to edit locally. Original filters should be hidden in both Film simulations and Settings.
+- [ ] **Preview source** should appear in the photo area, with no popup or automatic sample. Check the instructions for **Date & Time → Photo Format → RAW + JPG**. Choose a Charmera DNG or drop one on the canvas. Dropping a JPEG should leave the RAW preview unchanged and explain which file to use.
 - [ ] Click **Preview source** above the image. Cancel the popup and check that the photo stays open. Reopen it and try **Latest RAW from card** or **Try sample JPEG**. The sample should be clearly labeled. No USB shooting instructions, webcam option or camera permission prompt should appear.
 - [ ] Adjust two sliders. Reset one with its curved arrow. Only that value should change. Use Undo and Redo. Repeat on an Advanced colour channel. Resetting grain size should select Fine.
 - [ ] Try **Reset all**, then Undo. Slider defaults are zero. Reset all produces a neutral image, so Undo is how you return to your previous look.
@@ -49,40 +51,47 @@ The timeline uses the clock recorded at capture. An incorrect clock can put phot
 - [ ] Choose **Back up photos and videos**. With the card connected you should only need one click for a small backup. For a large one, Chrome may ask where to save the ZIP. Choose your computer. Open the photo ZIP, check JPEG, RAW and video counts and try opening a few photos. Keep any photos stored inside the camera separately. Only photos and videos should be in the ZIP. Check that it excludes separate filter records, settings and software files.
 - [ ] With the drive open, check that **Direct transfer** is selected in step 5. **Copy Hackmera to camera** should remain disabled until you confirm the backup, battery and sensor. Switch to **Manual ZIP** and back. The previous steps should stay complete and Chrome should not ask for write access yet.
 - [ ] Choose **one** transfer method. For **Direct transfer**, keep USB-C attached and choose **Copy Hackmera to camera**. Allow editing if asked. Wait for verification of all files. Expect step 6 with the startup illustrations and no extraction or copying instructions. If Chrome refuses permission, expect **Manual ZIP** with the same sensor, firmware and confirmations.
-- [ ] For **Manual ZIP**, choose **Download installer ZIP**. Extract this ZIP on your computer. Compare **Before copying** and **After copying** with the card. `SPIDCIM` may be missing. Copy the files themselves beside `DCIM`, including `HMINTRO.DAT` only if present in the ZIP. There should be exactly one `JH_` file. Neither method should require a manual rename or reconnect before startup.
+- [ ] For **Manual ZIP**, choose **Download installer ZIP**. Extract this ZIP on your computer. Compare **Before copying** and **After copying** with the card. `SPIDCIM` may be missing. Copy the files themselves beside `DCIM`. There should be exactly one `JH_` file. Neither method should require a manual rename or reconnect before startup.
 - [ ] Wait for copying to finish without errors, then unplug USB-C. Leave the card inside and turn on the camera. Leave it untouched until Upgrade reaches 100%. If it stalls, keep it powered and report the percentage.
-- [ ] At 100%, hold Power for about two seconds to turn off. Restart and confirm that **Start In** appears below **Set Date** in **Date & Time**. This completes the installation.
+- [ ] At 100%, hold Power for about two seconds to turn off. Restart and confirm that **Startup Mode** appears below **Set Date** in **Date & Time**. This completes the installation.
 - [ ] With **Connect camera**, leave the installer tab open and plug the camera back in. **Overview** should open automatically and show **Hackmera detected** and the startup version. If Chrome needs permission again, choose **Allow folder access**. If you used **Open folder once**, choose **Check installed camera** and select the drive again.
 - [ ] Check that the installer is still present before linking. Choose **Link camera → Link this camera**. Chrome may ask for editing permission if you used the manual ZIP. Only the completed installer should be removed. Keep `HACK.BIN` and `HACKMERA.DAT` on the camera.
 
 ## 4. Date & Time on the physical LCD
 
 - [ ] Open **Date & Time**. A white position marker should already be visible near the top of the right edge, with a yellow arrow pointing down. Check that the date, labels and selection are unobstructed.
-- [ ] Step through the clock entries. Check the clock controls still work. At **Set Date**, check that the down arrow still suggests more settings. Move down one more time. Expect **Start In** and **7/17**.
+- [ ] Step through the clock entries. Check the clock controls still work. At **Set Date**, check that the down arrow still suggests more settings. Move down one more time. Expect **Startup Mode** and **7/17**.
 - [ ] Follow the rows below. The marker should move with every step and the counter should match the row. Move up again and check that the same rows are reachable in reverse.
 
 | Position | Setting |
 | --- | --- |
 | 1–6 | Original clock controls through Set Date |
-| 7 | Start In |
-| 8 | RAW + JPG |
-| 9 | Detail |
-| 10 | Flash |
-| 11 | Remember |
-| 12–16 | Power On, Power Off, Shutter, Buttons, Beep |
+| 7 | Startup Mode |
+| 8 | Photo Format |
+| 9 | Extra Detail |
+| 10 | Photo Flash |
+| 11 | Remember last filter or film simulation (two lines) |
+| 12–16 | Startup Sound, Shutdown Sound, Shutter Sound, Button Clicks, System Beep |
 | 17 | Format |
 
 - [ ] At **Format**, the marker should be at the bottom and only the up arrow should remain. **Do not press the shutter on Format.** Use the arrows to check wraparound in both directions.
-- [ ] On **Beep**, press the shutter once to change it. Exit, restart and verify that the choice persists. Change it back. Check for flicker, clipped text, leftover pixels or slow responses, especially at the transitions between clock, camera controls and Format.
+- [ ] On **System Beep**, press the shutter once to change it. Exit, restart and verify that the choice persists. Change it back. Check for flicker, clipped text, leftover pixels or slow responses, especially at the transitions between clock, camera controls and Format.
 
 ## 5. Capture and sync
 
-- [ ] Set the correct camera clock. In Normal, take one JPEG of a non-private subject with detail and colour. On a fresh SP140A setup, RAW should be off and Detail should be 960. The finished JPEG should retain its 4:3 framing.
-- [ ] If your sensor supports it, switch **RAW + JPG** on and take a second shot with a film simulation. Wait for saving to finish. Reconnect and check for one JPEG-only shot and one JPEG/RAW pair. Confirm the new timestamps, simulation name and source size. Restore your preferred RAW setting.
+- [ ] Set the correct camera clock. In Normal, take one JPEG of a non-private subject with detail and colour. On a fresh SP140A setup, RAW should be off and Extra Detail should be on. The finished JPEG should retain its 4:3 framing.
+- [ ] If your sensor supports it, set **Photo Format** to **RAW + JPG** and take a second shot with a film simulation. Wait for saving to finish. Reconnect and check for one JPEG-only shot and one JPEG/RAW pair. Confirm the new timestamps, simulation name and source size. Restore your preferred RAW setting.
 - [ ] Compare the app's camera settings with the LCD. Change one reversible option in the app. In the sync review, check the old and new values and which simulations are marked Keep, Add, Update or Remove. Exclude a simulation and include it again before writing.
 - [ ] With direct access, choose **Write and verify**. With read-only access, choose **Download card files**, extract the ZIP, copy its contents beside `DCIM`, wait for copying to finish, unplug USB-C, reconnect and choose **Verify copied files**. Restart and check the new setting on the camera.
 - [ ] On a linked camera, expect **Waiting for camera confirmation** after the copy. Once you restart and reconnect, look for **Sync confirmed** in Overview. If **Check sync** appears, back up your files and check the card for errors before retrying.
 - [ ] Check that your test simulation appears alongside the original filters with the right icon. Try exporting it individually under **On camera**. In **Manage**, mark only the test simulation for removal, undo the mark and optionally apply removal. Check that the other simulations and photos remain.
+
+### Original filters and playback
+
+- [ ] Open **Settings → Original filters** with Hackmera connected. Turn off Warm. In **Film simulations → Original filters** check Warm is off. Change it in either tab and check the other. Normal must stay on. Sync and restart to check the list on the camera.
+- [ ] Tap Play in Photo. Check for the trash icon and **HOLD ▶ 2S** beside a photo and a stopped video. Open the menu by holding Play for two seconds. Cancel without deleting anything.
+- [ ] For deletion tests use only disposable captures on a backed-up card. Choose the current file each time. **Never select Delete All.** Delete a JPEG-only photo, a RAW + JPEG pair and a short video. Reconnect and verify that the selected files and the paired DNG are gone and that other files are intact.
+- [ ] For a second disposable RAW + JPEG pair, remove just its DNG on the computer. Delete the JPEG on the camera, then reconnect and check that the JPEG is gone.
 
 ## 6. Restore tab without changing your camera
 

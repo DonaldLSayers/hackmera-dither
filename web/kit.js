@@ -43,7 +43,7 @@ function updateFile(data,stamp){
 }
 function validBundle(files){
  const names=Object.keys(files)
- if(names.some(k=>!/^HACK\.BIN$|^HACKMERA\.DAT$|^HMINTRO\.DAT$|^JH_5408\d{12}_[A-F0-9]{8}\.bin$/.test(k)) || names.filter(k=>/^JH_/.test(k)).length>1)
+ if(names.some(k=>!/^HACK\.BIN$|^HACKMERA\.DAT$|^JH_5408\d{12}_[A-F0-9]{8}\.bin$/.test(k)) || names.filter(k=>/^JH_/.test(k)).length>1)
   throw Error('Invalid card bundle.')
 }
 async function checkModule(target,manifest,module){
@@ -56,7 +56,7 @@ async function factoryFiles(target,base,module){
  validBundle(restore)
  return restore
 }
-// Restore is independent of the installer, editor, startup image and sound
+// Restore is independent of the installer, editor and sound
 // choices. Put the matching module first and the bootable image last.
 export async function packRestore({base,target,manifest,module}){
  await checkModule(target,manifest,module)
@@ -68,8 +68,7 @@ export async function packRestore({base,target,manifest,module}){
 export async function pack({base,target,manifest,module,films,settings,assets={}}){
  if(settings.raw&&target!=='v008')throw Error('RAW capture currently requires v008. Turn off RAW before using v012.')
  await checkModule(target,manifest,module)
- const files={'HACK.BIN':module,'HACKMERA.DAT':encodeConfig(films,{...settings,target,animation:!!assets.intro||!!settings.animation})}
- if(assets.intro)files['HMINTRO.DAT']=assets.intro
+ const files={'HACK.BIN':module,'HACKMERA.DAT':encodeConfig(films,{...settings,target})}
  if(!base)return {files}
  const restore=await factoryFiles(target,base,module)
  const image=new Uint8Array(base.subarray(0,end))
@@ -81,10 +80,6 @@ export async function pack({base,target,manifest,module,films,settings,assets={}
  function replace(bytes,at,size){
   if(!bytes||!bytes.length||bytes.length>size)throw Error('Replacement resource exceeds its slot.')
   image.fill(0,at,at+size);image.set(bytes,at)
- }
- if(assets.logo){
-  if(assets.logo[0]!==255||assets.logo[1]!==216||assets.logo.at(-2)!==255||assets.logo.at(-1)!==217)throw Error('Invalid startup picture.')
-  replace(assets.logo,0x161600,3584)
  }
  soundSlots.forEach(([,at,size,rate,bits],i)=>{
   const audio=assets[i]

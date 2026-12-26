@@ -18,6 +18,7 @@ function restore(){
   if(json){
    const {films,settings,index,cameraBase}=JSON.parse(json)
    if(!Array.isArray(films)||!films.length||!Number.isInteger(index)||!films[index])throw Error()
+   delete settings.animation // No longer read by the camera.
    settings.detail??=defaultSettings().detail
    encodeConfig(films,settings)
    const legacy={sunset:1187184936,pine:618059574,silver:1280690115,night:1003502980}
@@ -99,20 +100,31 @@ function renderList(){
  }))
 }
 function builtins(){
- $('builtins').hidden=!card?.installed
- if(!card?.installed){
-  $('builtins').open=false
-  $('stock').replaceChildren()
-  $('stock-count').textContent=''
-  return
+ const groups=[['builtins','stock'],['settings-filters','settings-stock']]
+ function reflect(){
+  for(const [,id] of groups){
+   $(id+'-count').textContent=settings.stock.filter(Boolean).length+' / '+stock.length
+   $(id).querySelectorAll('input').forEach((box,i)=>{box.checked=settings.stock[i]})
+  }
  }
- $('stock-count').textContent=settings.stock.filter(Boolean).length+' / '+stock.length
- $('stock').replaceChildren(...stock.map((label,i)=>{
-  const check=el('input',{type:'checkbox',checked:settings.stock[i],disabled:i===0,onchange:()=>{
-   settings.stock[i]=check.checked;save();$('stock-count').textContent=settings.stock.filter(Boolean).length+' / '+stock.length
-  }})
-  return el('label',{title:i===0?'Normal is the fallback filter.':''},label,check)
- }))
+ for(const [section,id] of groups){
+  $(section).hidden=!card?.installed
+  if(!card?.installed){
+   $(section).open=false
+   $(id).replaceChildren()
+   $(id+'-count').textContent=''
+   continue
+  }
+  $(id).replaceChildren(...stock.map((label,i)=>{
+   const check=el('input',{type:'checkbox',disabled:i===0,onchange:()=>{
+    settings.stock[i]=check.checked
+    reflect()
+    save()
+   }})
+   return el('label',{title:i===0?'Normal is the fallback filter.':''},label,check)
+  }))
+ }
+ if(card?.installed)reflect()
 }
 function choose(index){
  state.index=index
@@ -482,7 +494,7 @@ async function connect(destination='auto',forceInput=card?!card.dir:preferFileIn
 async function latestRaw(){
  const dir=card?.dir
  const selected=dir?await readDirectory(dir):card?.raw.length?card:await connect('stay')
- if(!selected.raw.length)throw Error(selected.target==='v012'?'This camera shoots JPEG only. Choose a RAW file from a supported Charmera.':'No RAW photos found. Turn on RAW + JPG in Date & Time and take a photo before connecting.')
+ if(!selected.raw.length)throw Error(selected.target==='v012'?'This camera shoots JPEG only. Choose a RAW file from a supported Charmera.':'No RAW photos found. In Date & Time, set Photo Format to RAW + JPG and take a photo before connecting.')
  return selected.raw[0]
 }
 async function disconnect(forget=false){

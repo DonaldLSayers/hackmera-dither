@@ -191,6 +191,12 @@ static int install(int apply){
     CALL(0x1a028,0xebfff4f5,date_page);
     CALL(0x1a2f8,0xebfffbdc,date_ok);
     if(apply)RAM32(0x1a56c)=(u32)items;
+    /* The return address used by the delete handler depends on the native
+       stack layout. Check both the prologue and the 0x5005 dispatch. */
+    if(RAM32(0x28a4)!=0xe92d40f0 || RAM32(0x28a8)!=0xe24dd01c ||
+       RAM32(0x5e30)!=branch(0x5e30,0x28a4) ||
+       RAM32(0x91a4)!=(FW_ID_WORD==0xda8e5?0x10cee8:0x10cbe8))return 0;
+    CALL(0x28f0,branch(0x28f0,FW_UNLINK),delete_current);
     CALL(FW_PHOTO_FILM_ENTRY_CALL,FW_WORD_PHOTO_FILM_ENTRY_CALL,enter);
     CALL(FW_FILM_DOWN_CALL,FW_WORD_FILM_DOWN_CALL,down);
     CALL(FW_FILM_UP_CALL,FW_WORD_FILM_UP_CALL,up);

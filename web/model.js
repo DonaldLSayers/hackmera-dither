@@ -16,8 +16,8 @@ export const controls = {
 }
 export const stock=['Normal','Warm','Cool','Monochrome','Film strip','Retro desktop','Stickers','1987','Pixel red','Pixel blue','Pixel yellow','Pixel grey']
 export const soundSlots=[
- ['Power on',0x164600,6144,8000,8],['Power off',0x162400,8704,8000,8],['Shutter',0x15fc00,5632,11025,8],
- ['Buttons',0x123200,2048,8000,8],['Beep',0x121e00,4096,11025,16]
+ ['Startup sound',0x164600,6144,8000,8],['Shutdown sound',0x162400,8704,8000,8],['Shutter sound',0x15fc00,5632,11025,8],
+ ['Button clicks',0x123200,2048,8000,8],['System beep',0x121e00,4096,11025,16]
 ]
 export const defaultLook=()=>Object.fromEntries(Object.keys(controls).map(k=>[k,k==='size'?1:0]))
 export const grainSizes=['Fine','Soft','Bold','Coarse']
@@ -110,7 +110,7 @@ export function encodeConfig(films,settings){
  if(new Set(list.map(f=>cardId(f.id))).size!==list.length||list.some(f=>cardId(f.id)<0x80000000))throw Error('Duplicate or invalid simulation ID.')
  const mask=flags=>flags.reduce((m,x,i)=>m|(x?1<<i:0),0)
  data.set([list.length,settings.start,settings.flash,settings.remember?1:0,settings.raw?1:0,mask(settings.sounds)],8)
- d.setUint16(14,mask(settings.stock),true); data[16]=settings.animation?1:0
+ d.setUint16(14,mask(settings.stock),true)
  list.forEach((f,i)=>{
   const at=32+i*552
   d.setUint32(at,cardId(f.id),true)

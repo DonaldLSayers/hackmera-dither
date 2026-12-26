@@ -5,10 +5,17 @@ import {planMedia,returnMedia} from './media-transfer.js'
 import {$,el,button,action,icon,dialog,close,toast} from './ui.js'
 
 const picker=(id,startIn)=>window.showDirectoryPicker({id,mode:'readwrite',...(startIn?{startIn}:{})})
+const syncConfirmation='Sync confirmed. The camera loaded your settings and film simulations.'
 const row=(title,body,...actions)=>el('div',{className:'care-row'},el('div',{},el('h2',{},title),el('p',{className:'fineprint'},body)),...actions)
 export function connection(current,linking,attach,refresh,browse){
  let entry=null,message='',failed=false,job=null,percent=null,request=0,checked=0
  let preparing=false,finished=null,leaveGuide=false
+ // The last boot confirmation can still be on screen when the next edit
+ // begins. Don't cover the filter list or imply that new edits were applied.
+ for(const section of ['page-camera','page-films'])$(section).addEventListener('input',()=>{
+  if($('toast').textContent===syncConfirmation)$('toast').hidden=true
+  if(message===syncConfirmation){message='';refresh()}
+ })
  const viewing=()=>location.hash==='#install'||!location.hash
  function show(){
   location.hash='install'
@@ -30,12 +37,12 @@ export function connection(current,linking,attach,refresh,browse){
    extra.push(el('p',{},'If you set a permanent location for your drive, choose it there. For example, ',el('strong',{},'Pictures → Hackmera Camera'),'.'))
    const help=el('details',{className:'link-help'},el('summary',{},'Chrome says it can’t open the folder',icon('ChevronDown')),
     el('p',{},'Chrome blocks some Linux drive locations, including /run/media. Use Disks to give this drive its own folder inside Pictures. Pick a new, empty folder and keep your photo backups separate.'),
-    el('p',{},'For viewing photos, you can also open the drive read-only.'))
+    el('p',{},'For viewing photos and videos, you can also open the drive read-only.'))
    extra.push(help)
   }
   async function link(reuse){
    if(original!==current())throw Error('The camera changed. Open Link camera again.')
-   if(reuse&&!await grant(existing,true))throw Error('Editing permission was declined. You can still browse photos.')
+   if(reuse&&!await grant(existing,true))throw Error('Editing permission was declined. You can still browse photos and videos.')
    const card=reuse?await fresh(original):await readDirectory(await picker('hackmera-drive',linux?'pictures':undefined))
    if(original!==current()||!$('modal').open)return
    if(card.restore&&card.warning===card.restore.message){
@@ -57,7 +64,7 @@ export function connection(current,linking,attach,refresh,browse){
   }
   if(existing)extra.push(button('Link this camera',()=>link(true),'Usb','primary'))
   dialog(existing?'Link this camera?':'Link a camera running Hackmera',instructions,
-   el('p',{},'Hackmera saves a small ID on this card, remembers it in this browser and removes the verified installer after a successful startup. Your photos stay on this computer.'),
+   el('p',{},'Hackmera saves a small ID on this card, remembers it in this browser and removes the verified installer after a successful startup. Photos and videos stay on this computer.'),
    ...extra,button('Choose camera drive',()=>link(false),'FolderOpen',existing?'secondary':'primary'),
    existing?button('Keep read-only access',close,null,'muted'):button('Open read-only instead',()=>{close();return browse()},null,'muted'))
  }
@@ -100,6 +107,8 @@ export function connection(current,linking,attach,refresh,browse){
    return
   }
   leaveGuide=false
+  // A second sync can start without disconnecting after the previous boot.
+  if(message===syncConfirmation&&(card.settingsApplied!==true||saved?.sync))message=''
   const items=[]
   let updating=false
   $('installed-info').textContent=sensor(card.target)+' · '+card.target+' · Last startup '+card.version
@@ -275,7 +284,7 @@ export function connection(current,linking,attach,refresh,browse){
    if(linking.saved.sync?.hash===card.config.hash&&card.settingsApplied===true&&!card.pending){
     await linking.configure(card,{sync:null})
     if(stale())return
-    message='Sync confirmed. The camera loaded your settings and film simulations.'
+    message=syncConfirmation
     if(!viewing())toast(message)
    }
    const info=known||await release(card.target)

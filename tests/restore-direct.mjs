@@ -11,6 +11,7 @@ import {cameraFixture} from './camera-fixture.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
+const manifest=JSON.parse(await readFile('web/public/kit/manifest.json'))
 try{
  for(const ref of Object.values(references)){
   const {target,sensor}=ref
@@ -26,7 +27,7 @@ try{
   const older=target==='v012'
   const original=older?execFileSync('git',['show','ad4ea7a:web/public/kit/'+target+'.arm']):module
   const data={'HACK.BIN':original,'HACKMERA.DAT':encodeConfig(starters(),{...defaultSettings(),target}),
-   'HACKLOG.TXT':'Hackmera '+(older?'0.2.3':'0.2.4')+'-dev '+target+' at 00120000\r\nReady. Films 1.',
+   'HACKLOG.TXT':'Hackmera '+(older?'0.2.3-dev':manifest[target].version)+' '+target+' at 00120000\r\nReady. Films 1.',
    'DCIM/PICT0001.jpg':await readFile('web/public/sunset.jpg'),'RAW/PICT0001.DNG':'negative',
    'HMETA/PICT0001.HMR':'record','VIDEO/VID0001.AVI':'movie','SPIDCIM/PICT0002.JPG':'copied','HMST0.DAT':'prefs'}
   p.on('pageerror',e=>errors.push(e.message))

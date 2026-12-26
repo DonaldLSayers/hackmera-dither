@@ -14,6 +14,8 @@ extern Extra grades[16];
 void record_start(u32 ticks);
 void record_select(int n,int width);
 void record_finish(u32 status);
+int hm_read(const char *path,void *buf,int n);
+int delete_current(const char *path);
 void date_settings(u16 *f,int row);
 void date_scrollbar(u16 *f,int at);
 u32 hash32(const void *,u32);

@@ -74,6 +74,13 @@ export function timelineFor(card){
   return tags.get(f)
  }
  async function lookup(f){
+  // The recorder writes a constant factory date to the AVI header.
+  if(/\.(avi|mov|mp4)$/i.test(f.name)){
+   const d=new Date(f.lastModified)
+   if(!f.lastModified||!Number.isFinite(d.getTime()))return {}
+   const two=n=>String(n).padStart(2,'0')
+   return {'File modified':d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())+' '+two(d.getHours())+':'+two(d.getMinutes())+':'+two(d.getSeconds())}
+  }
   if(/\.jpe?g$/i.test(f.name))return metadata(f)
   // Use the same pairing checks as the viewer, including JPEG-only records.
   const {paired}=await card.metadata(f)
@@ -91,7 +98,8 @@ export function timelineFor(card){
   async function worker(){
    while(active()&&next<files.length){
     const i=next++,file=files[i]
-    const time=(await info(file))['Camera clock']||''
+    const labels=await info(file)
+    const time=labels['Camera clock']||labels['File modified']||''
     entries[i]={file,time,day:time.slice(0,10)||'unknown'}
     if(++done%20===0&&active())progress(done)
    }

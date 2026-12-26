@@ -144,13 +144,6 @@ try{
     assert.ok(await p.isHidden('#unplug-install')&&await p.isHidden('#first-boot'))
     await p.evaluate(()=>{window.truncate=false})
    }
-   if(platform==='macOS'){
-    await click('nav a[href="#camera"]')
-    const [chooser]=await Promise.all([p.waitForEvent('filechooser'),click('#animation')])
-    await chooser.setFiles(['web/public/sunset.jpg','web/public/sunset.jpg'])
-    await wait('#clear-animation')
-    await click('nav a[href="#install"]')
-   }
    await p.evaluate(()=>{window.writes=[];window.pauseFile='HACKMERA.DAT'})
    await click('#install-direct')
    await p.waitForFunction(()=>window.resumeCopy||document.querySelector('#zip-status.caution'))
@@ -179,8 +172,7 @@ try{
    assert.deepEqual(await file('HACK.BIN'),module)
    const config=decodeConfig(await file('HACKMERA.DAT'))
    assert.equal(config.target,target)
-   assert.equal(config.settings.animation,platform==='macOS')
-   assert.equal(after.includes('HMINTRO.DAT'),config.settings.animation)
+   assert.ok(!after.includes('HMINTRO.DAT'))
    const image=await p.evaluate(async name=>{
     const f=await (await (await disk()).getFileHandle(name)).getFile()
     const reader=new FileReader()

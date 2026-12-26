@@ -2,7 +2,7 @@ import {decodeConfig,fileList,readDirectory,startup} from './card.js'
 import {checkDestination,compareFiles,installerName,readText,withCardLock,writeChecked} from './kit.js'
 import {grant,validModule} from './maintenance.js'
 
-const settings='HACKMERA.DAT',log='HACKLOG.TXT',intro='HMINTRO.DAT'
+const settings='HACKMERA.DAT',log='HACKLOG.TXT'
 const changed='The drive changed. Choose the camera drive again in step 1 and check the sensor.'
 const moveOld='Move the old Hackmera files to your computer first. Keep the photo folders on the camera.'
 
@@ -27,9 +27,8 @@ async function previousFiles(card,files){
  for(const [path,file] of card.systemFiles){
   const name=path.toUpperCase()
   if(name!==log&&!Object.hasOwn(files,name))continue
-  if(file.size>({[log]:4096,[settings]:9504,[intro]:204812}[name]||0))throw Error(moveOld)
+  if(file.size>({[log]:4096,[settings]:9504}[name]||0))throw Error(moveOld)
   const data=new Uint8Array(await file.arrayBuffer())
-  if(name===intro&&new TextDecoder().decode(data.slice(0,4))!=='HMA1')throw Error(moveOld)
   previous.set(name,data)
  }
  return previous
@@ -41,7 +40,7 @@ export async function copyInstaller(original,target,{install,release},progress){
  const entries=Object.entries(install)
  const updates=entries.filter(([n])=>n.startsWith('JH_'))
  const files=entries.filter(([n])=>!n.startsWith('JH_'))
- if(updates.length!==1||files.some(([name])=>!['HACK.BIN',settings,intro].includes(name))||
+ if(updates.length!==1||files.some(([name])=>!['HACK.BIN',settings].includes(name))||
     !await installerName(target,...updates[0])||decodeConfig(install[settings]).target!==target||
     !await validModule(install['HACK.BIN'],target,release))throw Error('The installer could not be verified. Reload Hackmera.')
  const [update,image]=updates[0]
@@ -82,7 +81,7 @@ export async function copyInstaller(original,target,{install,release},progress){
     }
    }
    for(const [name,data] of files){
-    progress(name===settings?'Copying and checking settings and film simulations…':name===intro?'Copying and checking the startup animation…':'Copying and checking Hackmera…')
+    progress(name===settings?'Copying and checking settings and film simulations…':'Copying and checking Hackmera…')
     const current=await checkDestination(dir)
     if(current.includes(name)!==previous.has(name))throw Error(changed)
     await guard()

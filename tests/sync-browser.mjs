@@ -56,6 +56,21 @@ async function run(platform){
   await wait('#toast:has-text("Sync confirmed")')
 
   await click('nav a[href="#films"]')
+  await click('#builtins summary')
+  const warm='#stock label:nth-child(2) input',mirror='#settings-stock label:nth-child(2) input'
+  await click(warm)
+  assert.ok(await p.isHidden('#toast'))
+  await click('nav a[href="#camera"]')
+  await click('#settings-filters summary')
+  assert.ok(await p.locator('#settings-stock input').first().isDisabled())
+  if(process.env.SCREENSHOTS&&platform==='Linux')await p.screenshot({path:'build/playback/filters.png',fullPage:true})
+  assert.ok(!await p.isChecked(mirror))
+  assert.equal(await p.textContent('#settings-stock-count'),'11 / 12')
+  await click(mirror)
+  assert.ok(await p.isChecked(warm))
+  await click(mirror)
+  await click('nav a[href="#films"]')
+  assert.equal(await p.textContent('#stock-count'),'11 / 12')
   const toggle='#library .filmrow button.icon'
   await click(toggle);assert.equal(await p.getAttribute(toggle,'aria-pressed'),'false')
   await click(toggle);assert.equal(await p.getAttribute(toggle,'aria-pressed'),'true')
@@ -63,7 +78,9 @@ async function run(platform){
   await click('nav a[href="#camera"]')
   await click('#raw')
   await click('#send');await click(write);await close()
+  assert.doesNotMatch(await p.textContent('#device-care'),/Sync confirmed/)
   const next=await file(config)
+  assert.equal(decodeConfig(next).settings.stock[1],false)
   assert.equal(decodeConfig(next).settings.raw,true)
   assert.equal(decodeConfig(next).films[0].look.brightness,37)
   // Simulate FAT reverting the directory entry after an apparently

@@ -37,13 +37,13 @@ try{
    }
    await p.setViewportSize({width:1250,height:840})
   }
-  const old=execFileSync('git',['show','ad4ea7a:web/public/kit/'+target+'.arm'])
+  const old=execFileSync('git',['show','db1ab7d:web/public/kit/'+target+'.arm'])
   const module=await readFile('web/public/kit/'+target+'.arm')
   const {install}=await pack({target,base:await readFile(join('.research/repos',ref.repo,ref.file)),
    module,manifest,films:starters(),settings:defaultSettings()})
   const installer=Object.keys(install).find(n=>n.startsWith('JH_'))
   const log=(version,extra='')=>'Hackmera '+version+' '+target+' at 002e1698\r\n'+extra+'Ready. Films 1. RAW support 1. Startup 0.\r\n'
-  const original=log('0.2.3-dev')
+  const original=log('0.2.4-dev')
   const data={'HACK.BIN':old,'HACKMERA.DAT':install['HACKMERA.DAT'],'HACKLOG.TXT':original,
    'DCIM/PICT0001.jpg':await readFile('web/public/sunset.jpg'),'RAW/PICT0001.DNG':'negative',
    'HMETA/PICT0001.HMR':'record','VIDEO/VID0001.AVI':'movie','SPIDCIM/PICT0002.JPG':'copied','HMST0.DAT':'prefs'}
@@ -109,7 +109,7 @@ try{
     const root=await (await destination()).getDirectoryHandle(name)
     return JSON.parse(await (await (await root.getFileHandle('backup.json')).getFile()).text())
    },recent)
-   assert.equal(receipt.bootVersion,'0.2.3-dev')
+   assert.equal(receipt.bootVersion,'0.2.4-dev')
    assert.equal(receipt.version,manifest[target].version)
    assert.equal(receipt.moduleHash,manifest[target].sha256)
    const hash=decodeConfig(data['HACKMERA.DAT']).hash.toString(16).padStart(8,'0')

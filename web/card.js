@@ -27,7 +27,7 @@ export function decodeConfig(b,states=[]){
  const latest=states.filter(x=>checked(x,'HMS1',28)&&view(x).getUint32(8,true)===hash&&x[20]<3&&x[21]<3&&x[22]<=1&&x[23]<=1&&x[25]<3&&x[26]<2&&view(x).getUint32(12,true)>0)
   .sort((a,b)=>view(b).getUint32(12,true)-view(a).getUint32(12,true))[0]
  const [start,flash,remember,raw,sounds]=latest?latest.slice(20,25):b.slice(9,14)
- const settings={start,flash,remember:!!remember,raw:!!raw,sounds:bits(sounds,5),stock:bits(d.getUint16(14,true),12),animation:!!b[16],detail:latest?latest[26]===1:b[17]===1,defer:!!b[20]}
+ const settings={start,flash,remember:!!remember,raw:!!raw,sounds:bits(sounds,5),stock:bits(d.getUint16(14,true),12),detail:latest?latest[26]===1:b[17]===1,defer:!!b[20]}
  const films=Array.from({length:b[8]},(_,i)=>{
   const p=32+552*i,id=d.getUint32(p,true)
   if(id<0x80000000||b[p+23])throw Error('Invalid camera simulation.')
@@ -252,14 +252,14 @@ async function checkWritable(dir){
 // Settings and software have separate write paths. Recheck the reviewed
 // snapshot under a single browser-wide lock just before changing anything.
 export async function writeSettings(card,files,active){
- if(!card.dir||card.pending||Object.keys(files).some(n=>!['HMINTRO.DAT','HACKMERA.DAT'].includes(n)))throw Error('Choose an installed camera with no pending update.')
+ if(!card.dir||card.pending||Object.keys(files).some(n=>n!=='HACKMERA.DAT'))throw Error('Choose an installed camera with no pending update.')
  if(await card.dir.requestPermission({mode:'readwrite'})!=='granted')throw Error('Card write access was not granted.')
  return withCardLock(async()=>{
   const fresh=await readDirectory(card.dir)
   if(!sameCard(card,fresh)||fresh.pending)throw Error('The card changed. Refresh and review the settings again.')
   if(!active())throw Error('Sync cancelled. Review the connected camera before trying again.')
   const data=files['HACKMERA.DAT']
-  if(!files['HMINTRO.DAT']&&unchanged(fresh,data))return fresh
+  if(unchanged(fresh,data))return fresh
   let result
   try{
    await writeCard(card.dir,files,card.target,true)

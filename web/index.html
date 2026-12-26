@@ -9,7 +9,7 @@
 <body>
 <header>
  <a class="brand" href="/"><img src="/mark.svg" alt="" width="48" height="22">Hackmera</a>
- <nav aria-label="Workspace"><a href="#install">Install</a><a href="#gallery">Gallery</a><a href="#films">Film simulations</a><a href="#camera">Camera</a><a href="#restore">Restore</a></nav>
+ <nav aria-label="Workspace"><a href="#install">Install</a><a href="#gallery">Gallery</a><a href="#films">Film simulations</a><a href="#camera">Settings</a><a href="#restore">Restore</a></nav>
  <div class="toplinks"><button id="connect" class="secondary"><i data-i="Usb"></i>Connect</button><a href="https://github.com/ctrlaltjakub/hackmera" aria-label="GitHub" title="Source on GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.32.7-4.02-1.42-4.02-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.08-.75.09-.73.09-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.82 2.8 1.3 3.48.99.11-.78.42-1.3.76-1.6-2.65-.3-5.45-1.34-5.45-5.96 0-1.33.46-2.41 1.23-3.26-.12-.31-.53-1.53.12-3.2 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.22 3.3-1.22.65 1.66.24 2.88.12 3.19.76.85 1.23 1.93 1.23 3.26 0 4.63-2.8 5.65-5.47 5.95.43.38.81 1.11.81 2.24v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg></a>
  <a href="https://ko-fi.com/G2G4104TZU" title="Ko-fi" aria-label="Support on Ko-fi" target="_blank" rel="noopener"><i data-i="Heart"></i><span>Ko-fi</span></a></div>
 </header>
@@ -65,13 +65,18 @@
  </div>
 </section>
 <section id="page-camera" class="page" hidden>
- <div class="pagehead"><h1>Camera settings</h1><button class="primary" id="send"><i data-i="FolderSync"></i>Sync to card</button></div>
+ <div class="pagehead"><h1>Settings</h1><button class="primary" id="send"><i data-i="FolderSync"></i>Sync to card</button></div>
   <div id="mirror" class="row"><span id="mirror-text" role="status"></span><button class="secondary" id="settings-connect"><i data-i="Usb"></i>Connect camera</button><button class="muted" id="reset-camera" hidden>Reload settings</button><button class="secondary" id="manage-card" hidden>Manage film simulations</button></div>
  <div class="cols"><div>
   <h2>Controls</h2>
-  <label>Start in<select id="start"><option>Menu</option><option>Photo</option><option>Video</option></select></label>
+  <label>Startup mode<select id="start"><option>Menu</option><option>Photo</option><option>Video</option></select></label>
   <label>Photo flash<select id="flash"><option>Auto</option><option>On</option><option>Off</option></select></label>
   <label>Remember the last filter or film simulation<input type="checkbox" class="toggle" id="remember"></label>
+  <details id="settings-filters" hidden>
+   <summary>Original filters <small id="settings-stock-count"></small></summary>
+   <p>Choose which filters appear alongside your film simulations in Photo. Normal always stays available. Choose <strong>Sync to card</strong> to apply changes.</p>
+   <div id="settings-stock"></div>
+  </details>
   <h2>Image quality</h2>
   <p id="quality-info">Available <button class="text-link" id="quality-help" aria-haspopup="dialog">on some hardware versions</button>.</p>
   <p id="quality-unavailable" hidden>This camera uses the OV9732 sensor. It supports standard JPEG capture. RAW and extra detail are unavailable.</p>
@@ -80,33 +85,33 @@
   <label>Extra detail · 960 × 720<input type="checkbox" class="toggle" id="detail"></label>
   <p>Use a more detailed 4:3 source for Normal and film simulations. Turn this off for faster JPEGs. Original filters and low-memory shots use 800 × 600.</p>
   <details><summary>Change settings on the camera</summary>
-   <p>Open Date &amp; Time. In Hackmera 0.2.3 and later, a scrollbar on the right shows where you are. Follow the down arrow past Set Date to Start In, the first extra setting. Press the shutter to change and save a value. Format is last.</p>
+   <p>Open Date &amp; Time and scroll down past Set Date to Startup Mode (Start In on older versions). Use the arrows to choose a setting. Press the shutter to change and save it. Sound Settings follow the camera controls. Format is last.</p>
+   <p>For the shortcut in Photo, hold Up. Tap Play to move to the next setting, use the arrows to change it and press the shutter to save.</p>
    <p>In Photo, hold Play to cycle through flash modes. Tap Play to open the gallery.</p>
+  </details>
+  <details><summary>Delete a photo or video on the camera</summary>
+   <p>In playback, use the arrows to find the photo or video. Hold Play for two seconds to open Kodak’s delete menu. Choose the current file and confirm. <strong>Delete All</strong> affects the whole gallery.</p>
+   <p>With Hackmera 0.2.6 or newer, deleting a JPEG also removes its matching Hackmera RAW file. If the RAW is already gone, the JPEG still deletes. An unverified RAW stays on the card.</p>
   </details>
   <details id="raw-guide"><summary>How to shoot RAW</summary>
    <div class="raw-instructions">
-    <p>On a supported camera running Hackmera, open <strong>Date &amp; Time</strong>. Press Down past <strong>Set Date</strong> to reach <strong>RAW + JPG</strong> (8/17). If it says <strong>OFF</strong>, press the shutter once to switch it <strong>ON</strong>.</p>
+    <p>Open <strong>Date &amp; Time</strong> and scroll past <strong>Set Date</strong> to <strong>Photo Format</strong> (8/17). Press the shutter to select <strong>RAW + JPG</strong>. On older versions, set <strong>RAW + JPG</strong> to <strong>ON</strong>.</p>
     <p>Return to <strong>Photo</strong>, take a picture and wait for it to save. Then connect the camera. The <strong>.DNG</strong> file is in the card’s <strong>RAW</strong> folder.</p>
    </div>
   </details>
  </div><div>
   <h2>Sounds</h2><p>Use the switches to mute sounds. Choosing a replacement audio file requires a fresh installation.</p><div id="sounds"></div>
   <label>Play startup sound after card loads<input type="checkbox" class="toggle" id="defer"></label>
-  <p>Set this during installation to control the power-on sound later. The camera will need its card to play the sound.</p>
-  <h2>Startup screen</h2><div class="row"><div id="logo-view">Original</div><div class="stack"><button id="logo" class="secondary">Choose picture</button><button id="remove-logo" class="muted" hidden>Reset picture</button></div></div>
-  <p>The 160 × 80 picture requires a fresh installation. It may also appear at shutdown.</p>
-  <div class="row"><button class="secondary" id="animation">Choose animation frames</button><button id="clear-animation" hidden>Clear</button></div>
-  <p id="frame-info">Select 2–8 pictures. They play in file name order after the first image, at 8 frames per second.</p>
-  <div class="guide"><p>Sync copies the animation and camera settings to the card. Keep this tab open until you finish. Reloading clears selected picture and audio files.</p></div>
+  <p>If Startup Sound shows <strong>Locked On</strong>, it plays before the camera reads the card. Enable this option during installation to control the sound later. The camera will then need its card to play it.</p>
  </div></div>
 </section>
 <section id="page-gallery" class="page" hidden>
- <div class="pagehead"><h1>Gallery</h1><div class="switcher" role="group" id="file-types" aria-label="File type" hidden><button id="jpeg-tab" aria-pressed="true">JPEG</button><button id="raw-tab" aria-pressed="false">RAW</button></div><span class="spacer"></span>
+ <div class="pagehead"><h1>Gallery</h1><div class="switcher" role="group" id="file-types" aria-label="File type" hidden><button id="jpeg-tab" aria-pressed="true">JPEG</button><button id="raw-tab" aria-pressed="false">RAW</button><button id="video-tab" aria-pressed="false">Videos</button></div><span class="spacer"></span>
   <div class="switcher" id="gallery-views" role="group" aria-label="Gallery view" hidden>
    <button id="grid-view" aria-pressed="true"><i data-i="LayoutGrid"></i>Grid</button>
    <button id="timeline-view" aria-pressed="false"><i data-i="CalendarDays"></i>Timeline</button>
   </div>
-  <input id="gallery-search" hidden type="search" aria-label="Find a photo by filename or number" placeholder="Filename or number" autocomplete="off">
+  <input id="gallery-search" hidden type="search" aria-label="Find a photo or video by filename or number" placeholder="Filename or number" autocomplete="off">
   <button class="secondary" id="gallery-connect" hidden><i data-i="FolderOpen"></i><span>Refresh card</span></button>
  </div>
  <div id="timeline-tools" hidden>
@@ -117,10 +122,10 @@
  </div>
  <div id="gallery-start">
   <img src="/charmera.svg" alt="" width="168" height="70">
-  <h2>View photos from your Charmera</h2>
-  <p>Plug in the camera with its card inside, then choose the drive containing <code>DCIM</code>. You can browse JPEGs with the original Kodak software.</p>
+  <h2>View photos and videos from your Charmera</h2>
+  <p>Plug in the camera with its card inside, then choose the drive containing <code>DCIM</code>. JPEGs and videos work with the original Kodak software too.</p>
   <button id="gallery-open" class="primary"><i data-i="Usb"></i>Connect camera</button>
-  <p class="privacy">Photos stay on this device.</p>
+  <p class="privacy">Photos and videos stay on this device.</p>
  </div>
  <div id="media-empty" role="status" hidden></div>
  <div id="grid"></div>
@@ -242,15 +247,15 @@
        </li>
        <li>
         <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Example yellow Kodak startup screen"><use href="/install-camera.svg#logo"/></svg>
-        <div><h3>Turn it back on</h3>Press Power again. You may still see the original Kodak logo.</div>
+        <div><h3>Turn it back on</h3>Press Power again. The Kodak startup picture stays in place.</div>
        </li>
        <li>
         <svg class="camera-view" viewBox="0 0 200 94" role="img" aria-label="Example Select Mode menu with photo, video and settings icons"><use href="/install-camera.svg#menu"/></svg>
-        <div><h3>Check for Hackmera</h3>Open Date &amp; Time from the menu. Scroll down past Set Date. If you see <strong>Start In</strong>, Hackmera is running.</div>
+        <div><h3>Check for Hackmera</h3>Open Date &amp; Time from the menu. Scroll down past Set Date. If you see <strong>Startup Mode</strong>, Hackmera is running.</div>
        </li>
       </ol>
      </div>
-     <p class="fineprint">Once you see <strong>Start In</strong>, installation is complete. Plug USB-C back in when you’re ready to sync. In Overview, choose <strong>Link camera</strong> to enable sync and remove the completed installer.</p>
+     <p class="fineprint">Once you see <strong>Startup Mode</strong>, installation is complete. Plug USB-C back in when you’re ready to sync. In Overview, choose <strong>Link camera</strong> to enable sync and remove the completed installer.</p>
      <div id="first-boot" hidden>
       <output id="startup-status" role="status"></output>
       <div class="row actions">
@@ -269,19 +274,19 @@
       <li><i data-i="Image"></i><div><strong>Film simulations.</strong> Add up to 16 alongside the original filters, hide unwanted filters and remember the last chosen film simulation.</div></li>
       <li><i data-i="Camera"></i><div><strong>Camera settings.</strong> Below the date and time settings, choose which sounds play, set the flash to Auto, On or Off, and start directly in Photo or Video.</div></li>
       <li><i data-i="Scan"></i><div><strong>More detail and optional RAW</strong> <button type="button" id="hardware-info" aria-haspopup="dialog" aria-controls="modal">on some hardware versions</button>. Use a 960 × 720 source for Normal and simulations. Save a RAW file (DNG) and JPEG from one exposure.</div></li>
-      <li><i data-i="Play"></i><div><strong>Custom startup and sounds.</strong> Choose an image or short animation. Mute or replace five sounds, including the shutter.</div></li>
+      <li><i data-i="Trash2"></i><div><strong>Delete from playback.</strong> Hold Play for two seconds to open the delete menu for a photo or video. Delete the current JPEG to remove its matching RAW too.</div></li>
      </ul>
      <h3>In the web app</h3>
      <ul>
       <li><i data-i="Pencil"></i><div><strong>Film simulation editor.</strong> Adjust colour, tone and grain with 56 controls. Set a custom icon and export each film simulation as a PNG to share.</div></li>
-      <li><i data-i="ZoomIn"></i><div><strong>JPEG and RAW gallery.</strong> Zoom in, switch between paired shots, see recorded filters and settings, and download the originals.</div></li>
-      <li><i data-i="FolderSync"></i><div><strong>Connect and sync.</strong> Link your camera once to reconnect automatically, sync settings and manage film simulations. Choose a backup folder to save photos before automatic updates.</div></li>
+      <li><i data-i="ZoomIn"></i><div><strong>Photos and videos.</strong> Play clips with sound, browse the timeline, compare JPEG and RAW pairs, see recorded filters and download originals.</div></li>
+      <li><i data-i="FolderSync"></i><div><strong>Connect and sync.</strong> Link your camera once to reconnect automatically, sync settings, choose original filters and manage film simulations. Choose a backup folder to save photos and videos before automatic updates.</div></li>
      </ul>
     </div>
    <details id="compatibility"><summary>Which Charmeras work with Hackmera?<i data-i="ChevronDown"></i></summary>
     <p><strong>SP140A · v008</strong> — Installation and recovery tested on one physical camera. The two early firmware versions (v006 and v008) have the same photo header. The installer uses v008 for both.</p>
     <p><strong>OV9732 · v012</strong> — The app can build the installer and read the card. Hackmera has only been tested in simulation for this sensor. Standard JPEG capture, film simulations and controls are included. RAW and extra detail are unavailable for this sensor.</p>
-    <p>You can edit simulations and browse photos without installing anything. If a photo check is inconclusive, don’t guess the sensor.</p>
+    <p>You can edit simulations and browse photos and videos without installing anything. If a photo check is inconclusive, don’t guess the sensor.</p>
    </details>
    </aside>
   </div>
@@ -297,7 +302,7 @@
    <button class="primary" id="refresh-installed" hidden><i data-i="FolderOpen"></i>Refresh card</button>
    <button class="secondary" id="update-card"><i data-i="FolderSync"></i>Sync settings and film simulations</button>
    <button class="secondary" id="remember-card" hidden>Remember this card for automatic reconnection</button>
-   <div class="device-links"><a href="#camera">Camera settings →</a><a href="#gallery">Browse photos →</a><a href="#films">Film simulations →</a></div>
+   <div class="device-links"><a href="#camera">Settings →</a><a href="#gallery">Open gallery →</a><a href="#films">Film simulations →</a></div>
    <p>To reinstall Hackmera from scratch, <a href="#restore">restore Kodak software</a> first.</p>
   </div>
  </div>

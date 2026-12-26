@@ -89,12 +89,6 @@ try{
    assert.ok(await p.isHidden('#photo-reminder'))
    assert.doesNotMatch(await p.textContent('#step-4')+await p.textContent('#step-5'),/reconnect|rename|HMXFER|Check files on camera/i)
    await timeline.nth(1).scrollIntoViewIfNeeded()
-   if(ref===references.early){
-    await click('nav a[href="#camera"]')
-    await pick('#animation',['web/public/sunset.jpg','web/public/sunset.jpg'])
-    await p.waitForSelector('#clear-animation:visible')
-    await click('nav a[href="#install"]')
-   }
    await click('#manual-sensor')
    await click('#modal button:has-text("'+ref.sensor+'")')
    await inspect('sensor')
@@ -152,7 +146,7 @@ try{
    assert.equal(Buffer.from(image.subarray(0x218d0,0x218dc)).toString(),update.slice(7,19))
    assert.equal(parseInt(update.slice(-12,-4),16),image.reduce((a,b)=>a+b,0))
    const expected=['HACK.BIN','HACKMERA.DAT']
-   if(ref===references.early)expected.push('HMINTRO.DAT')
+   assert.ok(!('HMINTRO.DAT' in installer))
    expected.push(update)
    assert.deepEqual(Object.keys(installer),expected)
    const module=await readFile('web/public/kit/'+ref.target+'.arm')
@@ -167,7 +161,7 @@ try{
    assert.equal(await p.textContent('#step-count'),'Step 6 of 6')
    assert.equal(await timeline.last().getAttribute('aria-current'),'step')
    assert.deepEqual(await p.locator('#drive-files .added code').allTextContents(),expected)
-   assert.match(await p.innerText('#step-5'),/finishes writing all the files, unplug USB-C[\s\S]*Turn the camera on[\s\S]*100%[\s\S]*Start In/)
+   assert.match(await p.innerText('#step-5'),/finishes writing all the files, unplug USB-C[\s\S]*Turn the camera on[\s\S]*100%[\s\S]*Startup Mode/)
    assert.doesNotMatch(await p.innerText('#step-5'),/\beject/i)
    assert.equal(await p.locator('#step-5 button:visible,#step-5 input:visible').count(),1)
    assert.ok(await p.isVisible('#startup-snapshot'))

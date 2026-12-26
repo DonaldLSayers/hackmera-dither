@@ -14,31 +14,59 @@ static void text(u16 *f,int x,int y,const char *s,u16 c){
         x+=6;
     }
 }
-static const char labels[][12]={"START IN","RAW + JPG","FLASH","REMEMBER","POWER ON","POWER OFF","SHUTTER","BUTTONS","BEEP","DETAIL"};
+/* Display order matches the cursor in Date & Time and the Photo shortcut.
+   The last camera setting has a second line. Both lines are one choice. */
+static const char labels[][21]={
+    "STARTUP MODE","PHOTO FORMAT","EXTRA DETAIL","PHOTO FLASH","REMEMBER LAST FILTER",
+    "STARTUP SOUND","SHUTDOWN SOUND","SHUTTER SOUND","BUTTON CLICKS","SYSTEM BEEP"
+};
 static const char flashes[][5]={"AUTO","ON","OFF"};
 static const char starts[][6]={"MENU","PHOTO","VIDEO"};
+static const char *setting_value(int at,int date){
+    int i=row_id(at);
+    switch(i){
+        case 0:return starts[state.start];
+        case 1:
+            if(!raw_probe_hooked())return "JPG ONLY";
+            if(!date && usb_waiting())return "USB SHOT";
+            return state.raw?"RAW + JPG":"JPG";
+        case 2:return flashes[state.flash];
+        case 3:return state.remember?"ON":"OFF";
+        case 9:
+            if(!raw_probe_hooked())return "UNAVAILABLE";
+            return state.detail?"ON":"OFF";
+        default:
+            if(i==4 && RAM32(0x61bc)!=0xe3a00001)return "LOCKED ON";
+            return state.sounds&(1<<(i-4))?"ON":"OFF";
+    }
+}
 static void settings(u16 *f,int row,int date){
-    int first=row<4?0:row<7?4:7;
+    int first=row<5?0:5;
     fill(f,0,0,160,80,YELLOW);
-    fill(f,0,0,160,15,0);
-    text(f,6,4,date?"CAMERA":"SETTINGS",YELLOW);
+    fill(f,0,0,160,14,0);
+    text(f,5,4,first?"SOUND SETTINGS":"CAMERA SETTINGS",YELLOW);
     if(date){
         int n=row+7;
         char position[6]={n<10?' ':'1','0'+(n<10?n:n-10),'/','1','7',0};
         text(f,119,4,position,0xffff);
     }else{
-        char pg[4]={'1'+first/3,'/','3',0}; text(f,136,4,pg,0xffff);
+        text(f,136,4,first?"2/2":"1/2",0xffff);
     }
-    for(int at=first;at<first+(first?3:4);at++){
-        int i=row_id(at);
-        int y=first?19+(at-first)*16:18+at*13;
-        int on=i>=4?(state.sounds&(1<<(i-4))):i==3?state.remember:state.raw;
-        const char *v=i==9?(!raw_probe_hooked()?"N/A":state.detail?"960":"800"):i==0?starts[state.start]:i==2?flashes[state.flash]:
-            i==1&&!raw_probe_hooked()?"N/A":i==1&&!date&&usb_waiting()?"USB": i==4&&RAM32(0x61bc)!=0xe3a00001?"FIXED":on?"ON":"OFF";
-        if(at==row)fill(f,3,y-2,date?148:154,12,0xff42);
-        text(f,8,y,labels[i],0);text(f,112,y,v,0);
+    /* Leave columns 154..159 for the native menu's scrollbar. The camera
+       page uses four 11px rows and one 21px row. Audio uses five 13px rows. */
+    int y=15;
+    for(int at=first;at<first+5;at++){
+        int h=first?13:at==4?21:11;
+        const char *v=setting_value(at,date);
+        int x=149;
+        for(int j=0;v[j];j++)x-=6;
+        u16 ink=at==row?0xffff:0;
+        if(at==row)fill(f,2,y,150,h-1,0);
+        text(f,5,y+(first?3:2),labels[at],ink);
+        if(at==4)text(f,5,y+12,"OR FILM SIMULATION",ink);
+        text(f,x,y+(h-7)/2,v,at==row?YELLOW:0);
+        y+=h;
     }
-    text(f,5,70,date?"UP/DN ROW   SHUTTER SET":"PLAY NEXT  SHUTTER SAVE",0);
 }
 void date_settings(u16 *f,int row){settings(f,row,1);}
 /* Replace the two-page marker in the right margin after either draw path.
@@ -104,11 +132,35 @@ static void lamp(u16 *f,int y){
         f[(y+j)*160+7+j]=0xffff;
     }
 }
+/* Playback uses the same final icon pass as Photo. The stock 7008 handler
+   checks that the browser is ready (+1) and has an item (+10). Bits 2/3
+   gate file navigation while a movie is playing or paused. Keep the 112px
+   picture intact and skip occupied rows in both 24px side gutters. */
+static void delete_hint(u16 *f){
+    volatile u8 *browser=(volatile u8 *)RAM32(0x91a4);
+    if(!browser[1] || !*(volatile u16 *)(browser+10) || (browser[4]&12) || CARD_OUT)return;
+    for(int x=136;x>=0;x-=136){
+        int span=0;
+        for(int y=78;y>=1;y--){
+            int i=0;
+            while(i<24 && !f[y*160+x+i])i++;
+            span=i==24?span+1:0;
+            if(span<29)continue;
+            const u8 bin[]={28,127,0,65,85,85,85,65,127};
+            for(i=0;i<9;i++)for(int j=0;j<7;j++)
+                if(bin[i]&(1<<j))f[(y+i)*160+x+8+j]=YELLOW;
+            text(f,x,y+12,"HOLD",0xffff);
+            for(i=0;i<7;i++)fill(f,x+1,y+21+i,1+2*(i<4?i:6-i),1,YELLOW);
+            text(f,x+10,y+21,"2S",0xffff);
+            return;
+        }
+    }
+}
 static int previous=-1,previous_flash=-1;
 static u32 changed,flash_changed;
 void hm_hud(u16 *f){
     ((void(*)(u16 *))0x14444)(f);
-    if(SCREEN!=0x102){previous=-1;return;}
+    if(SCREEN!=0x102){previous=-1;if(SCREEN==0x104)delete_hint(f);return;}
     int row=menu,n=active;
     if(row>=0 && row<=9){settings(f,row,0);previous=-1;return;}
     u32 now=NOW();

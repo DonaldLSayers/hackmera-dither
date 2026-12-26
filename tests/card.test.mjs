@@ -9,7 +9,7 @@ import {syntheticDNG} from './dng.mjs'
 const stamp=b=>{b.writeUInt32LE(checksum(b.subarray(8)),4);return b}
 test('Targeted removals preserve other recipes, format and camera preferences, independent of browser settings',()=>{
  for(const films of [previous(),exercised()]){
-  const configData=encodeConfig(films,{...defaultSettings(),target:'v008',animation:true,defer:true,generation:255})
+  const configData=encodeConfig(films,{...defaultSettings(),target:'v008',defer:true,generation:255})
   const prefs=Buffer.alloc(28);prefs.write('HMS1');prefs.set(configData.slice(4,8),8)
   prefs.writeUInt32LE(4,12);prefs.writeUInt32LE(cardId(films[1].id),16);prefs.set([2,1,1,1,5,0,0],20)
   const config=decodeConfig(configData,[stamp(prefs)])

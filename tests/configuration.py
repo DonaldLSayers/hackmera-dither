@@ -19,25 +19,16 @@ def run(target,out):
     data[16]=1
     struct.pack_into('<I',data,4,checksum(data[8:]))
     card['HACKMERA.DAT']=bytes(data)
-    frames=[bytes((i*3+j)&255 for i in range(25600)) for j in (31,56,81)]
-    valid=struct.pack('<III',0x31414d48,len(frames),12)+b''.join(frames)
-    for count,animation in [(0,b''),(0,b'Z'+valid[1:]),(0,valid[:4]+struct.pack('<I',9)+valid[8:]),(1,valid[:26000]),(3,valid)]:
-        c=Camera(target,image,dict(card,**{'HMINTRO.DAT':animation}))
-        c.run(0x21624)
-        assert c.get(0x6514)==0x101
-        for off in (6,8,14,4,12):assert c.get(c.fw['SOUND_TABLE']+off,2)==65535
-        c.stub(0x144b0,'FRAME_SLOT')
-        for n in range(3):
-            dst=0x500000+n*0x8000
-            c.put(0x250000+n*16,dst)
-            c.mu.mem_write(dst-4,b'HEAD'+bytes(25600)+b'TAIL')
-        c.run(0x6378)
-        posted=[b for k,a,b in c.events if k=='POST']
-        assert posted==[0x1250000+i*16 for i in range(count)]+[0x101],posted
-        assert not any(k=='AUDIO' for k,a,b in c.events)
-        for n in range(3):
-            dst=0x500000+n*0x8000
-            assert c.mu.mem_read(dst-4,25608)==b'HEAD'+(frames[n] if n<count else bytes(25600))+b'TAIL'
+    # A previous release may have left an enabled, valid animation on the card.
+    legacy=struct.pack('<III',0x31414d48,1,12)+bytes(25600)
+    c=Camera(target,image,dict(card,**{'HMINTRO.DAT':legacy}))
+    c.run(0x21624)
+    assert c.get(0x6514)==0x101
+    for off in (6,8,14,4,12):assert c.get(c.fw['SOUND_TABLE']+off,2)==65535
+    c.stub(0x144b0,'FRAME_SLOT')
+    c.run(0x6378)
+    assert [b for k,a,b in c.events if k=='POST']==[0x101]
+    assert not any(k in ('AUDIO','FRAME_SLOT') for k,a,b in c.events)
     assert c.handle(0x70e2)==1
     for i in range(10):
         assert c.word('menu')==i
@@ -60,7 +51,7 @@ def run(target,out):
     assert check.get(check.symbols['state']+26,1)==0
     assert check.word('active')==0
     assert check.get(check.symbols['state']+24,1)==31
-    print('PASS',target,'video startup, 5 sound switches, animation bounds, interrupted settings write')
+    print('PASS',target,'video startup, 5 sound switches, original startup screen, interrupted settings write')
 if __name__=='__main__':
     for target in ['v008','v012']:
         with tempfile.TemporaryDirectory(dir=LAB) as d:run(target,Path(d))

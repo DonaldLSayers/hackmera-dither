@@ -2,11 +2,10 @@ import {installer} from './install.js'
 import {restorePage} from './restore.js'
 import {zipSync} from 'fflate'
 import {writeSettings,verificationFolder,inspectCard,sensor} from './card.js'
-import {soundSlots,stock,rgb565,cardId,defaultSettings,encodeConfig} from './model.js'
+import {soundSlots,stock,cardId,defaultSettings,encodeConfig} from './model.js'
 import {makeWav,pack,compareFiles} from './kit.js'
-import {$,el,icon,safe,action,button,tool,dialog,close,pick,download,blob,bytes,picture,toast,canvas,drawIcon} from './ui.js'
+import {$,el,icon,safe,action,button,tool,dialog,close,pick,download,bytes,toast,canvas,drawIcon} from './ui.js'
 
-const images='image/jpeg,image/png,image/webp'
 const option=(text,value)=>el('option',{value},text)
 const get=async path=>{
  const r=await fetch('/kit/'+path)
@@ -41,7 +40,6 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
    options.defer=stored.settings.defer
    if(!options.defer)options.sounds=[true,...options.sounds.slice(1)]
   }
-  if(!stored&&!assets.intro)options.animation=false
   return options
  }
  async function kit(version,original,list=films){
@@ -50,7 +48,6 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   if(stored){
    // A routine sync must never update or downgrade the installed software.
    const files={}
-   if(assets.intro)files['HMINTRO.DAT']=assets.intro
    files['HACKMERA.DAT']=encodeConfig(list,{...options,target:version})
    return {files}
   }
@@ -77,7 +74,7 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   $('sounds').replaceChildren(...soundSlots.map(([label,,limit,rate,bits],i)=>{
    const check=el('input',{type:'checkbox',ariaLabel:label,className:'toggle',checked:settings.sounds[i],onchange:()=>{
     settings.sounds[i]=check.checked
-    if(i===0&&!check.checked){settings.defer=true;$('defer').checked=true;toast('Power-on control takes effect after a fresh install.')}
+    if(i===0&&!check.checked){settings.defer=true;$('defer').checked=true;toast('Startup sound control takes effect after a fresh install.')}
     save()
    }})
    const max=(limit-44)*8/bits
@@ -92,7 +89,7 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
     if(source.buffer.duration>max/rate)toast('Trimmed to '+(max/rate).toFixed(2)+' seconds to fit the camera.')
     sounds()
    }),null,'muted')
-   picker.ariaLabel=(assets[i]?'Replace':'Choose')+' '+label.toLowerCase()+' sound'
+   picker.ariaLabel=(assets[i]?'Replace':'Choose')+' '+label.toLowerCase()
    const row=el('div',{className:'row sound'},el('span',{},label),el('span',{className:'spacer'}))
    if(assets[i])row.append(tool('Play '+label,'Play',async()=>{
     const url=URL.createObjectURL(new Blob([assets[i]],{type:'audio/wav'}))
@@ -103,34 +100,8 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   }))
  }
  sounds()
- action('logo',()=>pick(images,async f=>{
-  const c=await picture(f,160,80)
-  for(let n=95;n>=10;n-=5){
-   const data=await bytes(await blob(c,'image/jpeg',n/100))
-   if(data.length<=3584){
-    assets.logo=data;$('logo-view').replaceChildren(c);$('remove-logo').hidden=false;return
-   }
-  }
-  throw Error('This picture is too detailed for the startup slot. Choose a simpler image.')
- }))
- action('remove-logo',()=>{delete assets.logo;$('logo-view').textContent='Original';$('remove-logo').hidden=true})
- const initial=$('frame-info').textContent
- action('animation',()=>pick(images,async files=>{
-  if(files.length<2||files.length>8)throw Error('Select between two and eight frames together.')
-  files.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}))
-  const data=new Uint8Array(12+25600*files.length),d=new DataView(data.buffer)
-  d.setUint32(0,0x31414d48,true);d.setUint32(4,files.length,true);d.setUint32(8,12,true)
-  let pos=12
-  for(const file of files){
-   const c=await picture(file,160,80),p=c.getContext('2d').getImageData(0,0,160,80).data
-   for(let i=0;i<p.length;i+=4,pos+=2)d.setUint16(pos,rgb565(p[i],p[i+1],p[i+2]),true)
-  }
-  assets.intro=data;settings.animation=true;save();$('clear-animation').hidden=false
-  $('frame-info').textContent=files.length+' frames · '+files.map(f=>f.name).join(' → ')
- },true))
- action('clear-animation',()=>{settings.animation=false;delete assets.intro;save();$('clear-animation').hidden=true;$('frame-info').textContent=initial})
  function hasEdits(){
-  return !!assets.intro||Object.keys(settings).some(k=>JSON.stringify(state.cameraBase[k])!==JSON.stringify(settings[k]))
+  return Object.keys(settings).some(k=>JSON.stringify(state.cameraBase[k])!==JSON.stringify(settings[k]))
  }
  function mirror(){
   const cfg=card?.config
@@ -145,7 +116,7 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   $('raw-guide').hidden=!$('quality-unavailable').hidden
   if(card?.syncLost)$('mirror-text').textContent='The camera has a different settings file. Review your changes before syncing again.'
   else if(card?.settingsApplied===false&&!changed)$('mirror-text').textContent='Copied to the drive · Waiting for the camera to load these settings at startup.'
-  else if(cfg&&settings.defer!==cfg.settings.defer)$('mirror-text').textContent='Power-on sound changes require a fresh installation. Other controls can sync to the card.'
+  else if(cfg&&settings.defer!==cfg.settings.defer)$('mirror-text').textContent='Changing when the startup sound plays requires a fresh installation. Other controls can sync to the card.'
   $('reset-camera').hidden=!cfg||!changed
  }
  function reload(keepEdits=false,keepDraft=false){
@@ -160,10 +131,6 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   }
   state.cameraBase=structuredClone(incoming)
   if(card.target==='v012')settings.raw=settings.detail=false
-  if(!keepEdits)delete assets.intro
-  if(!assets.intro&&!incoming.animation)settings.animation=false
-  $('clear-animation').hidden=!settings.animation
-  if(!assets.intro)$('frame-info').textContent=settings.animation?'The card has startup animation enabled. Choose new frames to replace it.':initial
   for(const id of ['start','flash'])$(id).selectedIndex=settings[id]
   $('detail').disabled=$('raw').disabled=card.target==='v012'
   switches();sounds();save();mirror();onRestore()
@@ -199,14 +166,12 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   }
   for(const id of ['start','flash']){
    const select=$(id)
-   change(id==='start'?'Start in':'Photo flash',select.options[before[id]].text,select.options[after[id]].text)
+   change(id==='start'?'Startup mode':'Photo flash',select.options[before[id]].text,select.options[after[id]].text)
   }
-  change('Remember last choice',before.remember,after.remember)
+  change('Remember last filter or film simulation',before.remember,after.remember)
   change('RAW + JPEG',before.raw,after.raw)
   change('Extra detail',before.detail,after.detail)
-  change('Startup animation',before.animation,after.animation)
-  if(assets.intro&&before.animation&&after.animation)change('Startup frames','Current','Replace')
-  soundSlots.forEach(([label],i)=>change(label+' sound',before.sounds[i],after.sounds[i]))
+  soundSlots.forEach(([label],i)=>change(label,before.sounds[i],after.sounds[i]))
   stock.forEach((label,i)=>change(label+' filter',before.stock[i],after.stock[i]))
   return rows.length?el('dl',{className:'sync-changes',ariaLabel:'Camera setting changes'},...rows):null
  }
@@ -289,7 +254,7 @@ export function camera(state,save,onRestore,onWritten,connect,transferAccess,fir
   for(const {check} of choices)check.onchange=update
   select.onchange=update
   actions.push(count,el('div',{className:'sync-list'},...choices.map(x=>x.row)),warning)
-  if(assets.logo||soundSlots.some((_,i)=>assets[i])||settings.defer!==(card?.config?.settings.defer||false))actions.push(el('p',{className:'warning'},'The startup picture, replacement sounds and early power-on behaviour only change during installation.'))
+  if(soundSlots.some((_,i)=>assets[i])||settings.defer!==(card?.config?.settings.defer||false))actions.push(el('p',{className:'warning'},'Replacement sounds and startup sound timing only change during installation.'))
   if(connected&&card.dir)transfer('Write and verify','FolderSync','primary',async btn=>{
     const original=reviewed
     const {files}=await kit(original.target,null,chosen())
