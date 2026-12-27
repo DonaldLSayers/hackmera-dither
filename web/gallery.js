@@ -3,7 +3,7 @@ import {defaultLook,adjustmentName,adjustmentValue} from './model.js'
 import {timelineFor,ordered,dayLabel} from './timeline.js'
 import {videoThumbnail,videoPlayer} from './video.js'
 import {sensor} from './card.js'
-import {$,el,safe,action,button,download,bytes,canvas,drawCover,dialog,close} from './ui.js'
+import {$,el,safe,action,button,download,bytes,canvas,photoView,drawCover,dialog,close} from './ui.js'
 
 const format=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(2)+' MB'
 const isRaw=f=>!/\.jpe?g$/i.test(f.name)
@@ -184,7 +184,7 @@ export function gallery(openInEditor,connect){
   display()
  }
  function adjacent(d){if(index+d>=0&&index+d<files.length)show(index+d)}
- async function show(i){
+ async function show(i,turns=0){
   stopVideo?.();stopVideo=null
   const video=kind==='video',raw=kind==='raw',noun=video?'video':'photo'
   index=i
@@ -198,6 +198,7 @@ export function gallery(openInEditor,connect){
   box.ariaLabel=video?'Video player':'Photo viewer'
   const frame=el('div',{className:'frame'},'Loading…')
   const info=el('aside',{className:'metadata'})
+  const rotate=el('button',{className:'icon',hidden:true})
   const zoom=button('100%',()=>setScale(scale?0:1),'ZoomIn','secondary')
   const full=button('',async()=>document.fullscreenElement?document.exitFullscreen():$('expanded').requestFullscreen(),'Scan','icon')
   full.ariaLabel='Fullscreen';full.hidden=!document.fullscreenEnabled
@@ -210,7 +211,7 @@ export function gallery(openInEditor,connect){
   for(const b of [previous,next,full,plus,minus,exit])b.title=b.ariaLabel
   zoom.title='View at actual size'
   const title=el('div',{className:'row photo-bar'},previous,el('small',{},(i+1)+' / '+files.length),next,
-   el('strong',{},f.name),el('span',{className:'spacer'}),minus,zoom,plus,full,exit)
+   el('strong',{},f.name),el('span',{className:'spacer'}),rotate,minus,zoom,plus,full,exit)
   const downloadFile=button('Download original',()=>download(f,f.name),'Download')
   const tools=el('div',{className:'photo-buttons'},downloadFile)
   const expanded=el('div',{id:'expanded'},title,el('div',{className:'photo-body'},frame,info))
@@ -234,17 +235,15 @@ export function gallery(openInEditor,connect){
    stopVideo=videoPlayer(f,frame,details)
    return
   }
-  let scale=0,img,drag
+  let scale=0,view,drag
   function setScale(n){
-   if(!img)return
+   if(!view)return
    scale=n
    frame.classList.toggle('magnified',!!scale)
-   img.style.width=scale?img.width*n+'px':''
+   view.zoom(scale)
    zoom.textContent=scale?'Fit':'100%'
    zoom.title=scale?'Fit in window':'View at actual size'
    plus.disabled=scale>=4;minus.disabled=!scale
-   frame.scrollLeft=(frame.scrollWidth-frame.clientWidth)/2
-   frame.scrollTop=(frame.scrollHeight-frame.clientHeight)/2
   }
   frame.ondblclick=()=>setScale(scale?0:1)
   frame.onpointerdown=e=>{
@@ -267,19 +266,20 @@ export function gallery(openInEditor,connect){
     await display()
     if(token!==request||!box.open)return
     if(!files.includes(meta.paired)){day.value='';await display()}
-    if(token===request&&box.open&&files.includes(meta.paired))show(files.indexOf(meta.paired))
+    if(token===request&&box.open&&files.includes(meta.paired))show(files.indexOf(meta.paired),view?.turns??turns)
    },'FileImage'))
    const negative=raw?f:meta.paired
    // A JPEG has already been processed. Use its matching RAW or offer
    // to apply just the recorded settings to the demo.
    if(negative||shot?.look)tools.prepend(button(!negative?'Use settings on sample':shot?.look?'Edit simulation':'Open RAW in editor',async()=>{
-    await openInEditor(negative||null,shot)
+    await openInEditor(negative||null,shot,negative?(view?.turns??turns):0)
     box.close()
    },'Pencil','primary'))
-   img=await render(f,meta)
+   const img=await render(f,meta)
    if(request!==token)return
-   frame.replaceChildren(img)
-   zoom.disabled=plus.disabled=false
+   view=photoView(frame,img,rotate)
+   view.zoom(0,turns)
+   rotate.hidden=zoom.disabled=plus.disabled=false
    info.append(table({File:format(f.size),Dimensions:raw?'1280 × 720':img.width+' × '+img.height,
     ...(raw?{Preview:img.width+' × '+img.height}:{}),...tags,
     'JPEG source':shot?.width?shot.width+' × '+shot.width*3/4:null,'Recipe source':meta.source||null,'Flash mode':['Auto','On','Off'][shot?.flash],

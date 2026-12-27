@@ -101,15 +101,17 @@ details[open] summary svg{transform:rotate(180deg)}
 #save-state.unsaved{color:#aa3512}
 .libfoot button{min-height:41px}
 .viewer{padding-inline:clamp(22px,3.2vw,56px);background:#f0f0ea;align-items:stretch}
-.toolbar{margin-bottom:20px;gap:9px}
+.toolbar{margin-bottom:20px;gap:7px;container-type:inline-size}
 .toolbar .secondary{background:var(--paper)}
 .toolbar .secondary:hover{background:#fff}
 .toolbar .secondary svg{width:16px}
 #source svg:last-child{width:13px}
 #photo{border-radius:9px;position:relative;overflow:hidden;width:100%;aspect-ratio:4/3;flex:none;background:#dadbd2;box-shadow:0 1px 3px #34322213}
-#photo.zoom{overflow:auto}
-#photo.zoom #output{min-width:var(--native-width,800px)}
-#output{display:block;width:100%}
+#photo:not(.zoom):has(.sideways){aspect-ratio:3/4;width:min(100%,75cqh)}
+#preview-frame{display:flex;position:absolute;inset:0;overflow:auto}
+.photo-surface{width:100%;height:100%;margin:auto;flex:none;container-type:size;display:grid;grid-template:100% / 100%;place-items:center;overflow:clip}
+.photo-surface canvas{display:block;object-fit:contain;width:100%;height:100%}
+.sideways>.photo-surface canvas{width:100cqh;height:100cqw}
 #original,#drop{position:absolute;background:#22251fea;color:white;border-radius:6px;font-size:13px;pointer-events:none}
 #original{top:12px;left:12px;padding:5px 10px}
 #drop{inset:0;display:grid;place-items:center;font-size:17px}
@@ -289,14 +291,25 @@ code{overflow-wrap:anywhere}
  .pagehead .chip{font-size:10px}
  .palette{min-width:60px;gap:5px}
 }
-@media(max-width:410px){
- #source svg:first-child{display:none}
-}
 @media(max-width:375px){
  .library .new,.library .secondary{padding-inline:6px;font-size:11px}
- .library{gap:5px}.library .new svg,.library .secondary svg,#source svg:last-child,#save-photo svg{display:none}
+ .library{gap:5px}.library .new svg,.library .secondary svg{display:none}
  .toolbar .icon{width:26px}.toolbar .secondary{padding-inline:7px}
  .toplinks span{display:none}
+}
+@container (width < 452px){
+ #source svg:first-child{display:none}
+ .toolbar .secondary{gap:5px;padding-inline:8px}
+}
+@container (width < 363px){
+ #source svg:last-child{display:none}
+}
+@container (width < 340px){
+ #save-photo svg{display:none}
+ .toolbar .secondary{padding-inline:4px}
+}
+@container (width < 288px){
+ .toolbar .icon{width:22px}
 }
 /* Give the workspace the actual space left by the header and camera status.
    The lists scroll independently of the preview and their action buttons. */
@@ -352,6 +365,8 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
  .editor{padding-bottom:0}
  #adjust{padding-bottom:10px}
  #photo{width:min(100%,133.333cqh);align-self:center}
+ /* Reserve space for the toolbar above the photo on short screens. */
+ #photo:not(.zoom):has(.sideways){width:min(100%,max(90px,calc(75cqh - 48px)))}
  #export{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:15px;width:calc(100% - 30px);z-index:3;box-shadow:0 0 0 10px var(--paper)}
 }
 @media(max-width:760px) and (min-height:690px){
@@ -361,6 +376,7 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
  .film-workspace{scroll-padding-top:calc(45% + 12px)}
  .preview-space{display:grid;place-items:center;position:sticky;top:0;z-index:1;background:var(--paper);padding:6px 15px}
  #photo{width:min(100%,60cqh)}
+ #photo:not(.zoom):has(.sideways){width:min(100%,33.75cqh)}
  .editor{margin-top:13px}
  #credit{padding:8px 0 0}
  .caption{margin-top:11px}
@@ -444,8 +460,8 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
 .photo-body{display:grid;grid-template-columns:minmax(0,1fr) 288px;min-height:0;flex:1}
 .frame{min-width:0;min-height:0;background:#191b17;display:flex;align-items:center;justify-content:center;overflow:auto;color:white}
 .frame canvas{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
-.frame.magnified{display:block;touch-action:none}
-.frame.magnified canvas{max-width:none;cursor:grab;height:auto;margin:auto}
+.frame.magnified{align-items:flex-start;justify-content:flex-start;touch-action:none}
+.frame.magnified canvas{cursor:grab}
 .metadata{overflow:auto;padding:21px 19px}
 .metadata h2{overflow-wrap:anywhere}
 .metadata small{font-size:10px}

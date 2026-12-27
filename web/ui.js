@@ -1,4 +1,4 @@
-import {createElement, Heart, Upload, Plus, ChevronDown, FolderSync, Camera, SquareSplitHorizontal, ZoomIn, ZoomOut, Download, Pencil, Ellipsis, Undo2, Redo2, RotateCcw, FileImage, Usb, FolderOpen, X, Eye, EyeOff, Eraser, Copy, Trash2,Settings2,Zap, Play, Pause, Volume2, VolumeX, FileJson, Scan, Check, Image, Package, HardDrive, CalendarDays, LayoutGrid, Clock3, File as FileIcon} from 'lucide'
+import {createElement, Heart, Upload, Plus, ChevronDown, FolderSync, Camera, SquareSplitHorizontal, ZoomIn, ZoomOut, Download, Pencil, Ellipsis, Undo2, Redo2, RotateCcw, RotateCwSquare, FileImage, Usb, FolderOpen, X, Eye, EyeOff, Eraser, Copy, Trash2,Settings2,Zap, Play, Pause, Volume2, VolumeX, FileJson, Scan, Check, Image, Package, HardDrive, CalendarDays, LayoutGrid, Clock3, File as FileIcon} from 'lucide'
 const icons={Heart,Upload,Plus,ChevronDown,FolderSync,Camera,SquareSplitHorizontal,ZoomIn,ZoomOut,Download,Pencil,Ellipsis,Undo2,Redo2,RotateCcw,FileImage,Usb,FolderOpen,X,Eye,EyeOff,Eraser,Copy,Trash2,Settings2,Zap,Play,Pause,Volume2,VolumeX,FileJson,Scan,Check,Image,Package,HardDrive,CalendarDays,LayoutGrid,Clock3,File:FileIcon}
 export const $=id=>document.getElementById(id)
 export function el(tag,props={},...children){
@@ -63,6 +63,29 @@ export function download(data,name,type){
 export const blob=(canvas,type='image/png',quality)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode picture.')),type,quality))
 export const bytes=async b=>new Uint8Array(await b.arrayBuffer())
 export const canvas=(width,height)=>el('canvas',{width,height})
+// Rotate only the display. The outer surface supplies the actual scroll bounds
+// because a CSS rotation by itself leaves the original layout dimensions intact.
+export function photoView(frame,image,rotate){
+ const surface=el('div',{className:'photo-surface'},image)
+ frame.replaceChildren(surface)
+ let turns=0,scale=0
+ function layout(){
+  const sideways=turns%2===1
+  frame.classList.toggle('sideways',sideways)
+  image.style.transform='rotate('+turns*90+'deg)'
+  surface.style.width=scale?(sideways?image.height:image.width)*scale+'px':''
+  surface.style.height=scale?(sideways?image.width:image.height)*scale+'px':''
+  frame.scrollTo((frame.scrollWidth-frame.clientWidth)/2,(frame.scrollHeight-frame.clientHeight)/2)
+ }
+ rotate.replaceChildren(createElement(RotateCwSquare,{'aria-hidden':'true'}))
+ rotate.ariaLabel='Rotate 90° clockwise'
+ rotate.title=rotate.ariaLabel+' (view only)'
+ rotate.onclick=()=>{turns=(turns+1)%4;layout()}
+ return {
+  get turns(){return turns},
+  zoom(value,angle=turns){scale=value;turns=angle;layout()}
+ }
+}
 export function drawCover(c,src){
  const {width:w,height:h}=src
  const scale=Math.max(c.width/w,c.height/h)

@@ -76,6 +76,8 @@ try{
    assert.match(await text('#card-strip'),/SP140A · v008/)
    assert.equal(await p.locator('.card-look').count(),4)
    assert.ok(await p.isChecked('#raw'))
+   const rotate=p.getByRole('button',{name:'Rotate 90° clockwise'})
+   const angle=()=>p.locator('.frame canvas').evaluate(c=>c.style.transform)
    if(!process.env.CARD){
     await p.fill('#gallery-search','unmatched')
     assert.ok(await p.isVisible('#media-empty button:has-text("Clear search")'))
@@ -84,15 +86,32 @@ try{
     await p.fill('#gallery-search','0002.jpg')
     assert.equal(await p.locator('#grid .tile').count(),1)
     await click('#grid .tile')
+    await rotate.click()
+    assert.equal(await angle(),'rotate(90deg)')
+    const [original]=await Promise.all([p.waitForEvent('download'),click('#lightbox button:has-text("Download original")')])
+    assert.ok((await readFile(await original.path())).equals(await readFile('web/public/sunset.jpg')))
+    for(const width of [320,390,1360]){
+     await p.setViewportSize({width,height:820})
+     assert.ok(await p.locator('.frame').evaluate(frame=>{
+      const b=frame.getBoundingClientRect(),c=frame.querySelector('canvas'),r=c.getBoundingClientRect()
+      return Math.abs(b.width-r.width)<1&&Math.abs(b.height-r.height)<1&&Math.abs(c.offsetWidth-b.height)<1
+       &&frame.scrollWidth===frame.clientWidth&&frame.scrollHeight===frame.clientHeight
+     }),'Rotated gallery photo clipped at '+width)
+    }
     await click('#lightbox button:has-text("View RAW")')
     await p.waitForSelector('.frame canvas')
     assert.equal(await text('.photo-bar strong'),'PICT0002.DNG')
+    assert.equal(await angle(),'rotate(90deg)')
+    await rotate.click()
+    await rotate.click()
     await click('#lightbox button:has-text("View JPEG")')
     await p.waitForSelector('.frame canvas')
     assert.equal(await text('.photo-bar strong'),'PICT0002.JPG')
+    assert.equal(await angle(),'rotate(270deg)')
     await click('#lightbox button:has-text("Edit simulation")')
     await p.waitForSelector('#page-films:visible')
     assert.equal(await text('#photo-name'),'PICT0002.DNG')
+    assert.equal(await p.locator('#output').evaluate(c=>c.style.transform),'rotate(270deg)')
     await click('nav a[href="#gallery"]')
     await p.waitForSelector('#grid .tile:first-child canvas')
     assert.equal(await p.locator('#grid .tile').count(),2)
@@ -103,11 +122,19 @@ try{
    await p.waitForSelector('#lightbox .frame canvas')
    const label=process.env.CARD?'AFTER DARK':'PINE 400'
    assert.equal(await text('.metadata h2'),label)
+   assert.equal(await angle(),'rotate(0deg)')
    await click('#lightbox button:has-text("100%")')
    await p.waitForSelector('.frame.magnified')
+   await rotate.click()
+   assert.ok(await p.locator('.frame').evaluate(frame=>{
+    const c=frame.querySelector('canvas'),b=c.getBoundingClientRect()
+    return b.width===c.height&&b.height===c.width&&frame.scrollWidth===Math.max(frame.clientWidth,c.height)
+     &&frame.scrollHeight===Math.max(frame.clientHeight,c.width)
+   }),'Rotated image should scroll to all four edges at 100%')
    if(!process.env.CARD&&process.env.SCREENSHOTS)await p.screenshot({path:'build/viewer-'+browserType.name()+'.png'})
    await p.keyboard.press('ArrowRight')
    await p.waitForSelector('#lightbox .frame canvas')
+   assert.equal(await angle(),'rotate(0deg)')
    assert.equal(await text('.metadata h2'),process.env.CARD?'AFTER DARK':'Monochrome')
    if(!process.env.CARD){
     assert.match(await text('.metadata'),/Shutter to JPEG\s*1\.29 s/)

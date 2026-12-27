@@ -54,6 +54,7 @@ try{
  await click('#grid-view')
  await click('#grid .tile:first-child')
  await p.waitForSelector('.movie-screen canvas')
+ assert.equal(await p.getByRole('button',{name:'Rotate 90° clockwise'}).count(),0)
  assert.match(await text('.metadata'),/Motion JPEG.*Mono · 16 kHz/)
  if(source)assert.match(await text('.metadata'),/4.07 s.*1440 × 1080/)
  const seek='.movie-controls input'

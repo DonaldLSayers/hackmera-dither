@@ -1,11 +1,12 @@
 import {defaultLook,namesafe} from './model.js'
 import {makeEngine,decodeRaw,shotInfo} from './engine.js'
-import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,canvas,picture,hex,icon,toast} from './ui.js'
+import {$,el,safe,action,button,dialog,close,pick,download,blob,bytes,canvas,photoView,picture,hex,icon,toast} from './ui.js'
 
 const rawFormats=['.dng','.r10','.rf16','.raw','.bin']
 
 export function viewer(current,importFilm,useRecipe,latestRaw,settings){
  const output=$('output')
+ const preview=photoView($('preview-frame'),output,$('rotate'))
  let engine,loaded=false,compare=false,hold=false,frame=0,stamp=0
  const swatches=Array.from({length:6},()=>{
   const chip=el('button',{onclick:safe(async()=>{await navigator.clipboard.writeText(chip.title);toast('Copied '+chip.title)})})
@@ -58,10 +59,10 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
  function label(name,type,credit=false){
   $('photo-name').textContent=name;$('photo-type').textContent=type;$('credit').hidden=!credit
   $('preview-picker').hidden=$('preview-help').hidden=true
-  for(const id of ['output','preview-tools','preview-caption','preview-stats'])$(id).hidden=false
+  for(const id of ['preview-frame','preview-tools','preview-caption','preview-stats'])$(id).hidden=false
   loaded=true;render()
  }
- async function loadPhoto(f){
+ async function loadPhoto(f,turns=0){
   if(f&&!rawFormats.some(ext=>f.name.toLowerCase().endsWith(ext)))throw Error('Choose a Charmera RAW file (.DNG). You can view JPEGs in Gallery.')
   if(f?.size>30000000)throw Error('Choose a RAW file under 30 MB.')
   const id=++stamp
@@ -81,7 +82,6 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   if(f)engine.raw(data,width)
   else engine.rgba(data.getContext('2d').getImageData(0,0,800,600).data)
   if(output.width!==width){output.width=width;output.height=width*3/4}
-  output.style.setProperty('--native-width',width+'px')
   $('as-shot').hidden=!shot?.look
   if(shot?.look){
    $('as-name').textContent='Captured with '+shot.name
@@ -89,6 +89,7 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   }
   const rawCaption='RAW · '+width+' × '+output.height+(shot?.width?' · as shot':'')
   label(f?.name||'Sunset.jpg',f?rawCaption:'Sample JPEG · 4:3',!f)
+  setZoom(false,turns)
  }
  function sourceOptions(modal=false){
   const show=async file=>{
@@ -132,14 +133,14 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   e.preventDefault();hold=event==='keydown';render()
  })
  window.addEventListener('blur',()=>{hold=false;render()})
- action('zoom',()=>{
-  const enable=$('photo').classList.toggle('zoom')
+ function setZoom(enable,turns){
+  $('photo').classList.toggle('zoom',enable)
   const z=$('zoom')
   z.replaceChildren(icon(enable?'ZoomOut':'ZoomIn'))
   z.title=enable?'Fit photo':'Zoom to 100%';z.setAttribute('aria-label',z.title)
-  const p=$('photo')
-  p.scrollTo((p.scrollWidth-p.clientWidth)/2,(p.scrollHeight-p.clientHeight)/2)
- })
+  preview.zoom(enable?1:0,turns)
+ }
+ action('zoom',()=>setZoom(!$('photo').classList.contains('zoom')))
  window.addEventListener('dragover',e=>{e.preventDefault();if(!$('page-films').hidden)$('drop').hidden=false})
  window.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('drop').hidden=true})
  window.addEventListener('drop',safe(async e=>{

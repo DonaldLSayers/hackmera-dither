@@ -127,6 +127,8 @@ The app checks the latest successful startup in HACKLOG.TXT, the card module and
 
 Use the arrows to move between files. Zoom and drag, switch between paired shots, download the original or open a RAW file in the editor. If a JPEG has a saved simulation but no RAW, you can try the settings on the sample. The app reads simulation data from a DNG or a small capture record in `HMETA`. It checks the record and JPEG length before showing the filter. Some camera metadata can contain placeholder values.
 
+In **Gallery** and **Film simulations**, the rotate button beside zoom turns the photo 90° clockwise. The angle follows the shot when you switch between its JPEG and RAW or open it in the editor. Opening another photo resets the view. Original files and JPEG downloads keep their original orientation.
+
 **Videos.** Choose **Videos** to play the Charmera’s AVI recordings locally, with pause, seeking, mute and fullscreen. The player follows the timing in the camera’s video index, including repeated frames. Tested with a 1440 × 1080 Charmera recording with mono audio. The camera can store a fixed date inside the clip, so the timeline labels videos by **File modified**. Copying or editing a video can change that time. Other MP4 and MOV files depend on Chrome’s built-in playback support. You can still download the original if a preview fails.
 
 **Original filters.** Connect a camera running Hackmera and open **Settings → Original filters** or **Film simulations → Original filters**. Hide or show any original filter except Normal, which stays available as the fallback. Review your changes with **Sync to card**, then restart the camera.

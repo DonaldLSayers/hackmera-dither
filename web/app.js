@@ -314,8 +314,8 @@ async function importFilm(file){
 }
 action('import',()=>pick('.png,.json',importFilm))
 let card=null
-const photos=gallery(async(f,shot)=>{
- await view.loadPhoto(f)
+const photos=gallery(async(f,shot,turns)=>{
+ await view.loadPhoto(f,turns)
  if(shot?.look)useRecipe(shot)
  location.hash='films'
 },connect)

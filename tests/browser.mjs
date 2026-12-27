@@ -112,18 +112,32 @@ try{
  const custom=await pixels()
  assert.ok(await p.getByRole('button',{name:'Download JPEG',exact:true}).isVisible())
  const edited=await editedJPEG()
+ const rotate=p.getByRole('button',{name:'Rotate 90° clockwise'})
+ const angle=()=>p.locator('#output').evaluate(c=>c.style.transform)
+ await rotate.click()
+ assert.equal(await angle(),'rotate(90deg)')
+ assert.equal(await pixels(),custom)
  await click('#before');await nextFrame()
  const before=await pixels()
  assert.notEqual(before,custom)
  await click('#zoom')
+ assert.deepEqual(await p.locator('#output').evaluate(c=>{
+  const b=c.getBoundingClientRect()
+  return [b.width,b.height]
+ }),[600,800])
  const photo=await download('#save-photo')
  assert.equal(photo.name,'Sunset - Łódź 400.jpg')
  assert.equal(photo.data.readUInt16BE(),0xffd8)
  assert.ok(photo.data.equals(edited),'Download should use the entire edited photo during comparison')
  assert.equal(await pixels(),before)
  assert.ok(await p.isVisible('#photo.zoom #original'))
+ for(const degrees of [180,270,0,90]){
+  await rotate.click()
+  assert.equal(await angle(),'rotate('+degrees+'deg)')
+ }
  await click('#zoom');await click('#before');await nextFrame()
  await click('#reset');await nextFrame();assert.notEqual(await pixels(),custom)
+ assert.equal(await angle(),'rotate(90deg)')
  await pickFile('#import',{name:png.name,mimeType:'image/png',buffer:png.data})
  await p.waitForSelector('#library > :nth-child(2)')
  await nextFrame();assert.equal(await pixels(),custom)
@@ -144,6 +158,7 @@ try{
  await click('#use-shot')
  assert.equal(await text('#name'),'PINE 400')
  await checkRawSize(960)
+ assert.equal(await angle(),'rotate(0deg)')
  const recorded=await pixels()
  assert.ok(recorded)
  await p.evaluate(()=>{
@@ -200,12 +215,19 @@ try{
  assert.notEqual(await pixels(),previous)
  assert.equal(jpeg.suggestedFilename(),'DETAIL - PINE 400.jpg')
  assert.ok((await readFile(await jpeg.path())).equals(await editedJPEG()),'960 × 720 JPEG missed the last edit')
+ await rotate.click()
  for(const [width,height] of [[320,550],[376,715],[390,715],[761,570],[1111,500],[1360,820]]){
   await p.setViewportSize({width,height})
   assert.ok(await p.locator('#preview-tools').evaluate(bar=>{
    const b=bar.querySelector('#save-photo').getBoundingClientRect()
    return bar.scrollWidth<=bar.clientWidth+1&&b.right<=innerWidth&&b.top>=0&&b.bottom<=innerHeight
   }),'JPEG button clipped at '+width)
+  assert.ok(await p.locator('#output').evaluate(c=>{
+   const r=c.getBoundingClientRect(),frame=document.querySelector('#photo').getBoundingClientRect()
+   const workspace=document.querySelector('.film-workspace').getBoundingClientRect()
+   return Math.abs(r.width-r.height*.75)<1&&Math.abs(frame.width-r.width)<1&&Math.abs(frame.height-r.height)<1
+    &&r.bottom<=(workspace.height?workspace.bottom:innerHeight)+1
+  }),'Portrait preview cropped at '+width)
  }
  await click('nav a[href="#camera"]')
  assert.equal(await text('nav a[href="#camera"]'),'Settings')
@@ -228,7 +250,7 @@ try{
  await pickFile('#base',{name:'broken.bin',mimeType:'application/octet-stream',buffer:Buffer.alloc(500)})
  await p.waitForSelector('#build-id.caution:visible')
  assert.ok(await p.isDisabled('#stage'))
- console.log('PASS preview, compare, edited JPEG downloads, editor, undo, icons, PNG round trip, settings, card download, invalid installer')
+ console.log('PASS preview, rotation, compare, edited JPEG downloads, editor, undo, icons, PNG round trip, settings, card download, invalid installer')
  await p.reload({waitUntil:'networkidle'})
  const widths=[320,375,390,540,761,830,980,1024,1180,1280,1360,1440,1920]
  for(const width of widths){

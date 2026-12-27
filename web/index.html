@@ -32,6 +32,7 @@
    <button id="source" class="secondary" aria-haspopup="dialog" aria-controls="modal"><i data-i="FileImage"></i>Preview source<i data-i="ChevronDown"></i></button>
    <span class="spacer"></span>
    <button class="icon" id="before" aria-label="Show original" title="Compare with original (hold Space)" aria-pressed="false"><i data-i="SquareSplitHorizontal"></i></button>
+   <button class="icon" id="rotate"></button>
    <button class="icon" id="zoom" aria-label="Zoom to 100%" title="Zoom to 100%"><i data-i="ZoomIn"></i></button>
    <button class="secondary" id="save-photo" title="Save the photo with your current film simulation applied"><i data-i="Download"></i>Download JPEG</button>
   </div>
@@ -42,7 +43,7 @@
      <h2 id="preview-title">Preview source</h2>
      <p>Choose a Charmera RAW file or drop it here.</p>
     </div>
-    <canvas id="output" width="800" height="600" aria-label="Simulation preview" hidden></canvas>
+    <div id="preview-frame" hidden><canvas id="output" width="800" height="600" aria-label="Simulation preview"></canvas></div>
     <span id="original" hidden>Original</span>
     <div id="drop" hidden>Drop a RAW file or film simulation</div>
    </div>
