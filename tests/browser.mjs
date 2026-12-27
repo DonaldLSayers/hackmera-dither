@@ -49,6 +49,8 @@ try{
  await mkdir('build',{recursive:true})
  await p.goto(base+'/',{waitUntil:'networkidle'})
  await p.waitForSelector('#step-0:visible')
+ const risk=p.locator('#install-risk')
+ assert.match(await risk.innerText(),/can brick your Charmera.*only one hardware version.*SP140A.*v008.*OV9732.*v012.*simulations.*Even on the tested hardware.*permanently/s)
  await click('nav a[href="#films"]')
  await p.waitForSelector('#page-films:visible')
  assert.equal(await p.locator('#library .filmrow').count(),1)
@@ -260,6 +262,13 @@ try{
    await click('nav a[href="#'+tab+'"]')
    await p.waitForSelector('#page-'+tab+':visible')
    await fits()
+   if(tab==='install'){
+    assert.ok(await risk.evaluate(node=>{
+     const r=node.getBoundingClientRect(),guide=node.parentElement.getBoundingClientRect()
+     const step=document.querySelector('#step-0').getBoundingClientRect()
+     return r.width>0&&r.width>=guide.width-1&&r.top>=0&&r.bottom<=Math.min(innerHeight,step.top)
+    }),'Installation warning must be visible above step 1 at '+width)
+   }
    if(tab==='films'){
     assert.ok(await p.locator('.heading h1').evaluate(node=>node.clientHeight<=38),'Library title wraps at '+width)
     assert.ok(await p.locator('#photo').evaluate(area=>{

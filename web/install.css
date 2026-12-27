@@ -157,7 +157,12 @@
 .link-help code{font-size:12px}
 #card-strip .care-status{font:inherit;text-decoration:underline;text-underline-offset:3px;color:#ffdc91}
 #card-strip .care-status.live{color:#b0f2c8}
-#install-guide{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:clamp(32px,5.25vw,80px)}
+#install-guide{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(290px,1fr);gap:30px clamp(32px,5.25vw,80px)}
+#install-risk{grid-column:1/-1;background:#991e18;color:white;border-radius:12px;padding:clamp(16px,2.1vw,24px)}
+#install-risk h2{display:flex;align-items:flex-start;gap:12px;font-size:clamp(21px,2.4vw,27px);font-weight:760;line-height:1.18}
+#install-risk svg{flex:none;width:1.17em;height:1.17em;color:#ffdc91;stroke-width:2.3}
+#install-risk p{color:inherit;margin-top:8px;font-size:15px;line-height:1.5;text-wrap:pretty}
+#install-risk strong{color:#ffebac;font-weight:730}
 :is(#install-steps,#update-steps,#restore-steps),.startup ol,.drive-tree ul{padding:0;margin:0;list-style:none}
 :is(#install-steps,#update-steps,#restore-steps){--marker:35px;--gutter:56px;counter-reset:guide-step}
 :is(#install-steps,#update-steps,#restore-steps)>.step{
@@ -266,7 +271,7 @@
 }
 @media(max-width:900px){
  #page-install{max-width:730px}
- #install-guide{grid-template-columns:minmax(0,1fr);gap:34px}
+ #install-guide{grid-template-columns:minmax(0,1fr);gap:26px}
  .install-aside{display:contents}
  .install-aside .features{border-top:1px solid var(--line);padding-top:24px}
  #install-guide #compatibility{margin-top:-12px}

@@ -53,6 +53,7 @@ try{
    assert.ok(await p.isHidden('#camera-guide'))
    await connect('#open-once')
    await p.waitForSelector('#installed:visible')
+   assert.ok(await p.isHidden('#install-risk'))
    assert.ok(await p.isVisible('#camera-guide'))
    assert.equal(await p.locator('#camera-guide h3').count(),4)
    const guide=await p.innerText('#camera-guide')

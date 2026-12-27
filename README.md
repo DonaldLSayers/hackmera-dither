@@ -35,6 +35,9 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 
 ## Installation and recovery
 
+> [!WARNING]
+> **Installing Hackmera can brick your Charmera.** We’ve tested installation on a single SP140A camera with v008. Even on this hardware, your camera could stop working permanently. We’ve only tested OV9732 (v012) in simulation. Restore requires a working camera updater.
+
 [Install Hackmera](https://charmera.jakub.computer/#install) shows all six steps on one timeline. You can read ahead before connecting anything.
 
 1. **Connect your Charmera.** Insert a microSD card and plug in USB-C. Choose **Connect camera** and select the top folder of the drive, one level above `DCIM`. This lets the app read the folder again after startup. All checks run locally.
