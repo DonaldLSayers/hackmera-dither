@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f6f1">
+  <meta name="description" content="Describe a Charmera problem and check saved photos and update files privately. Create a text report to share with Hackmera.">
+  <title>Charmera check · Hackmera</title>
+  <link rel="icon" href="../web/public/mark.svg" type="image/svg+xml">
+</head>
+<body>
+  <header>
+    <div class="bar">
+      <div class="brand"><img src="../web/public/mark.svg" width="48" height="22" alt="">Hackmera<span>Camera check</span></div>
+      <button id="privacy"><i data-icon="LockKeyhole"></i> <span>Files stay on your device</span></button>
+    </div>
+  </header>
+  <noscript>Enable JavaScript to check files locally. Nothing is sent to Hackmera.</noscript>
+  <main>
+    <aside>
+      <nav aria-label="Report steps"></nav>
+      <div class="safety">
+        <i data-icon="TriangleAlert"></i>
+        <div><strong>Pause further installs</strong>
+        <p>Leave any update in progress undisturbed. You don’t need to connect your camera or repeat any steps.</p></div>
+      </div>
+    </aside>
+    <div id="workspace">
+      <div id="steps"></div>
+      <div class="actions">
+        <button id="back"><i data-icon="ArrowLeft"></i> Back</button>
+        <button id="next" class="primary"><span></span><i data-icon="ArrowRight"></i></button>
+      </div>
+      <div class="foot">
+        <span>Answers stay in this tab until you refresh or close it.</span>
+        <button id="clear">Start over</button>
+      </div>
+    </div>
+  </main>
+  <dialog id="info" aria-labelledby="info-title">
+    <h2 id="info-title">What stays private?</h2>
+    <p>Checks run in your browser. Your answers, photos and software files stay on this device. Nothing in this form gets uploaded.</p>
+    <p>Only you can share the report. It includes your answers, any text you type and a summary of the checks. It leaves out images, filenames and the original logs.</p>
+    <p>Use <strong>Start over</strong> to clear the form. Copies you’ve already saved or shared stay where you put them.</p>
+    <button class="primary" data-close>Got it</button>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Start over?</h2>
+    <p>This clears your answers and file checks from this tab. The files on your device stay untouched.</p>
+    <div class="row"><button class="secondary" data-close>Keep answers</button><button class="primary" id="reset">Clear form</button></div>
+  </dialog>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
