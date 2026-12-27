@@ -75,6 +75,8 @@ try{
    assert.ok(await timeline.evaluateAll(steps=>steps.every((step,i)=>step.offsetHeight>0&&(!i||step.offsetTop>steps[i-1].offsetTop))))
    assert.equal(await p.locator('#install-index,#install-links').count(),0)
    assert.ok(await p.isVisible('.install-aside .features'))
+   const coverage=/installation on three cameras and restored Kodak software on one of them/
+   assert.match(await p.textContent('#compatibility'),coverage)
    const cameras=p.locator('#install-steps .startup .camera-view')
    assert.equal(await cameras.count(),5)
    assert.ok(await cameras.locator('use').evaluateAll(nodes=>nodes.every(node=>node.getBBox().width>150)))
@@ -93,6 +95,7 @@ try{
    await click('#modal button:has-text("'+ref.sensor+'")')
    await inspect('sensor')
    assert.equal(await p.textContent('#step-count'),'Step 3 of 6')
+   assert.match(await p.textContent('#build-help'),ref===references.early?coverage:/only been tested in simulation/)
    await inspect('firmware')
    assert.equal(requests.length,0)
    await click('#get-reference')

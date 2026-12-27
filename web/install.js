@@ -95,7 +95,7 @@ export function installer(kit,zip,firstBoot,access){
    $('reference').href=source(ref)
    $('build-help').className=family==='early'?'fineprint':'safety'
    $('build-help').textContent=family==='early'?
-    'SP140A uses v008, even if your camera came with v006. We’ve tested installation and recovery on one camera.':
+    'SP140A uses v008, even if your camera came with v006. We’ve tested installation on three cameras and restored Kodak software on one of them.':
     'OV9732 uses v012. This version has only been tested in simulation. It uses standard JPEG capture without RAW or extra detail.'
   }else $('reference').removeAttribute('href')
   refresh()

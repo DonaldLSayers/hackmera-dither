@@ -50,7 +50,7 @@ try{
  await p.goto(base+'/',{waitUntil:'networkidle'})
  await p.waitForSelector('#step-0:visible')
  const risk=p.locator('#install-risk')
- assert.match(await risk.innerText(),/can brick your Charmera.*only one hardware version.*SP140A.*v008.*OV9732.*v012.*simulations.*Even on the tested hardware.*permanently/s)
+ assert.match(await risk.innerText(),/can brick your Charmera.*three cameras, all with the same hardware version.*SP140A.*v008.*OV9732.*v012.*simulations.*Even on the tested hardware.*permanently/s)
  await click('nav a[href="#films"]')
  await p.waitForSelector('#page-films:visible')
  assert.equal(await p.locator('#library .filmrow').count(),1)

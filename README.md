@@ -21,7 +21,7 @@ The playback hint now appears in the lower-left margin of saved photos and stopp
 
 **SP140A defaults.** Extra Detail is on for Normal and film simulations. The camera saves JPEGs only until you choose **Photo Format → RAW + JPG**. Existing saved choices take priority.
 
-**Experimental hardware support.** On one early camera we verified USB-C installation of the v008 loader, recovery to the public v008 firmware, switching simulations, five RAW + JPEG pairs and five JPEG-only captures. On 0.2.2, two consecutive high-detail shots used a 960 × 720 source, saved 1440 × 1080 JPEGs with their simulation records and left the RAW folder unchanged. The card capacity matched the host’s measurement. The later camera family still needs hardware testing.
+**Experimental hardware support.** We tested installation on three SP140A cameras. On one of them we verified USB-C installation of the v008 loader, recovery to the public v008 firmware, switching simulations, five RAW + JPEG pairs and five JPEG-only captures. On 0.2.2, two consecutive high-detail shots used a 960 × 720 source, saved 1440 × 1080 JPEGs with their simulation records and left the RAW folder unchanged. The card capacity matched the host’s measurement. The later camera family still needs hardware testing.
 
 ## Compatibility
 
@@ -36,7 +36,7 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 ## Installation and recovery
 
 > [!WARNING]
-> **Installing Hackmera can brick your Charmera.** We’ve tested installation on a single SP140A camera with v008. Even on this hardware, your camera could stop working permanently. We’ve only tested OV9732 (v012) in simulation. Restore requires a working camera updater.
+> **Installing Hackmera can brick your Charmera.** We’ve tested installation on three cameras, all with the same hardware version (SP140A with v008). Even on this hardware, your camera could stop working permanently. We’ve only tested OV9732 (v012) in simulation. Restore requires a working camera updater.
 
 [Install Hackmera](https://charmera.jakub.computer/#install) shows all six steps on one timeline. You can read ahead before connecting anything.
 

@@ -136,8 +136,8 @@ export function restorePage(cameraModule,zip,connect,access){
    via==='card'?'This card was last used with the camera I want to restore.':'I independently confirmed that my camera uses the '+ref.sensor+' sensor.'
   $('restore-title').textContent='Kodak '+ref.target+' for '+ref.sensor
   $('restore-source').href=source(ref)
-  $('restore-help').textContent=type==='early'&&via==='card'?'This release supports the earlier sensor. We’ve tested it on one physical camera.':
-   type==='early'?'A JPEG can’t distinguish v006 from v008. This restores v008 for both. We’ve tested it on one physical camera.':
+  $('restore-help').textContent=type==='early'&&via==='card'?'We’ve restored Kodak v008 on one SP140A camera.':
+   type==='early'?'A JPEG can’t distinguish v006 from v008. This restores v008 for both. We’ve restored Kodak v008 on one SP140A camera.':
    'Experimental. We’ve tested this restore in a simulator only. Use it only with a confirmed OV9732 camera.'
   gate()
  }
