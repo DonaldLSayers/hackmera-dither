@@ -60,13 +60,28 @@ try{
    assert.match(guide,/Date & Time.*Set Date/)
    assert.match(guide,/hold Play until the flash mode appears/)
    assert.match(guide,/hold Play for 2 seconds.*Delete Current/)
+   assert.deepEqual(await p.locator('.flash-reference h4').allTextContents(),['Date stamp off','Date stamp on'])
    assert.deepEqual((await p.locator('.flash-modes span:not([aria-hidden])').allTextContents()).map(s=>s.trim()),['Auto','On','Off'])
+   assert.deepEqual(await p.locator('.flash-labels svg').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['FLASH AUTO','FLASH ON','FLASH OFF'])
+   await p.waitForFunction(()=>document.querySelector('.flash-labels use').getBBox().width>0)
+   assert.deepEqual(await p.locator('.flash-labels use').evaluateAll(nodes=>nodes.map(n=>{
+    const b=n.getBBox()
+    return [b.x,b.y,b.width,b.height]
+   })),[[4,2,60,7],[4,2,48,7],[4,2,54,7]])
+   assert.match(await text('.flash-date'),/top of the screen.*below the calendar.*Normal.*filter or film simulation/s)
    if(!process.env.CARD){
     assert.match(await text('#guide-film-name'),/^after dark$/i)
     assert.ok(await p.isHidden('#guide-pair'),'old firmware cannot promise paired RAW deletion')
-    for(const width of [320,1360]){
+    for(const width of [320,390,625,626,1360]){
      await p.setViewportSize({width,height:820})
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'camera guide at '+width)
+     assert.ok(await p.locator('.flash-reference').evaluate(box=>{
+      const {left,right}=box.getBoundingClientRect()
+      return [...box.querySelectorAll('svg')].every(svg=>{
+       const r=svg.getBoundingClientRect()
+       return r.width>0&&r.left>=left-1&&r.right<=right+1
+      })
+     }),'All flash examples fit at '+width)
      if(process.env.SCREENSHOTS)await p.locator('#installed').screenshot({path:'build/guide-'+width+'.png'})
     }
    }

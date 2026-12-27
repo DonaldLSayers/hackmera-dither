@@ -141,10 +141,21 @@
 #camera-guide p{margin-top:5px;color:#50534b}
 #camera-guide strong{color:var(--ink);font-weight:620}
 #camera-guide .fineprint{color:var(--muted)}
-.flash-modes,.flash-modes span{display:flex;align-items:center;gap:6px}
-.flash-modes{gap:clamp(5px,2vw,14px);margin-top:11px;font-size:13px;font-weight:580}
-.flash-modes span[aria-hidden]{color:var(--muted)}
-.flash-modes svg{width:32px;height:24px;color:#f7c548;background:#181a18;border-radius:4px;shape-rendering:crispEdges;stroke-width:1}
+.flash-reference{margin:15px 0;display:grid;gap:10px;font-size:13px;font-weight:580}
+.flash-reference>div{display:grid;grid-template-columns:104px 1fr 22px 1fr 22px 1fr;align-items:center;justify-items:center}
+.flash-reference h4{margin:0;justify-self:start;font-size:13px;font-weight:630}
+.flash-reference span[aria-hidden]{color:var(--muted)}
+.flash-reference svg,.flash-date svg{color:#f7c548;background:#181a18;border-radius:4px;shape-rendering:crispEdges;stroke-width:1}
+.flash-modes span,.flash-date{display:flex;align-items:center;gap:6px}
+.flash-modes svg{width:32px;height:24px}
+.flash-labels svg{width:min(100%,140px);height:26px}
+.flash-date{align-items:flex-start;gap:10px}
+.flash-date svg{width:24px;height:24px}
+@media(max-width:625px){
+ .flash-reference{grid-template-columns:max-content minmax(0,140px);column-gap:clamp(10px,6vw,32px)}
+ .flash-reference>div{grid-template-columns:100%;grid-template-rows:auto repeat(3,26px);gap:8px;justify-items:start}
+ .flash-reference span[aria-hidden]{display:none}
+}
 .care-row>div{flex:1 1 205px}
 .care-row p,#device-care output{overflow-wrap:anywhere}
 #device-care .care-row+.care-row{border-top:1px solid var(--line);padding-top:14px}

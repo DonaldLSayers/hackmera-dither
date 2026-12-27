@@ -77,7 +77,8 @@ Both methods download the matching public Kodak software from GitHub and verify 
 - Open **Date & Time** and use the arrows to go past **Set Date**. Press the shutter to change and save each camera setting. Format remains last. The shortcut is **hold Up in Photo**. In the shortcut, tap Play for the next row, use the arrows to change values and press the shutter to save.
 - **Startup Mode** chooses Menu, Photo or Video. **Remember last filter or film simulation** restores the last selection when the camera starts.
 - **Startup Sound** and **Shutdown Sound** control audio. If Startup Sound shows **Locked On**, the sound plays before the camera reads its settings. You can enable **Play startup sound after card loads** during installation to control that sound later. Replacing audio clips also requires installation.
-- In Photo, cycle through enabled original filters and up to 16 film simulations with the arrows. Their 16 × 16 icons share the factory filter position. Hold Play for Auto, On or Off flash. A lightning bolt with A means Auto, a plain bolt means On and a crossed bolt means Off. Short Play opens the gallery. The stock video mode is retained. Continuous video lighting is disabled pending thermal and power testing.
+- In Photo, cycle through enabled original filters and up to 16 film simulations with the arrows. Their 16 × 16 icons share the factory filter position. Tap Play to open the gallery. The stock video mode is retained. Continuous video lighting is disabled pending thermal and power testing.
+- **Photo flash.** Hold Play to cycle through Auto, On and Off. A bolt with A means Auto, a plain bolt means On and a crossed bolt means Off. With the date stamp on, the bolt moves below the calendar in Normal and may disappear with a filter or film simulation. Each change briefly displays **FLASH AUTO**, **FLASH ON** or **FLASH OFF** at the top of the screen.
 
 ### Delete a photo or video
 

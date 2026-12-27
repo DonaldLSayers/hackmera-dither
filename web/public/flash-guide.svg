@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="70" height="11" viewBox="0 0 70 11">
+ <title>Flash labels in the Charmera viewfinder</title>
+ <!-- Hackmera's 5 × 7 lettering from firmware/mods/font.h. See NOTICE.txt. -->
+ <defs>
+  <path id="F" d="M0 0h5v1H1v2h3v1H1v3H0z"/>
+  <path id="L" d="M0 0h1v6h4v1H0z"/>
+  <path id="A" d="M1 0h3v1H1zM0 1h1v2h3V1h1v6H4V4H1v3H0z"/>
+  <path id="S" d="M1 0h4v1H1zM0 1h1v2H0zM1 3h3v1H1zM4 4h1v2H4zM0 6h4v1H0z"/>
+  <path id="H" d="M0 0h1v3h3V0h1v7H4V4H1v3H0z"/>
+  <path id="U" d="M0 0h1v6H0zM4 0h1v6H4zM1 6h3v1H1z"/>
+  <path id="T" d="M0 0h5v1H3v6H2V1H0z"/>
+  <path id="O" d="M1 0h3v1H1zM0 1h1v5H0zM4 1h1v5H4zM1 6h3v1H1z"/>
+  <path id="N" d="M0 0h1v2h1v1H1v4H0zM2 3h1v1H2zM4 0h1v7H4V5H3V4h1z"/>
+  <g id="flash" fill="white" transform="translate(4 2)">
+   <use href="#F"/><use href="#L" x="6"/><use href="#A" x="12"/><use href="#S" x="18"/><use href="#H" x="24"/>
+  </g>
+  <g id="auto" fill="#f7c548">
+   <use href="#flash"/>
+   <g transform="translate(41 2)"><use href="#A"/><use href="#U" x="6"/><use href="#T" x="12"/><use href="#O" x="18"/></g>
+  </g>
+  <g id="on" fill="#f7c548">
+   <use href="#flash"/>
+   <g transform="translate(41 2)"><use href="#O"/><use href="#N" x="6"/></g>
+  </g>
+  <g id="off" fill="#f7c548">
+   <use href="#flash"/>
+   <g transform="translate(41 2)"><use href="#O"/><use href="#F" x="6"/><use href="#F" x="12"/></g>
+  </g>
+ </defs>
+</svg>
