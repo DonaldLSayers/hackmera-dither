@@ -1,10 +1,10 @@
 # Hackmera Dither
 
-**[Open the app](https://donaldlsayers.github.io/hackmera-dither/)**
+**[Open the app](https://donaldlsayers.github.io/hackmera-dither/)** · **[Source code](https://github.com/DonaldLSayers/hackmera-dither)**
 
 Game Boy Camera and palette dither modes for the Kodak Charmera. This is an unofficial fork of **[Hackmera](https://github.com/ctrlaltjakub/hackmera)** by ctrlaltjakub, who made the camera extension, the editor and the installer it builds on.
 
-- **Original project:** [app](https://charmera.jakub.computer) · [source](https://github.com/ctrlaltjakub/hackmera)
+- **Original project:** [original app](https://charmera.jakub.computer) · [original source](https://github.com/ctrlaltjakub/hackmera)
 - **Support the original creator:** [ctrlaltjakub on Ko-fi](https://ko-fi.com/G2G4104TZU). Donations there go to them, not to this fork.
 - **Problems with this version:** [report them here](https://github.com/DonaldLSayers/hackmera-dither/issues), not to the original project.
 
