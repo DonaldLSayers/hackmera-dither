@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync as file} from 'node:fs'
-import {defaultLook,defaultSettings,starters,encodeConfig,checksum,lookBytes,extraBytes,cardId} from '../web/model.js'
+import {defaultLook,defaultSettings,starters,retroOf,retroGrain,retroPalettes,validate,withPaletteIcon,film,encodeConfig,checksum,lookBytes,extraBytes,cardId} from '../web/model.js'
 import {decodeConfig,decodeRecord,inspectCard,space,withoutSimulations} from '../web/card.js'
 import {makeEngine,shotInfo} from '../web/engine.js'
 import {exercised,starters as previous} from './fixtures.mjs'
@@ -45,9 +45,24 @@ test('Both card layouts round-trip all controls, packed colours, IDs and sensor 
   data[data.length-1]^=1
   assert.throws(()=>decodeConfig(data))
  }
- assert.equal(starters().length,1)
- assert.equal(starters()[0].look.saturation,-100)
- assert.ok(starters()[0].look.grain>0)
+ assert.equal(starters().length,9)
+ assert.equal(starters()[8].look.grain,22)
+ for(const f of starters().slice(0,8)){
+  const now=retroOf(f.look)
+  assert.ok(now&&retroPalettes(now.mode)[now.palette],f.name)
+  assert.equal(retroGrain(now.mode,now.palette),f.look.grain)
+ }
+ // Icons follow the palette, survive the card's 16-bit colour, and never replace a drawing.
+ const mode=starters()[0],other={...mode,look:{...mode.look,grain:retroGrain(2,30)}}
+ const back=decodeConfig(encodeConfig([mode],{...defaultSettings(),target:'v008'})).films[0]
+ for(const f of [mode,back]){
+  const next=withPaletteIcon({...f,look:other.look},mode.look)
+  assert.deepEqual(next.icon,starters().find(x=>x.id==='sweetie16').icon)
+ }
+ const drawn=film('Mine',0,mode.look)
+ assert.deepEqual(withPaletteIcon({...drawn,look:other.look},mode.look).icon,drawn.icon)
+ // Palette 18 of the Game Boy modes does not exist.
+ assert.throws(()=>validate({...starters()[0],look:{...starters()[0].look,grain:retroGrain(0,18)}}))
 })
 test('Newest intact matching camera preferences take priority including RAW off and extra detail',()=>{
  const data=encodeConfig(previous(),{...defaultSettings(),raw:true})

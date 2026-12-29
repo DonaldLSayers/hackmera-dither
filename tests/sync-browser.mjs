@@ -6,13 +6,15 @@ import {resolve} from 'node:path'
 import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {cameraFixture} from './camera-fixture.mjs'
-import {starters,defaultSettings,encodeConfig,checksum} from '../web/model.js'
+import {defaultSettings,encodeConfig,checksum} from '../web/model.js'
 import {decodeConfig} from '../web/card.js'
+import {originalLibrary,originalFilms} from './library.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
 async function run(platform){
  const p=await browser.newPage()
+ await originalLibrary(p)
  const {put,file,names}=await cameraFixture(p,platform)
  const click=s=>p.locator(s).click(),wait=s=>p.waitForSelector(s)
  const write='#modal button:has-text("Write and verify")'
@@ -24,7 +26,7 @@ async function run(platform){
   if(process.env.SCREENSHOTS&&platform==='Linux')await p.screenshot({path:'build/sync-'+stage+'.png'})
  }
  try{
-  const original=encodeConfig(starters(),{...defaultSettings(),target:'v008'})
+  const original=encodeConfig(originalFilms(),{...defaultSettings(),stock:Array(12).fill(true),target:'v008'})
   const hm=Buffer.alloc(28)
   hm.write('HMS1');hm.set(original.slice(4,8),8);hm.writeUInt32LE(8,12)
   hm.set([0,0,1,1,31,0,1],20);hm.writeUInt32LE(checksum(hm.subarray(8)),4)

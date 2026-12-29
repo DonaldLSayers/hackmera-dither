@@ -8,11 +8,13 @@ import {extract} from '../web/model.js'
 import {hash} from '../web/kit.js'
 import {references} from '../web/reference.js'
 import {syntheticDNG} from './dng.mjs'
+import {originalLibrary} from './library.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 if(process.env.SITE_URL&&(process.env.PHOTO||process.env.REFERENCE))throw Error('Use only fixtures on the published site.')
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
 const p=await browser.newPage({viewport:{width:1360,height:820}})
+await originalLibrary(p)
 p.setDefaultTimeout(4500)
 const errors=[]
 let mockedDownload=null

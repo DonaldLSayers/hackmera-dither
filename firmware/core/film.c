@@ -1,6 +1,7 @@
 /* Identical fixed-point pipeline in the browser, ARM module and native tests.
    GP420 stores each pair of rows as Y0, interleaved CbCr, Y1. */
 #include "film.h"
+Shared hm_shared;
 static inline int clamp(int x) { return x < 0 ? 0 : (x>255 ? 255 : x); }
 
 /* A spatially correlated, non-tiling luminance field. Two single-pole
@@ -9,7 +10,7 @@ static inline int clamp(int x) { return x < 0 ? 0 : (x>255 ? 255 : x); }
  * row. Gain compensates for the variance lost to the low-pass filters.
  * With a fixed input, the camera and web preview start at the same seed. */
 static void emulsion(u8 *base,int w,int h,int strength,int size,u32 random){
-    static int16_t columns[960];
+    int16_t *columns=hm_shared.columns;
     static const int alpha[]={226,158,105,66};
     static const int boost[]={250,439,722,1230};
     static const int fine[]={34,48,57,65};

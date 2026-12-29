@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOOLS = os.path.expanduser("~/Library/Arduino15/packages/adafruit/tools/arm-none-eabi-gcc/9-2019q4/bin")
 SDK = os.path.join(HERE, "sdk")
 CFLAGS = ["-mcpu=arm7tdmi", "-marm", "-Os", "-fPIE", "-ffreestanding", "-fno-builtin",
-          "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-Wall", "-I", SDK]
+          "-fno-tree-loop-distribute-patterns", "-ffunction-sections", "-fdata-sections", "-Wall", "-I", SDK]
 MAX_SIZE = 0x10000  # the loader reads at most 64 KB
 VERSION = open(os.path.join(HERE, "VERSION")).read().strip()
 CFLAGS.append(f'-DCEX_VERSION="{VERSION}"')

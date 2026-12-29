@@ -23,7 +23,7 @@ test('New v008 cards keep high detail and JPEG only, with independent overrides'
 test('Card configuration matches the C layout and signed controls',()=>{
  const b=encodeConfig(films,settings),d=new DataView(b.buffer)
  assert.equal(b.length,8864);assert.equal(d.getUint32(4,true),checksum(b.subarray(8)))
- assert.deepEqual([...b.slice(8,16)],[4,0,0,1,0,31,255,15])
+ assert.deepEqual([...b.slice(8,16)],[4,0,0,1,0,31,1,0])
  assert.deepEqual([...new Int8Array(b.buffer,32+552+24,16)],[...lookBytes(films[1].look)])
  assert.equal(encodeConfig(films.map(f=>({...f,enabled:false})),settings)[8],0)
  assert.throws(()=>encodeConfig(Array(17).fill(films[1]),settings))

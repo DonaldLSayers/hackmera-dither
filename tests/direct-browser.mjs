@@ -7,11 +7,13 @@ import assert from 'node:assert/strict'
 import {exercised} from './fixtures.mjs'
 import {cardId,defaultSettings,encodeConfig} from '../web/model.js'
 import {decodeConfig} from '../web/card.js'
+import {originalLibrary} from './library.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
 try{
  const page=await browser.newPage()
+ await originalLibrary(page)
  page.setDefaultTimeout(7500)
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
@@ -19,7 +21,7 @@ try{
  await page.addInitScript(()=>Object.defineProperty(navigator,'userAgentData',{value:{platform:'macOS'}}))
  await page.goto(base,{waitUntil:'networkidle',timeout:30000})
  for(const target of ['v008','v012']){
-  const films=exercised(),settings={...defaultSettings(),target,active:cardId(films[1].id)}
+  const films=exercised(),settings={...defaultSettings(),stock:Array(12).fill(true),target,active:cardId(films[1].id)}
   const data=encodeConfig(films,settings)
   await page.evaluate(async({data,target})=>{
    const disk=await navigator.storage.getDirectory()

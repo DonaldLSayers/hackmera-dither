@@ -1,4 +1,4 @@
-import {controls,adjustmentName,adjustmentValue,grainSizes,cardId,colours,checksum,lookBytes,extraBytes,defaultLook,defaultSettings,starters,stock,film,validate,embed,extract,parseRecipe,namesafe,encodeConfig} from './model.js'
+import {controls,adjustmentName,adjustmentValue,grainSizes,pixelSizes,retroModes,retroPalettes,retroGrain,retroOf,withPaletteIcon,cardId,colours,checksum,lookBytes,extraBytes,defaultLook,defaultSettings,starters,stock,film,validate,embed,extract,parseRecipe,namesafe,encodeConfig} from './model.js'
 import {$,icon,el,safe,action,button,tool,dialog,close,pick,download,blob,bytes,canvas,drawIcon,toast} from './ui.js'
 import {viewer} from './viewer.js'
 import {editIcon} from './icon-editor.js'
@@ -22,9 +22,9 @@ function restore(){
    settings.detail??=defaultSettings().detail
    encodeConfig(films,settings)
    const legacy={sunset:1187184936,pine:618059574,silver:1280690115,night:1003502980}
-   const library=films.map(validate)
+   const library=films.map(f=>withPaletteIcon(validate(f)))
    const keep=library.filter(f=>!legacy[f.id]||extraBytes(f.look).some(Boolean)||checksum(new TextEncoder().encode(JSON.stringify([f.name,f.icon,[...lookBytes(f.look)]])))!==legacy[f.id])
-   if(keep.length!==library.length&&!keep.some(f=>f.id==='tryx400')){
+   if(keep.length!==library.length&&!keep.some(f=>f.id==='gameboy')){
     const sample=starters()[0]
     sample.enabled=keep.filter(f=>f.enabled).length<16
     keep.unshift(sample)
@@ -143,6 +143,11 @@ function history(){
  $('reset').disabled=Object.keys(neutral).every(k=>current().look[k]===neutral[k])
  $('undo').disabled=!past.length;$('redo').disabled=!future.length
 }
+function paletteIcon(old){
+ const f=current(),icon=f.icon
+ if(withPaletteIcon(f,old).icon===icon)return
+ renderList();drawIcon($('activeicon'),f.icon)
+}
 function remember(old){
  if(JSON.stringify(old)===JSON.stringify(current().look))return
  past.push({...old});if(past.length>120)past.shift()
@@ -150,7 +155,8 @@ function remember(old){
 }
 function move(from,to){
  if(!from.length)return
- to.push(current().look);current().look=from.pop()
+ const old=current().look
+ to.push(old);current().look=from.pop();paletteIcon(old)
  adjustments();save();view.edit()
 }
 action('undo',()=>move(past,future))
@@ -158,7 +164,7 @@ action('redo',()=>move(future,past))
 action('reset',()=>{
  const old=current().look
  current().look=defaultLook()
- remember(old);adjustments()
+ paletteIcon(old);remember(old);adjustments()
  $('adjust-status').textContent='All adjustments reset. Undo to restore them.'
 })
 window.addEventListener('keydown',e=>{
@@ -181,7 +187,9 @@ function resetButton(k,setDefault){
  return reset
 }
 function slider(k){
- const [title,min,max]=controls[k],look=current().look
+ let [title,min,max]=controls[k]
+ const look=current().look
+ if(k==='grain')min=0
  const units=k==='exposure'?' (⅓ EV)':k==='lightHue'||k==='shadowHue'?' (15°)':''
  const range=el('input',{type:'range',id:'s-'+k,min,max,value:look[k],ariaLabel:adjustmentName(k)})
  const field=el('input',{type:'number',min,max,ariaLabel:adjustmentName(k)+' value',value:look[k]})
@@ -224,8 +232,36 @@ function slider(k){
  update(look[k]);previous=null
  return el('div',{className:'slider'},el('div',{className:'row'},label,field,reset),range)
 }
+function retroPicker(){
+ const now=retroOf(current().look)
+ const mode=el('select',{id:'retro-mode',ariaLabel:'Texture'},el('option',{value:'',selected:!now},'Film grain'),
+  ...retroModes.map((name,i)=>el('option',{value:i,selected:now?.mode===i},name)))
+ const set=(grain,size)=>{
+  const old={...current().look}
+  current().look.grain=grain
+  if(size)current().look.size=size
+  paletteIcon(old);remember(old);adjustments()
+ }
+ mode.onchange=()=>{
+  if(mode.value==='')return set(0,1)
+  const m=+mode.value
+  const same=now&&!!now.mode===!!m?now.palette:Math.max(0,retroPalettes(m).findIndex(p=>p.id===(m?'sweetie16':'gb_green')))
+  set(retroGrain(m,same),now&&!!now.mode===!!m?0:m?2:4)
+ }
+ const parts=[el('div',{className:'row'},el('label',{htmlFor:'retro-mode'},'Texture'),mode)]
+ if(now){
+  const list=retroPalettes(now.mode)
+  const palette=el('select',{id:'retro-palette',ariaLabel:'Palette'},...list.map((p,i)=>el('option',{value:i,selected:i===now.palette},p.name)))
+  palette.onchange=()=>set(retroGrain(now.mode,+palette.value))
+  const swatch=el('div',{className:'retro-swatch',role:'img',ariaLabel:list[now.palette].colours.length+' colours'},
+   ...list[now.palette].colours.map(c=>{const i=el('i');i.style.background=c;return i}))
+  parts.push(el('div',{className:'row'},el('label',{htmlFor:'retro-palette'},'Palette'),palette),swatch)
+ }
+ return el('div',{className:'retro'},...parts)
+}
 function sizes(){
- const group=el('div',{className:'sizes',role:'group',ariaLabel:'Grain size'})
+ const retro=retroOf(current().look),names=retro?pixelSizes(retro.mode):grainSizes
+ const group=el('div',{className:'sizes',role:'group',ariaLabel:retro?'Pixel size':'Grain size'})
  const reset=resetButton('size',()=>{setSize(neutral.size);group.firstChild.focus({preventScroll:true})})
  function setSize(i){
   const old={...current().look}
@@ -234,12 +270,12 @@ function sizes(){
   reset.disabled=i===neutral.size
   for(const [index,b] of [...group.children].entries())b.setAttribute('aria-pressed',String(i===index+1))
  }
- grainSizes.forEach((text,i)=>{
+ names.forEach((text,i)=>{
   const b=button(text,()=>setSize(i+1),null,'')
   b.setAttribute('aria-pressed',String(current().look.size===i+1))
   group.append(b)
  })
- return el('div',{className:'size-row'},el('span',{},'Size'),group,reset)
+ return el('div',{className:'size-row'},el('span',{},retro?'Pixels':'Size'),group,reset)
 }
 function adjustments(){
  const adjust=$('adjust')
@@ -253,7 +289,7 @@ function adjustments(){
   'Split toning':['shadowHue','shadowTone','lightHue','lightTone','balance'],
   'Colour mixer':['Hue','Sat','Lum'].map(s=>mixer+s)
  }
- const list=advanced?groups[category]:['brightness','contrast','saturation','warmth','fade','Grain','grain','size']
+ const list=advanced?groups[category]:['brightness','contrast','saturation','warmth','fade','Grain & dither','retro',...(retroOf(current().look)?[]:['grain']),'size']
  const extra=[]
  if(advanced){
   const select=el('select',{id:'category',ariaLabel:'Advanced group'},...Object.keys(groups).map(g=>el('option',{selected:g===category},g)))
@@ -269,7 +305,7 @@ function adjustments(){
    extra.push(el('div',{className:'mixers'},...swatches),el('strong',{},mixer[0].toUpperCase()+mixer.slice(1)))
   }
  }
- $('adjust').replaceChildren(...extra,...list.map(k=>k==='size'?sizes():controls[k]?slider(k):el('h2',{},k)))
+ $('adjust').replaceChildren(...extra,...list.map(k=>k==='size'?sizes():k==='retro'?retroPicker():controls[k]?slider(k):el('h2',{},k)))
  if(advanced&&category==='Detail')$('adjust').append(el('p',{},'Negative sharpening softens edges. Noise reduction smooths fine speckles and colour blotches before grain is added.'))
  if(advanced&&category==='Light & curve')$('adjust').append(el('p',{},'Exposure adjusts the developed image. Each step is one third of a stop.'))
  if(advanced&&category==='Split toning')$('adjust').append(el('p',{},'Increase intensity for the hue to show. Each step rotates by 15° from red through green and blue.'))

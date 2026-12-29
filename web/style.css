@@ -644,3 +644,9 @@ body:has(#page-films:not([hidden]))>main{grid-row:3;min-height:0}
  #file-types button{padding-inline:6px;font-size:12px}
  #page-gallery #file-types{flex-basis:100%}
 }
+
+.retro{display:grid;gap:.6rem;margin-bottom:.8rem}
+.retro .row{display:flex;align-items:center;justify-content:space-between;gap:.8rem}
+.retro select{flex:1;max-width:14rem}
+.retro-swatch{display:flex;height:1rem;border-radius:4px;overflow:hidden}
+.retro-swatch i{flex:1}

@@ -8,12 +8,14 @@ import {unzipSync} from 'fflate'
 import assert from 'node:assert/strict'
 import {references} from '../web/reference.js'
 import {decodeConfig} from '../web/card.js'
+import {originalLibrary} from './library.mjs'
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const root=await mkdtemp(join(tmpdir(),'hackmera-linux-'))
 const browser=await chromium.launch()
 try{
  const p=await browser.newPage()
+ await originalLibrary(p)
  const errors=[]
  const write=(name,data)=>writeFile(join(root,name),data)
  const click=s=>p.locator(s).click()

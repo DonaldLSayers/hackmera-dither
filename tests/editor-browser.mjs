@@ -5,12 +5,14 @@ import {readFile} from 'node:fs/promises'
 import assert from 'node:assert/strict'
 import {controls,defaultLook,colours,extract} from '../web/model.js'
 import {syntheticDNG} from './dng.mjs'
+import {originalLibrary} from './library.mjs'
 
 const service=await preview({root:'web',build:{outDir:resolve('dist')},preview:{host:'127.0.0.1',port:0}})
 const base=process.env.SITE_URL||'http://127.0.0.1:'+service.httpServer.address().port
 const browser=await chromium.launch()
 try{
  const page=await browser.newPage({viewport:{width:1366,height:768}})
+ await originalLibrary(page)
  const errors=[]
  page.on('pageerror',e=>errors.push(e.message))
  page.setDefaultTimeout(5000)
@@ -56,7 +58,7 @@ try{
  async function exercise(){
   for(const id of await page.locator('#adjust input[type=range]').evaluateAll(nodes=>nodes.map(el=>el.id))){
    const key=id.slice(2),reset='#reset-'+key
-   const target=controls[key][1]<0?-5:5
+   const target=key!=='grain'&&controls[key][1]<0?-5:5 // negative grain is a dither mode, not on the slider
    assert.ok(await page.isDisabled(reset),key)
    assert.match(await page.getAttribute(reset,'aria-label'),/^Reset .+ to /)
    await page.locator('#'+id).fill(String(target))

@@ -2,7 +2,22 @@
 
 [Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
 
-Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium or Google Chrome. Connect a camera or open the **Film simulations** tab to edit simulations locally. The app processes camera files in your browser. Photos, videos and local firmware files stay on your computer.
+> This is a personal fork of [ctrlaltjakub/hackmera](https://github.com/ctrlaltjakub/hackmera) with Game Boy Camera and palette dither modes. The hosted apps linked below are the original project and don’t include them.
+
+## What this fork adds
+
+- **Game Boy Camera modes.** A port of [PixelBoy](https://github.com/DonaldLSayers/PixelBoy-ESP32-P4X-EYE)’s sensor and dither model, with 18 palettes. **8:7** saves the original 128 × 112 picture in a border.
+- **Palette dither modes.** 32 palettes with Bayer, Sierra Lite or Atkinson dithering and four dot sizes. Sierra Lite and Atkinson run at 75% strength.
+- **Live preview.** The camera screen shows the dots while you frame. Palette modes use a Bayer pattern there.
+- **New default simulations**, with icons drawn from their palettes. The original Kodak filters start switched off.
+- **Brave support**, with setup steps in the app.
+- `tools/gb_extract.py` cuts the exact 128 × 112 picture out of 8:7 photos. It needs Python with NumPy and Pillow.
+
+Run it locally with `npm install` and `npm run dev`. After changing the firmware, run `bash tools/build.sh` and `bash tools/wasm.sh`, then `npm test` and `python3 tests/retro.py`. The simulator tests need the public Kodak firmware in `.research/repos`, which isn’t included.
+
+**Before unplugging on Linux, unmount the card.** Disconnecting during a write can damage `HACK.BIN` or `HACKMERA.DAT`.
+
+Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium, Google Chrome or Brave. In Brave, first enable **File System Access API** at `brave://flags/#file-system-access-api` and relaunch. Connect a camera or open the **Film simulations** tab to edit simulations locally. The app processes camera files in your browser. Photos, videos and local firmware files stay on your computer.
 
 You can also open the app at [hackmera.jakub.computer](https://hackmera.jakub.computer). Chrome keeps a separate simulation library and camera permissions for each address. To move a simulation between addresses, export its PNG and drop it into the other editor.
 

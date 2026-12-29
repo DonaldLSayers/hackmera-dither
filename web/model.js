@@ -1,11 +1,13 @@
 import {strToU8, strFromU8} from 'fflate'
+import {gbPalettes,ditherPalettes} from './retro-palettes.js'
+import {retroIcon} from './retro-icon.js'
 export const colours=['red','orange','yellow','green','aqua','blue','purple','magenta']
 export const controls = {
  brightness:['Brightness',-64,64], contrast:['Contrast',-80,80],
  shadows:['Shadows',-64,64], highlights:['Highlights',-64,64], fade:['Fade',0,76],
  saturation:['Saturation',-100,100], warmth:['Warmth',-40,40], tint:['Tint',-40,40],
  cool:['Cool shadows',-48,48], amber:['Warm highlights',-48,48],
- grain:['Strength',0,48], size:['Size',1,4], vignette:['Vignette',0,90],
+ grain:['Strength',-128,48], size:['Size',1,4], vignette:['Vignette',0,90],
  red:['Red',-40,40], green:['Green',-40,40], blue:['Blue',-40,40],
  exposure:['Exposure',-9,9],black:['Black point',-64,64],white:['White point',-64,64],
  mid:['Midtones',-64,64],toe:['Shadow curve',-64,64],shoulder:['Highlight roll-off',-64,64],
@@ -20,6 +22,13 @@ export const soundSlots=[
  ['Button clicks',0x123200,2048,8000,8],['System beep',0x121e00,4096,11025,16]
 ]
 export const defaultLook=()=>Object.fromEntries(Object.keys(controls).map(k=>[k,k==='size'?1:0]))
+// Negative grain selects a Game Boy or palette dither mode in the camera's C code.
+export const retroModes=['Game Boy Camera','Palette · Bayer','Palette · Sierra Lite','Palette · Atkinson']
+export const retroPalettes=mode=>mode?ditherPalettes:gbPalettes
+export const retroGrain=(mode,palette)=>-1-(mode*32+palette)
+export const retroOf=look=>look.grain<0?{mode:-1-look.grain>>5,palette:-1-look.grain&31}:null
+export const pixelSizes=mode=>['Fine',mode?'Classic':'Wide','Chunky',mode?'Huge':'8:7']
+const retro=(mode,id,size)=>({size,grain:retroGrain(mode,retroPalettes(mode).findIndex(p=>p.id===id))})
 export const grainSizes=['Fine','Soft','Bold','Coarse']
 export function adjustmentName(k){
  if(k==='grain')return 'Grain strength'
@@ -33,7 +42,7 @@ export function adjustmentValue(k,value){
  if(k==='lightHue'||k==='shadowHue')return value*15+'°'
  return String(value)
 }
-export const defaultSettings=()=>({start:0,flash:0,remember:true,raw:false,detail:true,sounds:Array(5).fill(true),stock:stock.map(()=>true)})
+export const defaultSettings=()=>({start:0,flash:0,remember:true,raw:false,detail:true,sounds:Array(5).fill(true),stock:stock.map((_,i)=>i===0)})
 export const palette=['#191d1b','#fff5dc','#ffbf26','#ef512c','#fa96ae','#697fc6','#80c89d','#18655b','#af7443','#808379']
 export function art(i=0){
  const pixels=Array(256).fill(null)
@@ -52,6 +61,13 @@ export function art(i=0){
   }else if(i===3){
    if((x-6)**2+(y-7)**2<40&&(x-9)**2+(y-5)**2>=25)put(x,y,5)
    if((Math.abs(x-12)+Math.abs(y-5)<2)||(x===13&&y===11))put(x,y,3)
+  }else if(i===6){ // handheld console
+   if(x>=3&&x<=12&&y>=1&&y<=14)put(x,y,9)
+   if(x>=4&&x<=11&&y>=2&&y<=7)put(x,y,x===4||x===11||y===2||y===7?0:6)
+   if((x===5&&y>=9&&y<=11)||(y===10&&x>=4&&x<=6))put(x,y,0)
+   if((x===9&&y===11)||(x===11&&y===9))put(x,y,3)
+  }else if(i===7){ // dither ramp
+   if(x>=1&&x<=14&&y>=2&&y<=13)put(x,y,(x<5?(x+y)%4===0&&y%2===0:x<8?(x+y)%2===0:x<12?!((x+y)%4===0&&y%2===0):true)?1:3)
   }else if(i===5){
    if(x>=2&&x<=13&&y>=2&&y<=14)put(x,y,x===2||x===13||y===2||y===14?1:0)
    if(x>=5&&x<=10&&y===1)put(x,y,9)
@@ -68,7 +84,16 @@ export function art(i=0){
 export function film(name,i,params={},id=crypto.randomUUID()){
  return {name,id,enabled:true,icon:art(i),look:{...defaultLook(),...params}}
 }
+const retroFilm=(name,look,id)=>withPaletteIcon({...film(name,6,look,id)})
 export const starters=()=>[
+ retroFilm('Game Boy',retro(0,'gb_green',4),'gameboy'),
+ retroFilm('GB Pocket',retro(0,'grayscale',4),'gbpocket'),
+ retroFilm('Game Boy Wide',retro(0,'gb_green',2),'gameboywide'),
+ retroFilm('Sweetie 16',retro(2,'sweetie16',1),'sweetie16'),
+ retroFilm('Endesga 32',retro(2,'endesga_32',1),'endesga32'),
+ retroFilm('Oil 6',{...retro(3,'oil6',1),shadows:24,contrast:12},'oil6'),
+ retroFilm('Harvest Dusk',retro(3,'harvest_dusk',2),'harvestdusk'),
+ retroFilm('Golden Days',{...retro(3,'golden_days',1),shadows:24,contrast:12},'goldendays'),
  film('Try-X 400',5,{contrast:24,shadows:-6,highlights:-9,saturation:-100,grain:22,size:2,vignette:9,sharp:-12,denoise:21,toe:14,shoulder:22},'tryx400')
 ]
 export const cameraName=name=>name.normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[łŁ]/g,'L').toUpperCase().replace(/[^A-Z0-9 .-]/g,'?')
@@ -79,7 +104,7 @@ export function validate(f){
  const look={}
  for(const [k,[label,min,max]] of Object.entries(controls)){
   const v=f.look?.[k]===undefined&&extra.includes(k)?0:f.look?.[k]
-  if(!Number.isInteger(v)||v<min||v>max)throw Error('Invalid simulation setting for '+label+'.')
+  if(!Number.isInteger(v)||v<min||v>max||(k==='grain'&&v<0&&!retroPalettes(-1-v>>5)[-1-v&31]))throw Error('Invalid simulation setting for '+label+'.')
   look[k]=v
  }
  return {id:typeof f.id==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(f.id)?f.id:crypto.randomUUID(),enabled:f.enabled!==false,name:f.name.trim(),icon:f.icon,look}
@@ -92,6 +117,16 @@ export function checksum(bytes){
  let h=2166136261
  for(const x of bytes)h=Math.imul(h^x,16777619)>>>0
  return h
+}
+// The camera keeps 16-bit colour, so compare icons at that depth.
+const iconKey=icon=>icon.map(p=>{const n=p?parseInt(p.slice(1),16):0;return p?rgb565(n>>16,n>>8&255,n&255)||1:0}).join()
+// Give a dither mode the icon of its palette. `before` is the look the current icon
+// was made for. An icon the user drew is never replaced.
+export function withPaletteIcon(f,before=f.look){
+ const was=retroOf(before),now=retroOf(f.look),key=iconKey(f.icon)
+ const automatic=[art(4),art(6),art(7),...(was?[retroIcon(was.mode,was.palette)]:[])].some(i=>iconKey(i)===key)
+ if(automatic&&(now||was))f.icon=now?retroIcon(now.mode,now.palette):art(4)
+ return f
 }
 export function rgb565(r,g,b){return (r>>3)<<11 | (g>>2)<<5 | b>>3}
 export function encodeConfig(films,settings){

@@ -7,7 +7,7 @@ static int bound(int x,int a,int b){return x<a?a:x>b?b:x;}
 static int yoff(int y,int w){return (y/2)*3*w+(y&1)*2*w;}
 static void detail(u8 *q,int w,int h,const Extra *e){
     /* 3-row ring preserves the unmodified neighbourhood. */
-    static u8 lines[3][960];
+    u8 (*lines)[960]=hm_shared.lines;
     for(int y=0;y<2;y++)for(int x=0;x<w;x++)lines[y][x]=q[yoff(y,w)+x];
     for(int y=1;y<h-1;y++){
         u8 *a=lines[(y-1)%3],*b=lines[y%3],*c=lines[(y+1)%3];
@@ -62,7 +62,7 @@ static void colour(u8 *gp,int w,int h,const Extra *e,int mixer){
     /* Estimate hue from chroma alone. Each 60 degree RGB sector is 64 units.
      * Midway knots split reds/oranges/yellows and blues/purples/magentas. */
     static const u16 steps[]={0,32,64,128,192,256,288,320,384};
-    static u16 inv[512];if(mixer)for(int i=1;i<512;i++)inv[i]=16384/i;
+    u16 *inv=hm_shared.inv;if(mixer)for(int i=1;i<512;i++)inv[i]=16384/i;
     for(int y=0;y<h;y+=2,gp+=w*3)for(int x=0;x<w;x+=2){
         int u=gp[x+w]-128,v=gp[x+w+1]-128;
         int mag=abs_i(u)+abs_i(v);
@@ -114,7 +114,12 @@ int hm_grade(u8 *gp,int w,int h,const Look *look,const Extra *e){
             }
         }
     }
-    int ok=hm_seeded(gp,w,h,look,seed);
+    /* Dither modes usually leave every basic control at zero, and then this
+     * whole pass would write back what it read. */
+    int plain=look->grain<0;
+    for(int i=0;i<16;i++)if(i!=10&&i!=11&&((const int8_t *)look)[i])plain=0;
+    int ok=plain||hm_seeded(gp,w,h,look,seed);
     if(ok&&(e->shadow_tone||e->light_tone))split(gp,w,h,e);
+    if(ok&&look->grain<0)ok=hm_retro(gp,w,h,look);
     return ok;
 }

@@ -94,11 +94,88 @@ static void preview(u16 *f,const Look *p){
         f[y*160+x]=(r<<11)|(g<<6)|b;
     }
 }
+/* Live Game Boy and palette dither. One dot per LCD pixel, so the pattern is
+   finer than in the photo. Every palette mode shows Bayer dots here: error
+   diffusion would crawl from frame to frame. Working memory is shared, as
+   only one kind of mode is on screen. */
+static union {
+    struct {u16 hist[256];u8 lut[256],matrix[48],rows[3][112];} gb;
+    u8 nearest[1024];
+} live;
+static int live_grain,live_step,live_count;
+static u16 pack(const u8 *c){return (c[0]>>3)<<11|(c[1]>>2)<<5|c[2]>>3;}
+static void live_exposure(int fresh){
+    int want=hm_gb_exposure(live.gb.hist);
+    int by=want-live_step;
+    /* Ignore one step of noise. Follow larger changes gradually. */
+    if(fresh)live_step=want;
+    else if(by>1)live_step+=by>8?4:1;
+    else if(by<-1)live_step-=by<-8?4:1;
+    hm_gb_curve(live.gb.lut,live_step);
+    hm_gb_matrix(live.gb.matrix,hm_gb_dim(live_step));
+}
+static void live_retro(u16 *f,int grain,int size){
+    int count,fresh=grain!=live_grain;
+    const u8 *pal=hm_palette(grain,&count);
+    if(hm_retro_mode(grain)){
+        if(fresh)for(int i=0;i<1024;i++)
+            live.nearest[i]=hm_nearest(pal,count,(i>>7)*36,((i>>3)&15)*17,(i&7)*36);
+        live_grain=grain;
+        for(int y=0;y<80;y++){
+          int offsets[8];
+          for(int x=0;x<8;x++)offsets[x]=hm_bayer8(x,y)-32;
+          for(int x=24;x<136;x++){
+            int pix=f[y*160+x],o=offsets[x&7];
+            int r=clip(((pix>>11)*33>>2)+o,255),g=clip((((pix>>6)&31)*33>>2)+o,255),b=clip(((pix&31)*33>>2)+o,255);
+            f[y*160+x]=pack(pal+3*live.nearest[r>>5<<7|g>>4<<3|b>>5]);
+          }
+        }
+        return;
+    }
+    u16 shade[4];
+    for(int i=0;i<4;i++)shade[i]=pack(pal+3*i);
+    /* Meter the original pixels in the middle, every fourth frame. */
+    if(fresh || !(++live_count&3)){
+        for(int i=0;i<256;i++)live.gb.hist[i]=0;
+        for(int y=23;y<57;y++)for(int x=59;x<101;x++){
+            int p=f[y*160+x];
+            live.gb.hist[((p>>11)*77+((p>>6)&31)*150+(p&31)*29)*33>>10]++;
+        }
+        live_exposure(fresh);
+    }
+    live_grain=grain;
+    int dim=hm_gb_dim(live_step);
+#define CODE(p) live.gb.lut[(((p)>>11)*77+(((p)>>6)&31)*150+((p)&31)*29)*33>>10]
+    u8 *up=live.gb.rows[0],*now=up,*next=live.gb.rows[1],*spare=live.gb.rows[2];
+    for(int x=0;x<112;x++)now[x]=CODE(f[24+x]);
+    for(int y=0;y<80;y++){
+        u16 *q=f+y*160+24;
+        if(y<79)for(int x=0;x<112;x++)next[x]=CODE(q[x+160]);
+        else next=now;
+        for(int x=0;x<112;x++){
+            const u8 *t=live.gb.matrix+((y&3)*4+(x&3))*3;
+            int c=now[x];
+            /* hm_gb_edge without its clamp, which no threshold can notice */
+            if(!dim)c=128+(6*(c-128)-(now[x?x-1:x]+now[x<111?x+1:x]+up[x]+next[x]-512))/2;
+            /* The 8:7 picture is the middle 96 of these 112 columns. */
+            q[x]=shade[(size==4 && (x<8||x>=104))||c<t[0]?3:c<t[1]?2:c<t[2]?1:0];
+        }
+        u8 *old=y?up:spare;
+        up=now;now=next;next=old;
+    }
+#undef CODE
+}
 void hm_screen(u16 *f,u32 a,u32 b,u32 c,u32 d){
     int screen=SCREEN,n=active;
     int photo=screen==0x102,custom=photo&&n>=12&&n<12+config.count;
     Film *film=custom?config.list+n-12:0;
-    if(custom)preview(f,&film->look);
+    /* Skip the approximation when it would change nothing, as in the presets. */
+    if(custom){
+        const Look *p=&film->look;
+        if(p->brightness|p->contrast|p->fade|p->saturation|p->warmth|p->tint|p->red|p->green|p->blue)preview(f,p);
+    }
+    if(custom && film->look.grain<0)live_retro(f,film->look.grain,film->look.size);
+    else live_grain=0;
     ((void(*)(void *,u32,u32,u32,u32))FW_PREVIEW_DRAW)(f,a,b,c,d);
     if(screen==0x101 && notice>0){
         notice--;fill(f,24,29,112,18,0);text(f,31,34,"VIDEO LIGHT OFF",YELLOW);

@@ -6,6 +6,7 @@ import {join} from 'node:path'
 const [target,image,dest]=process.argv.slice(2)
 const manifest=JSON.parse(read('web/public/kit/manifest.json'))
 const settings=defaultSettings()
+settings.stock.fill(true)
 if(process.argv.includes('--exercise')){
  settings.defer=true;settings.start=1;settings.flash=2;settings.raw=target==='v008'
  settings.sounds=[true,false,false,false,true];settings.stock[1]=false
