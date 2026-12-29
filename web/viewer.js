@@ -67,7 +67,7 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   if(f?.size>30000000)throw Error('Choose a RAW file under 30 MB.')
   const id=++stamp
   if(!engine){
-   const response=await fetch('/kit/film.wasm')
+   const response=await fetch('kit/film.wasm')
    if(!response.ok)throw Error('Couldn’t load the preview. Check your connection and try again.')
    const next=await makeEngine(await response.arrayBuffer())
    if(stamp!==id)return
@@ -76,7 +76,7 @@ export function viewer(current,importFilm,useRecipe,latestRaw,settings){
   // Only the built-in demo uses an already processed image.
   const packed=f?await bytes(f):null,shot=f?shotInfo(packed):null
   const width=shot?.width||(f&&settings.detail?960:800)
-  const data=f?decodeRaw(packed):await picture(await (await fetch('/sunset.jpg')).blob(),800,600)
+  const data=f?decodeRaw(packed):await picture(await (await fetch('sunset.jpg')).blob(),800,600)
   if(stamp!==id)return
   hold=compare=false
   if(f)engine.raw(data,width)

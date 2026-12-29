@@ -8,7 +8,7 @@ const version=v=>/^\d{1,3}\.\d{1,3}\.\d{1,3}(-dev)?$/.test(v)?
 export const supportsPairedDelete=card=>card.target==='v008'&&version(card.version)>=version('0.2.6-dev')
 export async function release(target){
  if(!['v008','v012'].includes(target))throw Error('Unknown camera hardware.')
- const response=await fetch('/kit/manifest.json',{cache:'no-store'})
+ const response=await fetch('kit/manifest.json',{cache:'no-store'})
  if(!response.ok)throw Error('Couldn’t check for updates. Check your connection.')
  const entry=(await response.json())[target]
  if(version(entry?.version)==null||!/^[a-f0-9]{64}$/.test(entry.sha256)||!await compatibleLoader(target,entry.loader))throw Error('This release does not match the installed camera software. Reload Hackmera to check again.')
@@ -155,7 +155,7 @@ async function archive(card,dest,progress,signal,entry){
 }
 async function moduleBytes(card,entry){
  verified(card,entry)
- const response=await fetch('/kit/'+card.target+'.arm',{cache:'no-store'})
+ const response=await fetch('kit/'+card.target+'.arm',{cache:'no-store'})
  if(!response.ok)throw Error('Could not download the update. Try again.')
  const data=new Uint8Array(await response.arrayBuffer())
  if(!await validModule(data,card.target,entry))throw Error('The update failed verification. The card was left unchanged.')

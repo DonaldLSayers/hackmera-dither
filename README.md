@@ -2,7 +2,51 @@
 
 [Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
 
-> This is a personal fork of [ctrlaltjakub/hackmera](https://github.com/ctrlaltjakub/hackmera) with Game Boy Camera and palette dither modes. The hosted apps linked below are the original project and don’t include them.
+> This is a personal fork of [ctrlaltjakub/hackmera](https://github.com/ctrlaltjakub/hackmera) with Game Boy Camera and palette dither modes. **[Open this version](https://donaldlsayers.github.io/hackmera-dither/)**. The other hosted apps linked below are the original project and don’t include these modes.
+>
+> Installing modified software can permanently break a camera. Read the warnings under [Installation and recovery](#installation-and-recovery) first.
+
+## Examples
+
+The default dither modes, rendered by the same code the camera uses. Open a picture to see it at full size.
+
+<table>
+<tr>
+<td align="center"><img src="docs/examples/cat-original.jpg" alt="Cat, Original" width="260"><br>Original</td>
+<td align="center"><img src="docs/examples/cat-gameboy.png" alt="Cat, Game Boy" width="260"><br>Game Boy</td>
+<td align="center"><img src="docs/examples/cat-gbpocket.png" alt="Cat, GB Pocket" width="260"><br>GB Pocket</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/examples/cat-gameboywide.png" alt="Cat, Game Boy Wide" width="260"><br>Game Boy Wide</td>
+<td align="center"><img src="docs/examples/cat-sweetie16.png" alt="Cat, Sweetie 16" width="260"><br>Sweetie 16</td>
+<td align="center"><img src="docs/examples/cat-endesga32.png" alt="Cat, Endesga 32" width="260"><br>Endesga 32</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/examples/cat-oil6.png" alt="Cat, Oil 6" width="260"><br>Oil 6</td>
+<td align="center"><img src="docs/examples/cat-harvestdusk.png" alt="Cat, Harvest Dusk" width="260"><br>Harvest Dusk</td>
+<td align="center"><img src="docs/examples/cat-goldendays.png" alt="Cat, Golden Days" width="260"><br>Golden Days</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td align="center"><img src="docs/examples/car-original.jpg" alt="Car, Original" width="260"><br>Original</td>
+<td align="center"><img src="docs/examples/car-gameboy.png" alt="Car, Game Boy" width="260"><br>Game Boy</td>
+<td align="center"><img src="docs/examples/car-gbpocket.png" alt="Car, GB Pocket" width="260"><br>GB Pocket</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/examples/car-gameboywide.png" alt="Car, Game Boy Wide" width="260"><br>Game Boy Wide</td>
+<td align="center"><img src="docs/examples/car-sweetie16.png" alt="Car, Sweetie 16" width="260"><br>Sweetie 16</td>
+<td align="center"><img src="docs/examples/car-endesga32.png" alt="Car, Endesga 32" width="260"><br>Endesga 32</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/examples/car-oil6.png" alt="Car, Oil 6" width="260"><br>Oil 6</td>
+<td align="center"><img src="docs/examples/car-harvestdusk.png" alt="Car, Harvest Dusk" width="260"><br>Harvest Dusk</td>
+<td align="center"><img src="docs/examples/car-goldendays.png" alt="Car, Golden Days" width="260"><br>Golden Days</td>
+</tr>
+</table>
+
+The car photo is the app’s bundled sample, from [Unsplash](https://unsplash.com/photos/orange-vintage-car-parked-under-palm-trees-DBBNCKcfwsw).
 
 ## What this fork adds
 

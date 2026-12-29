@@ -179,7 +179,7 @@ try{
   assert.match(await text('#restore-result'),/You confirmed/)
   assert.equal(await p.evaluate(()=>sessionStorage.getItem('hackmera.restore-steps')),null)
   assert.deepEqual(await p.locator('#restore-start .camera-view use').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),
-   ['/install-camera.svg#updating','/install-camera.svg#complete'])
+   ['./install-camera.svg#updating','./install-camera.svg#complete'])
   const sum=saved[name].reduce((a,b)=>a+b,0).toString(16).toUpperCase().padStart(8,'0')
   assert.equal(await text('#restore-name'),'JH_5408202505201029_'+sum+'.bin')
   assert.equal(requests.length,3)

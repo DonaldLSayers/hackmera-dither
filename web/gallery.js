@@ -12,7 +12,7 @@ async function render(f,meta,small=false){
  if(f.size>(isRaw(f)?8:30)*1024*1024)throw Error('File too large for the preview.')
  let img
  if(isRaw(f)){
-  engine??=fetch('/kit/film.wasm').then(r=>r.arrayBuffer()).then(makeEngine)
+  engine??=fetch('kit/film.wasm').then(r=>r.arrayBuffer()).then(makeEngine)
   const e=await engine,raw=decodeRaw(await bytes(f)),shot=meta.shot
   const w=shot?.width||960
   e.raw(raw,w)

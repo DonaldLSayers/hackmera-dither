@@ -127,7 +127,7 @@ try{
    await p.waitForSelector('#page-restore:visible')
    await click('nav a[href="#films"]')
    await p.waitForSelector('#page-films:visible')
-   assert.equal(await p.locator('a.brand').getAttribute('href'),'/')
+   assert.equal(await p.locator('a.brand').getAttribute('href'),'./')
    await click('a.brand img')
    await p.waitForSelector('#step-3:visible')
    assert.equal(p.url(),base+'/')

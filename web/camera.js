@@ -8,7 +8,7 @@ import {$,el,icon,safe,action,button,tool,dialog,close,pick,download,bytes,toast
 
 const option=(text,value)=>el('option',{value},text)
 const get=async path=>{
- const r=await fetch('/kit/'+path)
+ const r=await fetch('kit/'+path)
  if(!r.ok)throw Error('Could not load camera software. Check your connection.')
  return r
 }
