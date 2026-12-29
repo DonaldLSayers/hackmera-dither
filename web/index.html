@@ -10,8 +10,8 @@
 <header>
  <a class="brand" href="./"><img src="/mark.svg" alt="" width="48" height="22">Hackmera</a>
  <nav aria-label="Workspace"><a href="#install">Install</a><a href="#gallery">Gallery</a><a href="#films">Film simulations</a><a href="#camera">Settings</a><a href="#restore">Restore</a></nav>
- <div class="toplinks"><button id="connect" class="secondary"><i data-i="Usb"></i>Connect</button><a href="https://github.com/ctrlaltjakub/hackmera" aria-label="GitHub" title="Source on GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.32.7-4.02-1.42-4.02-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.08-.75.09-.73.09-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.82 2.8 1.3 3.48.99.11-.78.42-1.3.76-1.6-2.65-.3-5.45-1.34-5.45-5.96 0-1.33.46-2.41 1.23-3.26-.12-.31-.53-1.53.12-3.2 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.22 3.3-1.22.65 1.66.24 2.88.12 3.19.76.85 1.23 1.93 1.23 3.26 0 4.63-2.8 5.65-5.47 5.95.43.38.81 1.11.81 2.24v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg></a>
- <a href="https://ko-fi.com/G2G4104TZU" title="Ko-fi" aria-label="Support on Ko-fi" target="_blank" rel="noopener"><i data-i="Heart"></i><span>Ko-fi</span></a></div>
+ <div class="toplinks"><button id="connect" class="secondary"><i data-i="Usb"></i>Connect</button><a href="https://github.com/DonaldLSayers/hackmera-dither" aria-label="GitHub" title="Source of this fork on GitHub" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.82-.26.82-.58v-2.24c-3.32.7-4.02-1.42-4.02-1.42-.55-1.4-1.34-1.77-1.34-1.77-1.08-.75.09-.73.09-.73 1.2.08 1.84 1.23 1.84 1.23 1.07 1.82 2.8 1.3 3.48.99.11-.78.42-1.3.76-1.6-2.65-.3-5.45-1.34-5.45-5.96 0-1.33.46-2.41 1.23-3.26-.12-.31-.53-1.53.12-3.2 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.22 3.3-1.22.65 1.66.24 2.88.12 3.19.76.85 1.23 1.93 1.23 3.26 0 4.63-2.8 5.65-5.47 5.95.43.38.81 1.11.81 2.24v3.31c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z"/></svg></a>
+ <a href="https://ko-fi.com/G2G4104TZU" title="Support ctrlaltjakub, the creator of Hackmera, on Ko-fi" aria-label="Support the original creator on Ko-fi" target="_blank" rel="noopener"><i data-i="Heart"></i><span>Support the original creator</span></a></div>
 </header>
 <div id="card-strip" role="region" aria-label="Connected card" hidden></div>
 <main>
@@ -141,9 +141,11 @@
   <div id="install-guide">
    <section id="install-risk" aria-labelledby="install-risk-title">
     <h2 id="install-risk-title"><i data-i="TriangleAlert"></i><span><span class="sr-only">Warning. </span>Installing Hackmera can brick your Charmera</span></h2>
-    <p>We’ve tested installation on three cameras, all with the same hardware version (SP140A with v008). For OV9732 (v012), we’ve only run simulations.</p>
+    <p>The original project tested installation on three cameras, all with the same hardware version (SP140A with v008). OV9732 (v012) has only been simulated.</p>
     <p><strong>Even on the tested hardware, your camera could stop working permanently.</strong> If the camera can’t run its updater, Restore won’t work.</p>
+    <p>This fork’s dither build has only run on one camera (SP140A with v008).</p>
    </section>
+   <p class="fineprint" id="fork-credit">Unofficial fork of <a href="https://github.com/ctrlaltjakub/hackmera" target="_blank" rel="noopener">Hackmera</a> by ctrlaltjakub, with added dither modes. You can also use the <a href="https://charmera.jakub.computer" target="_blank" rel="noopener">original app</a> or <a href="https://ko-fi.com/G2G4104TZU" target="_blank" rel="noopener">support the original creator on Ko-fi</a>.</p>
    <ol id="install-steps" class="camera-timeline" aria-label="Installation steps">
     <li id="step-0" class="step connection" aria-current="step">
      <h2 tabindex="-1">Connect your Charmera</h2>

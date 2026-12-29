@@ -1,10 +1,15 @@
-# Hackmera
+# Hackmera Dither
 
-[Camera app, film simulations and installer](https://charmera.jakub.computer) · [Ko-fi](https://ko-fi.com/G2G4104TZU)
+**[Open the app](https://donaldlsayers.github.io/hackmera-dither/)**
 
-> This is a personal fork of [ctrlaltjakub/hackmera](https://github.com/ctrlaltjakub/hackmera) with Game Boy Camera and palette dither modes. **[Open this version](https://donaldlsayers.github.io/hackmera-dither/)**. The other hosted apps linked below are the original project and don’t include these modes.
->
-> Installing modified software can permanently break a camera. Read the warnings under [Installation and recovery](#installation-and-recovery) first.
+Game Boy Camera and palette dither modes for the Kodak Charmera. This is an unofficial fork of **[Hackmera](https://github.com/ctrlaltjakub/hackmera)** by ctrlaltjakub, who made the camera extension, the editor and the installer it builds on.
+
+- **Original project:** [app](https://charmera.jakub.computer) · [source](https://github.com/ctrlaltjakub/hackmera)
+- **Support the original creator:** [ctrlaltjakub on Ko-fi](https://ko-fi.com/G2G4104TZU). Donations there go to them, not to this fork.
+- **Problems with this version:** [report them here](https://github.com/DonaldLSayers/hackmera-dither/issues), not to the original project.
+
+> [!WARNING]
+> Installing modified software can permanently break a camera. This fork has only run on one camera (SP140A with v008). Read [Installation and recovery](#installation-and-recovery) first.
 
 ## Examples
 
@@ -63,7 +68,9 @@ Run it locally with `npm install` and `npm run dev`. After changing the firmware
 
 Hackmera extends the Kodak Charmera’s factory menus and photo processing. Open the app in desktop Chromium, Google Chrome or Brave. In Brave, first enable **File System Access API** at `brave://flags/#file-system-access-api` and relaunch. Connect a camera or open the **Film simulations** tab to edit simulations locally. The app processes camera files in your browser. Photos, videos and local firmware files stay on your computer.
 
-You can also open the app at [hackmera.jakub.computer](https://hackmera.jakub.computer). Chrome keeps a separate simulation library and camera permissions for each address. To move a simulation between addresses, export its PNG and drop it into the other editor.
+Chrome keeps a separate simulation library and camera permissions for each address. To move a simulation between addresses, export its PNG and drop it into the other editor.
+
+The rest of this guide comes from the original project. “We” and the hardware tests it describes refer to the original, except where it mentions this fork.
 
 ## What’s new in 0.2.7
 
@@ -71,12 +78,12 @@ The playback hint now appears in the lower-left margin of saved photos and stopp
 
 ### Also in 0.2.6
 
-- **[Videos in Gallery](https://charmera.jakub.computer/#gallery).** Play Charmera clips with sound, jump to any point, switch to fullscreen and download the original AVI. No conversion or upload is needed.
-- **[Original filters in Settings](https://charmera.jakub.computer/#camera).** Choose the filters you want beside your film simulations. Both tabs show the same choices. Use **Sync to card** to send them to the camera.
+- **[Videos in Gallery](https://donaldlsayers.github.io/hackmera-dither/#gallery).** Play Charmera clips with sound, jump to any point, switch to fullscreen and download the original AVI. No conversion or upload is needed.
+- **[Original filters in Settings](https://donaldlsayers.github.io/hackmera-dither/#camera).** Choose the filters you want beside your film simulations. Both tabs show the same choices. Use **Sync to card** to send them to the camera.
 - **[Delete a photo or video in playback](#delete-a-photo-or-video).** Hold Play to open Kodak’s delete menu. Deleting the current JPEG also removes its verified Hackmera RAW partner.
 - **Clearer camera menus.** The controls below Date & Time are grouped into Camera Settings and Sound Settings. The installer keeps the Kodak startup picture.
 
-[Link your camera](https://charmera.jakub.computer/#install) once to sync settings and film simulations, browse media and reconnect on future visits. Hackmera checks for updates and waits for you to start them. [See the test checklist](TESTING.md).
+[Link your camera](https://donaldlsayers.github.io/hackmera-dither/#install) once to sync settings and film simulations, browse media and reconnect on future visits. Hackmera checks for updates and waits for you to start them. [See the test checklist](TESTING.md).
 
 **SP140A defaults.** Extra Detail is on for Normal and film simulations. The camera saves JPEGs only until you choose **Photo Format → RAW + JPG**. Existing saved choices take priority.
 
@@ -95,9 +102,9 @@ Use an original, unedited JPEG for a sensor family hint. A positive match cannot
 ## Installation and recovery
 
 > [!WARNING]
-> **Installing Hackmera can brick your Charmera.** We’ve tested installation on three cameras, all with the same hardware version (SP140A with v008). Even on this hardware, your camera could stop working permanently. We’ve only tested OV9732 (v012) in simulation. Restore requires a working camera updater.
+> **Installing Hackmera can brick your Charmera.** We’ve tested installation on three cameras, all with the same hardware version (SP140A with v008). Even on this hardware, your camera could stop working permanently. We’ve only tested OV9732 (v012) in simulation. Restore requires a working camera updater. This fork’s dither build has only run on one SP140A camera with v008.
 
-[Install Hackmera](https://charmera.jakub.computer/#install) shows all six steps on one timeline. You can read ahead before connecting anything.
+[Install Hackmera](https://donaldlsayers.github.io/hackmera-dither/#install) shows all six steps on one timeline. You can read ahead before connecting anything.
 
 1. **Connect your Charmera.** Insert a microSD card and plug in USB-C. Choose **Connect camera** and select the top folder of the drive, one level above `DCIM`. This lets the app read the folder again after startup. All checks run locally.
 2. **Identify your camera.** If the card has no installation record, the app looks for an original JPEG. Confirm that you took it on this camera running Kodak software. You can also choose an unedited JPEG from a backup. Only select a sensor manually if you have identified it independently. The wrong sensor driver can freeze Photo or Video.
@@ -116,7 +123,7 @@ Detection is read-only. In **Overview**, choose **Link camera → Link this came
 
 ### Restore Kodak software
 
-The [Restore tab](https://charmera.jakub.computer/#restore) works while the camera can still run its updater. A power failure during the update can require [hardware recovery](https://github.com/daemond-dev/charmera-toolkit/blob/main/docs/02-RECOVERY.md). Starting without a card skips the extension for one session. The small loader stays in internal memory. Use only a trusted card, since the loader executes HACK.BIN.
+The [Restore tab](https://donaldlsayers.github.io/hackmera-dither/#restore) works while the camera can still run its updater. A power failure during the update can require [hardware recovery](https://github.com/daemond-dev/charmera-toolkit/blob/main/docs/02-RECOVERY.md). Starting without a card skips the extension for one session. The small loader stays in internal memory. Use only a trusted card, since the loader executes HACK.BIN.
 
 Both methods download the matching public Kodak software from GitHub and verify it locally. You only need the camera drive for direct transfer. Restoring resets settings, including the date and time, and may change special-edition artwork. It leaves the photos and videos on the card in place.
 
@@ -186,7 +193,7 @@ If Chrome blocks the drive, use **Open folder once** on Linux or **Open read-onl
 
 The app checks the latest successful startup in HACKLOG.TXT, the card module and the checked configuration. The build label identifies the intended sensor family. A card moved to another camera can still contain the previous camera’s records. If there are no installation markers, the app checks the first 1,424 bytes of one JPEG and asks whether it was taken on factory firmware.
 
-**JPEG and RAW.** In [Gallery](https://charmera.jakub.computer/#gallery), choose **Timeline** to group photos by the date recorded by the camera. Pick a day, reverse the order or search by filename. RAW files use the paired JPEG’s date. Missing or invalid dates appear under **Date unknown**. An incorrect camera clock can put photos on the wrong day.
+**JPEG and RAW.** In [Gallery](https://donaldlsayers.github.io/hackmera-dither/#gallery), choose **Timeline** to group photos by the date recorded by the camera. Pick a day, reverse the order or search by filename. RAW files use the paired JPEG’s date. Missing or invalid dates appear under **Date unknown**. An incorrect camera clock can put photos on the wrong day.
 
 Use the arrows to move between files. Zoom and drag, switch between paired shots, download the original or open a RAW file in the editor. If a JPEG has a saved simulation but no RAW, you can try the settings on the sample. The app reads simulation data from a DNG or a small capture record in `HMETA`. It checks the record and JPEG length before showing the filter. Some camera metadata can contain placeholder values.
 
@@ -204,7 +211,7 @@ The app labels the most recent recorded battery sample with its photo. It estima
 
 **On camera → Manage** exports any single stored simulation as a PNG or removes a selection. You can undo removal marks before applying them. This path changes only HACKMERA.DAT, preserving other simulations and the most recent saved camera preferences. Removing the active simulation selects Normal. With read-only access, download the revised file, replace the copy on the drive and verify it by reselecting the card. The browser library is retained. A verified removal disables automatic inclusion of matching local copies. **Sync to card** separately lets you review additions, replacements and removals together with the other settings.
 
-Try-X 400 is the single example. Use the eye button for inclusion in sync and the pixel editor for artwork. **Export this simulation** saves only the current simulation, including its icon and adjustments, in one PNG. Drop the PNG back into the editor to reload it. The original filter switches appear once the app reads a verified Hackmera card. Hold Space to compare.
+This fork starts with eight dither modes and Try-X 400. Use the eye button for inclusion in sync and the pixel editor for artwork. **Export this simulation** saves only the current simulation, including its icon and adjustments, in one PNG. Drop the PNG back into the editor to reload it. The original filter switches appear once the app reads a verified Hackmera card. Hold Space to compare.
 
 To save the edited photo, choose **Download JPEG** above the preview. It saves the entire 960 × 720 or 800 × 600 image with the current adjustments, even when zoomed in or comparing with the original. The filename includes the photo and simulation names. The source file stays untouched.
 
