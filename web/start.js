@@ -15,6 +15,9 @@ $('hardware-info').onclick=()=>dialog('Does my Charmera support RAW?',
 // embedded versions can advertise Chromium without access to a USB drive.
 const chromium=navigator.userAgentData?.brands?.some(b=>b.brand==='Chromium')||
  /\b(?:Chromium|Chrome|HeadlessChrome)\//.test(navigator.userAgent)
+// Brave ships the folder picker switched off, behind a flag.
+const brave=chromium&&window.isSecureContext&&!!navigator.brave&&!navigator.userAgentData?.mobile&&
+ typeof window.showDirectoryPicker!=='function'
 const supported=chromium&&window.isSecureContext&&typeof window.showDirectoryPicker==='function'
 // A stylesheet request can fail independently of the scripts. Retry once
 // before opening the editor or showing a transfer with missing layout cues.
@@ -43,12 +46,14 @@ if(supported){
 }else{
  // Keep the feature list and recovery instructions readable. The editor,
  // storage, drive access and firmware builder are never started here.
- document.title='Chromium required · Hackmera'
+ const heading=brave?'Turn on drive access in Brave':'Chromium required'
+ const prompt=brave?'Show Brave setup':'Get the link for Chromium'
+ document.title=heading+' · Hackmera'
  for(const step of document.querySelectorAll('#install-steps>li:not(:first-child)'))step.hidden=true
  $('wizard').classList.add('unsupported')
- document.querySelector('.install-heading h1').textContent='Chromium required'
- document.querySelector('.connection h2').textContent='Open Hackmera on your computer'
- document.querySelector('.connection p').textContent='Use desktop Chromium or Google Chrome to open Hackmera.'
+ document.querySelector('.install-heading h1').textContent=heading
+ document.querySelector('.connection h2').textContent=brave?'One setting to change':'Open Hackmera on your computer'
+ document.querySelector('.connection p').textContent=brave?'Brave turns off folder access by default. Hackmera needs it to read and update the camera card.':'Use desktop Chromium or Google Chrome to open Hackmera.'
  document.querySelector('.connection .fineprint').textContent='You can still read the features or open Restore for instructions.'
  $('restore-work').hidden=true
  $('restore-overview').open=true
@@ -62,26 +67,35 @@ if(supported){
  }
  instructions()
  window.addEventListener('hashchange',instructions)
- $('restore-wizard').append(button('Get the link for Chromium',()=>show(),'Copy','primary'))
- $('choose-card').replaceChildren(icon('Copy'),'Get the link for Chromium')
+ $('restore-wizard').append(button(prompt,()=>show(),'Copy','primary'))
+ $('choose-card').replaceChildren(icon('Copy'),prompt)
  const show=()=>{
   const restore=location.hash==='#restore'
-  const link=el('input',{type:'text',readOnly:true,ariaLabel:'Hackmera link',value:location.origin+location.pathname+(restore?'#restore':'')})
+  const link=el('input',{type:'text',readOnly:true,ariaLabel:brave?'Brave setting address':'Hackmera link',
+   value:brave?'brave://flags/#file-system-access-api':location.origin+location.pathname+(restore?'#restore':'')})
   link.onclick=()=>link.select()
-  const copy=button('Copy link',async()=>{
+  const copy=button(brave?'Copy address':'Copy link',async()=>{
    try{
     await navigator.clipboard.writeText(link.value)
-    copy.replaceChildren(icon('Check'),'Link copied')
+    copy.replaceChildren(icon('Check'),brave?'Address copied':'Link copied')
    }catch{
     link.focus()
     link.select()
-    copy.textContent='Copy the selected link'
+    copy.textContent=brave?'Copy the selected address':'Copy the selected link'
    }
   },'Copy','primary')
+  const leave=button(restore?'Read restore instructions':'View features',close,null,'muted')
+  // Pages can't open brave:// addresses, so this one has to be pasted.
+  if(brave)return dialog(heading,
+   el('p',{},'Paste this address into a new tab, set ',el('strong',{},'File System Access API'),' to ',el('strong',{},'Enabled'),' and choose ',el('strong',{},'Relaunch'),'. Then open Hackmera again.'),
+   link,copy,
+   el('p',{},'This lets any site ask to open a folder. Brave still asks you before each one gets access.'),
+   el('p',{},'Brave Shields slightly changes pixels in saved pictures. Turn Shields off for this site if you want exact copies.'),
+   leave)
   dialog('Open Hackmera in Chromium',
    el('p',{},'Hackmera supports desktop Chromium browsers for reading the camera card, verifying installation files and syncing settings.'),
    el('p',{},'Copy this link and open it in desktop Chromium or Google Chrome.'),
-   link,copy,button(restore?'Read restore instructions':'View features',close,null,'muted'))
+   link,copy,leave)
  }
  $('connect').onclick=$('choose-card').onclick=show
  for(const a of document.querySelectorAll('header a[href^="#"]'))if(!['#restore','#install'].includes(a.hash))a.onclick=e=>{e.preventDefault();show()}

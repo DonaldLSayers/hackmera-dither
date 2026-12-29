@@ -57,4 +57,19 @@ try{
    console.log('PASS',engine.name(),'without directory access shows the Chromium popup and does not start the app')
   }finally{await browser.close()}
  }
+
+ // Brave without its folder access flag gets setup steps instead
+ const browser=await chromium.launch()
+ try{
+  const p=await browser.newPage({viewport:{width:320,height:680}})
+  await p.addInitScript(()=>{delete window.showDirectoryPicker;navigator.brave={isBrave:async()=>true}})
+  await p.goto(base+'/#camera',{waitUntil:'networkidle'})
+  assert.equal(await p.innerText('#modal-title'),'Turn on drive access in Brave')
+  assert.equal(await p.inputValue('#dialog-content input'),'brave://flags/#file-system-access-api')
+  assert.ok(await p.locator('#modal').evaluate(m=>m.scrollWidth<=m.clientWidth))
+  await p.click('#dialog-content button:has-text("View features")')
+  await p.click('#choose-card')
+  assert.ok(await p.isVisible('#modal[open]'))
+  console.log('PASS Brave without folder access shows how to enable it')
+ }finally{await browser.close()}
 }finally{await service.close()}
